@@ -1,0 +1,26 @@
+════════════════════════════════════════════════════════════════
+ AdBox Shop — FINAL প্যাকেজ (config বসানো · admin panel rename করা)
+════════════════════════════════════════════════════════════════
+
+🔑 গুরুত্বপূর্ণ পরিবর্তন: admin panel-এর ফাইল এখন
+      admin.html  →  my-adminpanel.html
+   তাই URL হবে:  https://<আপনার-সাইট>/my-adminpanel.html
+
+এই প্যাকেজে আপনার আসল config আগেই বসানো:
+   • Firebase: adbox-shop-8e3c3 (asia-southeast1)
+   • apiKey / authDomain / databaseURL / projectId / storageBucket /
+     messagingSenderId / appId  — সব বসানো, দুই ফাইলে হুবহু এক
+   • GAS_URL = আপনার লাইভ Web App deployment
+   • AUTH_EMAIL_DOMAIN = adbox.pro.bd (index + GAS দুই জায়গায় একই)
+
+ফাইল তালিকা:
+   index.html            ← storefront
+   my-adminpanel.html    ← admin panel  ← নাম বদলেছে!
+   gas/Code.gs           ← Apps Script backend v2
+   database.rules.json   ← নতুন rules (telegram_links + uid_to_telegram)
+   vercel.json · .gitignore
+   README.md · SETUP-CHECKLIST.md · AUDIT-REPORT.md
+   02-UPDATE-GUIDE.md    ← ধাপে ধাপে নির্দেশ (এটা পড়ুন)
+
+মনে রাখুন: সাইট LIVE হতে ৩টি কাজ বাকি —
+   ① rules আবার Publish  ② GAS New version  ③ ৫টি go-live টেস্ট
