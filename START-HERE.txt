@@ -1,0 +1,31 @@
+AdBox Shop — zip থেকে GitHub-এ তোলার ধাপ (বাংলা)
+
+এই zip-এর ভেতরে .git ফোল্ডার আছে → ইতিহাস (৩টি commit) অটুট থাকবে।
+গুরুত্বপূর্ণ: extract করার পর দেখতে হবে "adbox-shop-full" ফোল্ডারের ভেতরে
+.git ফোল্ডারটা আছে কিনা (Windows-এ Hidden items: View > Show > Hidden items চালু করুন)।
+
+--- ১) ফোল্ডারে যান ---
+Windows:      cd /d C:\Projects\adbox-shop-full
+Mac/Linux:    cd ~/Projects/adbox-shop-full
+(পাথ আপনি যেখানে extract করেছেন সেই অনুযায়ী বদলান)
+
+--- ২) যাচাই ---
+git log --oneline        → ৩টি commit দেখা যাবে (dd37bd8 সবচেয়ে উপরে)
+git status               → "nothing to commit, working tree clean"
+
+--- ৩) GitHub-এ খালি repo বানান ---
+github.com > + > New repository > নাম: adbox-shop
+README/.gitignore/license — কোনো টিক দেবেন না (খালি repo)
+
+--- ৪) remote যোগ করে push ---
+git remote add origin https://github.com/আপনার-ইউজারনেম/adbox-shop.git
+git push -u origin main
+
+Password চাইলে GitHub-এর Personal Access Token দিন:
+github.com/settings/tokens > Generate new token (classic) > scope: repo
+
+--- এখানেই শেষ নয় ---
+push করার আগে/পরে index.html ও admin.html-এ ১৩টি placeholder বসাতে হবে
+(Firebase config ×6 + GAS_URL)। বিস্তারিত: README.md এবং github-push-guide.md
+
+ভুল হলে: github-push-guide.md এর "সাধারণ এরর ও সমাধান" টেবিল দেখুন।

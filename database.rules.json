@@ -1,0 +1,220 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "admins": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "products": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()",
+      ".indexOn": [
+        "soldCount",
+        "category",
+        "sellerId"
+      ],
+      "$productId": {
+        "viewsCount": {
+          ".write": "auth != null"
+        }
+      }
+    },
+    "config": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "product_vault": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "orders": {
+      ".read": "root.child('admins/' + auth.uid).exists() || (auth != null && query.orderByChild === 'userId' && query.equalTo === auth.uid)",
+      ".write": "root.child('admins/' + auth.uid).exists()",
+      ".indexOn": [
+        "userId",
+        "status",
+        "timestamp",
+        "sellerId"
+      ]
+    },
+    "users": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+        "walletBalance": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "totalRefers": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "spentRefers": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "referralTimestamps": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "claimedCampaigns": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "claimedCoupons": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "referredBy": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "wishlist": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "profile": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "savedMethods": {
+          ".write": "auth.uid === $uid"
+        },
+        "sellerTermsAccepted": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "telegramId": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "telegramUsername": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "telegramName": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "photoUrl": {
+          ".write": "auth.uid === $uid && (!newData.exists() || (newData.isString() && newData.val().length <= 512)) || root.child('admins/' + auth.uid).exists()"
+        },
+        "firstName": {
+          ".write": "auth.uid === $uid && (newData.isString() && newData.val().length <= 64) || root.child('admins/' + auth.uid).exists()"
+        },
+        "lastActive": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "languageCode": {
+          ".write": "auth.uid === $uid && (!newData.exists() || (newData.isString() && newData.val().length <= 10)) || root.child('admins/' + auth.uid).exists()"
+        },
+        "isPremium": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "allowsPM": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "visitCount": {
+          ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+        },
+        "purchased_links": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "notices": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "deposit_requests": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          "$reqId": {
+            ".write": "(auth.uid === $uid && (!data.exists())) || root.child('admins/' + auth.uid).exists()"
+          }
+        },
+        "withdraw_requests": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          "$reqId": {
+            ".write": "(auth.uid === $uid && (!data.exists())) || root.child('admins/' + auth.uid).exists()"
+          }
+        },
+        "submitted_products": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          "$subId": {
+            ".write": "(auth.uid === $uid && (!data.exists())) || root.child('admins/' + auth.uid).exists()"
+          }
+        },
+        "seller_logs": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "username": {
+          ".write": "auth.uid === $uid && newData.isString() && newData.val().length >= 3 && newData.val().length <= 20 || root.child('admins/' + auth.uid).exists()"
+        },
+        ".write": "root.child('admins/' + auth.uid).exists()",
+        "wallet_ledger": {
+          ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "status": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "statusNote": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "statusUpdatedAt": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "joinDate": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        }
+      },
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "coupons": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "reviews": {
+      ".read": "auth != null",
+      "$orderId": {
+        ".write": "(auth != null && newData.exists() && newData.child('buyerId').val() === auth.uid && newData.child('rating').isNumber() && newData.child('rating').val() >= 1 && newData.child('rating').val() <= 5 && newData.child('comment').isString() && newData.child('comment').val().length <= 300 && root.child('orders/' + $orderId + '/userId').val() === auth.uid && root.child('orders/' + $orderId + '/status').val() === 'completed') || root.child('admins/' + auth.uid).exists()"
+      }
+    },
+    "affiliate_logs": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "analytics": {
+      "visitors": {
+        "$date": {
+          "$uid": {
+            ".write": "auth.uid === $uid"
+          }
+        },
+        ".read": "root.child('admins/' + auth.uid).exists()"
+      },
+      "lastReportSent": {
+        ".read": "root.child('admins/' + auth.uid).exists()",
+        ".write": "root.child('admins/' + auth.uid).exists()"
+      },
+      "lastAutoPostTime": {
+        ".read": "root.child('admins/' + auth.uid).exists()",
+        ".write": "root.child('admins/' + auth.uid).exists()"
+      },
+      "lastFakeIncrementDate": {
+        ".read": "root.child('admins/' + auth.uid).exists()",
+        ".write": "root.child('admins/' + auth.uid).exists()"
+      }
+    },
+    "scheduled_posts": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "notices_global": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "seller_profiles": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+      }
+    },
+    "seller_stats": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "audit_logs": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    }
+  }
+}
