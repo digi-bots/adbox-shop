@@ -226,7 +226,20 @@ tr:hover td{background:var(--panel2)}
     <i class="fas fa-user-slash" style="font-size:3rem;color:var(--red);margin-bottom:16px;"></i>
     <h2 style="margin-bottom:8px;">Access Denied</h2>
     <p style="color:var(--muted);margin-bottom:6px;">এই account-এর admin permission নেই।</p>
-    <p style="color:var(--muted);font-size:.8rem;">আপনার UID: <span class="mono" id="denied-uid"></span><br>RTDB-তে <span class="mono">admins/&lt;UID&gt; = true</span> add করুন।</p>
+    <p style="color:var(--muted);font-size:.8rem;">আপনার UID: <span class="mono" id="denied-uid" style="color:#93C5FD;font-weight:700;letter-spacing:.5px;"></span></p>
+
+    <div style="max-width:440px;margin:16px auto 0;text-align:left;">
+      <button class="btn btn-indigo btn-block" id="claim-master-btn"><i class="fas fa-crown"></i> এই অ্যাকাউন্টকে Master Admin বানান</button>
+      <div id="claim-master-msg" style="font-size:.75rem;margin-top:8px;line-height:1.6;"></div>
+
+      <details style="margin-top:14px;background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:12px;">
+        <summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:#CBD5E1;">ম্যানুয়াল পদ্ধতি (RTDB Console)</summary>
+        <p style="font-size:.72rem;color:var(--muted);margin:8px 0;">Firebase → <b>Realtime Database → Data</b> → রুটে <span class="mono">admins</span> না থাকলে <b>+</b> চেপে নাম দিন <span class="mono">admins</span> → তার ভেতরে <b>+</b> → key = UID, value = <span class="mono">true</span>। অথবা Data ট্যাবে <b>⋮ → Import JSON</b> দিয়ে নিচের কোড বসান।</p>
+        <pre id="denied-json" style="background:#0B1220;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.7rem;overflow:auto;color:#A5B4FC;"></pre>
+        <button class="btn btn-ghost btn-sm" id="denied-copy" style="margin-top:6px;"><i class="fas fa-copy"></i> JSON কপি</button>
+      </details>
+    </div>
+
     <button class="btn btn-ghost mt-3" onclick="auth.signOut().then(()=>location.reload())" style="margin-top:14px;"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
   </div>
 </div>
@@ -447,6 +460,57 @@ tr:hover td{background:var(--panel2)}
             <div id="global-notices-list" style="max-height:520px;overflow-y:auto;"><div class="empty">Loading…</div></div>
           </div>
         </div>
+
+        <!-- ═══ SCHEDULED CHANNEL POSTS ═══ -->
+        <div class="panel" style="margin-top:16px;">
+          <div class="panel-head">
+            <h2><i class="fas fa-clock" style="color:var(--amber)"></i> Scheduled Channel Posts</h2>
+            <button class="btn btn-ghost btn-sm" id="sched-refresh"><i class="fas fa-rotate"></i></button>
+          </div>
+          <p style="font-size:.76rem;color:var(--muted);margin-bottom:12px;">
+            গ্যাস ট্রিগার <b>triggerScheduledPosts</b> প্রতি ১৫ মিনিটে চলে — সময় হলে প্রোডাক্ট অটো চ্যানেলে পোস্ট হয়।
+          </p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">Product</label><select id="sched-product" class="inp"><option value="">— প্রোডাক্ট বাছুন —</option></select></div>
+            <div class="field"><label class="f-label">Channel ID / @username</label><input id="sched-channel" class="inp" placeholder="-1001234567890 বা @adboxchannel"></div>
+            <div class="field"><label class="f-label">Schedule Time</label><input type="datetime-local" id="sched-time" class="inp"></div>
+            <div class="field"><label class="f-label">Repeat</label><select id="sched-daily" class="inp"><option value="false">একবার</option><option value="true">প্রতিদিন (daily)</option></select></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-indigo" id="sched-add"><i class="fas fa-plus"></i> Schedule করুন</button>
+            <button class="btn btn-ghost" id="sched-run"><i class="fas fa-bolt"></i> এখনই Due গুলো পাঠান</button>
+          </div>
+          <div id="sched-list" style="margin-top:14px;"></div>
+        </div>
+
+        <!-- ═══ SELLER TERMS (EN / BN HTML) ═══ -->
+        <div class="panel" style="margin-top:16px;">
+          <div class="panel-head">
+            <h2><i class="fas fa-file-contract" style="color:var(--green)"></i> Seller Terms (EN / BN)</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-ghost btn-sm" id="sterms-load-default">ডিফল্ট টার্ম বসান</button>
+              <button class="btn btn-ghost btn-sm" id="sterms-save"><i class="fas fa-floppy-disk"></i> Save</button>
+            </div>
+          </div>
+          <p style="font-size:.76rem;color:var(--muted);margin-bottom:10px;">
+            HTML লেখা যাবে (b, br, ul, li, a…)। সেলার পেজে ভাষা সুইচ করে দেখাবে; খালি থাকলে ওই ভাষা লুকাবে।
+          </p>
+          <div class="grid-2">
+            <div class="field">
+              <label class="f-label">🇬🇧 English Terms (HTML)</label>
+              <textarea id="set-sellerTerms-en" class="inp mono" rows="10" style="font-size:.72rem;"></textarea>
+            </div>
+            <div class="field">
+              <label class="f-label">🇧🇩 বাংলা Terms (HTML)</label>
+              <textarea id="set-sellerTerms-bn" class="inp" rows="10" style="font-size:.75rem;"></textarea>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-ghost btn-sm" id="sterms-preview"><i class="fas fa-eye"></i> Preview</button>
+            <span id="sterms-status" style="font-size:.74rem;color:var(--muted);"></span>
+          </div>
+          <div id="sterms-preview-box" style="display:none;margin-top:10px;background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:.8rem;line-height:1.6;max-height:320px;overflow-y:auto;"></div>
+        </div>
       </section>
 
       <!-- ═══════════ SETTINGS ═══════════ -->
@@ -502,9 +566,19 @@ tr:hover td{background:var(--panel2)}
             <div class="field"><label class="f-label">Direct Commission %</label><input type="number" id="set-directCommission" class="inp" min="0" max="100" step="0.5"></div>
             <div class="field"><label class="f-label">Lifetime Commission %</label><input type="number" id="set-lifetimeCommission" class="inp" min="0" max="100" step="0.5"></div>
             <div class="field"><label class="f-label">USDT Rate (৳ per $1)</label><input type="number" id="set-usdtRate" class="inp" min="1"></div>
+            <div class="field"><label class="f-label">Bot Username</label><input id="set-botUsername" class="inp" placeholder="AdBoxShopBot (deep link / channel post)"></div>
+            <div class="field"><label class="f-label">Notify Chat ID</label><input id="set-notifyChatId" class="inp" placeholder="-1001234567890 বা 7091234567"></div>
+            <div class="field"><label class="f-label">AutoVerify Min Sales</label><input type="number" id="set-autoVerifyMinSales" class="inp" min="0" placeholder="5"></div>
+            <div class="field"><label class="f-label">AutoVerify Min Amount (৳)</label><input type="number" id="set-autoVerifyMinAmount" class="inp" min="0" placeholder="5000"></div>
+            <div class="field" style="grid-column:span 2;"><small style="color:var(--muted);font-size:.7rem;line-height:1.5;display:block;">
+              ⓘ <b>Commission:</b> Seller Fee বাদে বাকিটা সেলার পায় · Direct Share = শেয়ার লিংক থেকে আসা<b>সরাসরি</b> কেনার % · Lifetime Referral = রেফার করা ইউজার<b>ভবিষ্যতে</b> যা কিনবে তার %<br>
+              ⓘ <b>Auto Verify:</b> মিন sales + মিন amount দুটোই পূরণ হলে সেলার verified হবে (Trust Score +১০) — উপরের টগল বন্ধ থাকলে অ্যাডমিন নিজে ভেরিফাই করবেন।
+            </small></div>
           </div>
           <div class="grid-2" style="margin-top:4px;">
-            <div class="toggle-row"><div><strong style="font-size:.85rem;">Withdraw System</strong><br><span style="color:var(--muted);font-size:.7rem;">Allow users to request withdraws</span></div><button class="switch on" id="set-withdrawSystemEnabled" role="switch" aria-checked="true"></button></div>
+            <div class="toggle-row"><div><strong style="font-size:.85rem;">Seller Auto Verify</strong><br><span style="color:var(--muted);font-size:.7rem;">Min Sales + Amount পূরণ হলে সেলার নিজেই verified</span></div><button class="switch on" id="set-sellerAutoVerify" role="switch" aria-checked="true"></button></div>
+          <div class="toggle-row"><div><strong style="font-size:.85rem;">Show Trust Score</strong><br><span style="color:var(--muted);font-size:.7rem;">সেলার প্রোফাইলে ০-১০০ স্কোর দেখাবে</span></div><button class="switch on" id="set-showTrustScore" role="switch" aria-checked="true"></button></div>
+          <div class="toggle-row"><div><strong style="font-size:.85rem;">Withdraw System</strong><br><span style="color:var(--muted);font-size:.7rem;">Allow users to request withdraws</span></div><button class="switch on" id="set-withdrawSystemEnabled" role="switch" aria-checked="true"></button></div>
             <div class="toggle-row"><div><strong style="font-size:.85rem;">Maintenance Mode</strong><br><span style="color:var(--muted);font-size:.7rem;">Only admins can use the app</span></div><button class="switch" id="set-maintenanceMode" role="switch" aria-checked="false"></button></div>
           </div>
           <div style="margin-top:16px;display:flex;justify-content:flex-end;"><button class="btn btn-indigo" id="settings-save-btn"><i class="fas fa-floppy-disk"></i> Save Settings</button></div>
@@ -706,6 +780,51 @@ $('login-form').addEventListener('submit', async (e) => {
   }
 });
 
+/* ═══════════ MASTER ADMIN CLAIM (one tap) ═══════════ */
+/* rules: master_claim শুধু একবার, শুধু নিজের uid দিয়ে লেখা যায় — তারপর সেটা মুছে admins/<uid>=true বসে।
+   অর্থাৎ প্রথম যে লগইন করবে সে-ই মালিক, পরে কেউ নিজেকে অ্যাডমিন বানাতে পারবে না। */
+async function claimMasterAdmin() {
+  const btn = $('claim-master-btn'), msg = $('claim-master-msg');
+  const u = auth.currentUser;
+  if (!u) return;
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> চেষ্টা করছে…';
+  msg.innerHTML = '';
+  try {
+    // ১) দাবি রেজিস্টার (একবারই সম্ভব)
+    await db.ref('master_claim').set({ uid: u.uid, email: u.email || '', at: Date.now() });
+
+    // ২) নিজেকে admins-এ বসানোর চেষ্টা (ইতিমধ্যে অ্যাডমিন থাকলে অনুমোদিত)
+    try { await db.ref('admins/' + u.uid).set(true); } catch (e) {}
+
+    // ৩) যাচাই
+    let ok = false;
+    try { ok = !!(await getOnce('admins/' + u.uid)); } catch (e) {}
+
+    if (ok) {
+      msg.innerHTML = '<span style="color:#6EE7B7;">✅ আপনি এখন Master Admin — প্যানেল লোড হচ্ছে…</span>';
+      setTimeout(() => location.reload(), 900);
+      return;
+    }
+
+    // ৪) করা গেল না → চালিয়ে যেতে কী লাগবে দেখাও
+    const claim = (await getOnce('master_claim').catch(() => null)) || {};
+    const mine = String(claim.uid) === String(u.uid);
+    msg.innerHTML = mine
+      ? '<span style="color:#FCD34D;">⚠️ আপনার দাবি রেকর্ড হয়েছে, কিন্তু rules এখনো পুরনো।<br>'
+        + '👉 <b>Firebase → Rules</b>-এ নতুন <span class="mono">database.rules.json</span> Publish করুন, তারপর এই বাটন আবার চাপুন।</span>'
+      : '<span style="color:#FCA5A5;">❌ অন্য একটি অ্যাকাউন্ট আগেই master দাবি করেছে (<span class="mono">'
+        + String(claim.email || claim.uid || '?').slice(0, 34) + '</span>)।<br>ওই অ্যাকাউন্ট দিয়ে ঢুকে <b>admins</b> থেকে এই UID যোগ করুন।</span>';
+  } catch (e) {
+    msg.innerHTML = '<span style="color:#FCA5A5;">❌ ব্যর্থ: ' + (e.message || e) + '<br>নিচের ম্যানুয়াল পদ্ধতি ব্যবহার করুন।</span>';
+  }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-crown"></i> এই অ্যাকাউন্টকে Master Admin বানান';
+}
+
+$('claim-master-btn').addEventListener('click', claimMasterAdmin);
+$('denied-copy').addEventListener('click', () => {
+  navigator.clipboard.writeText($('denied-json').textContent).then(() => toast('📋 JSON কপি হয়েছে'));
+});
+
 auth.onAuthStateChanged(async (user) => {
   if (!user) {
     $('admin-loader').style.display = 'none';
@@ -722,6 +841,7 @@ auth.onAuthStateChanged(async (user) => {
     $('admin-login').style.display = 'none';
     $('access-denied').style.display = 'flex';
     $('denied-uid').textContent = user.uid;
+    $('denied-json').textContent = JSON.stringify({ admins: (function () { var o = {}; o[user.uid] = true; return o; })() }, null, 2);
     return;
   }
   $('access-denied').style.display = 'none';
@@ -1503,6 +1623,138 @@ function renderPublishedTab() {
 
 setupDepositsPage(); setupWithdrawsPage(); setupSellersPage();
 'use strict';
+/* ═══════════ SCHEDULED CHANNEL POSTS + SELLER TERMS ═══════════ */
+const DEFAULT_TERMS_EN = [
+  '<h4>Seller Agreement</h4>',
+  '<p>1. You must own the rights to every product you submit. Copyrighted or stolen material is removed immediately and your account may be banned.</p>',
+  '<p>2. The platform keeps the <b>Seller Platform Fee</b> from each sale; the rest is credited to your wallet.</p>',
+  '<p>3. Delivery must happen within 24 hours of an approved order. Repeated delays reduce your Trust Score and can suspend your selling rights.</p>',
+  '<p>4. Refused and cancelled orders are checked by the admin. Repeated bad-quality submissions are penalised.</p>',
+  '<p>5. You are responsible for delivering exactly the product described. Wrong files or fake links lead to refunds charged against you.</p>',
+  '<p>6. Trust Score is calculated from delivered orders, cancellations and customer reviews. It is shown on your public seller profile.</p>',
+  '<p>7. The store may change fees or these terms with notice inside the app.</p>'
+].join('');
+
+const DEFAULT_TERMS_BN = [
+  '<h4>সেলার চুক্তিপত্র</h4>',
+  '<p>১. আপনি যে প্রোডাক্ট সাবমিট করবেন তার সম্পূর্ণ অধিকার আপনার থাকতে হবে। কপিরাইট বা চুরি করা কনটেন্ট সঙ্গে সঙ্গে সরানো হবে, প্রয়োজনে অ্যাকাউন্ট ব্যান।</p>',
+  '<p>২. প্রতিটি সেলে <b>Seller Platform Fee</b> প্ল্যাটফর্ম রাখবে, বাকিটা আপনার ওয়ালেটে যোগ হবে।</p>',
+  '<p>৩. অর্ডার অ্যাপ্রুভ হওয়ার ২৪ ঘণ্টার মধ্যে ডেলিভারি দিতে হবে। বারবার দেরি হলে Trust Score কমে ও সেলিং সাসপেন্ড হতে পারে।</p>',
+  '<p>৪. রিফিউজ/ক্যানসেল হওয়া অর্ডার অ্যাডমিন যাচাই করবে। বারবার খারাপ প্রোডাক্ট সাবমিট করলে শাস্তি হবে।</p>',
+  '<p>৫. বর্ণনার সাথে মিলে এমন প্রোডাক্টই ডেলিভারি দিতে হবে। ভুল ফাইল বা ফেক লিংক দিলে রিফান্ডের টাকা আপনার থেকে কাটা হবে।</p>',
+  '<p>৬. ডেলিভারি, ক্যানসেল ও কাস্টমার রিভিউ থেকে Trust Score হিসাব হয় — এটা আপনার পাবলিক প্রোফাইলে দেখানো হয়।</p>',
+  '<p>৭. স্টোর যেকোনো সময় ফি বা শর্ত পরিবর্তন করতে পারে, অ্যাপে নোটিশ দিয়ে জানানো হবে।</p>'
+].join('');
+
+async function loadScheduledPosts() {
+  const cfg = await loadConfig(true);
+  $('sched-channel').value = cfg.notifyChatId || cfg.channelId || '';
+  // products select
+  const products = (await getOnce('products')) || {};
+  const sel = $('sched-product');
+  sel.innerHTML = '<option value="">— প্রোডাক্ট বাছুন —</option>' + Object.entries(products)
+    .filter(([, p]) => p && p.status !== 'hidden')
+    .map(([id, p]) => '<option value="' + id + '">' + esc(p.title || id) + '</option>').join('');
+
+  const list = (await getOnce('scheduled_posts')) || {};
+  const rows = Object.entries(list).sort((a, b) => (b[1].scheduledTime || 0) - (a[1].scheduledTime || 0));
+  $('sched-list').innerHTML = rows.length ? rows.map(([key, post]) => {
+    const st = post.status || 'pending';
+    const badge = st === 'sent' ? 'background:rgba(16,185,129,.16);color:#6EE7B7;'
+      : st === 'failed' ? 'background:rgba(239,68,68,.16);color:#FCA5A5;'
+        : 'background:rgba(245,158,11,.16);color:#FCD34D;';
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;">'
+      + '<div style="min-width:0;"><div style="font-size:.8rem;font-weight:700;color:#E2E8F0;">' + esc(post.productTitle || post.productId || '') + '</div>'
+      + '<div style="font-size:.68rem;color:var(--muted);margin-top:2px;">' + esc(post.channelId || '') + ' · ' + fmtDate(post.scheduledTime)
+      + (post.isDaily ? ' · 🔁 daily' : '') + (post.sentAt ? ' · পাঠানো: ' + fmtDate(post.sentAt) : '') + '</div></div>'
+      + '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0;">'
+      + '<span style="font-size:.63rem;padding:3px 8px;border-radius:99px;' + badge + '">' + st + '</span>'
+      + '<button class="btn btn-ghost btn-sm sched-del" data-key="' + key + '" title="Delete"><i class="fas fa-trash"></i></button></div></div>';
+  }).join('') : '<div class="empty" style="padding:14px;">কোনো শিডিউল নেই</div>';
+
+  document.querySelectorAll('.sched-del').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('শিডিউল ডিলিট করবেন?')) return;
+    await db.ref('scheduled_posts/' + b.dataset.key).remove();
+    toast('🗑 ডিলিট হয়েছে'); loadScheduledPosts();
+  }));
+}
+
+$('sched-refresh').addEventListener('click', loadScheduledPosts);
+$('sched-add').addEventListener('click', async () => {
+  const btn = $('sched-add');
+  const productId = $('sched-product').value;
+  const channelId = $('sched-channel').value.trim();
+  const timeStr = $('sched-time').value;
+  if (!productId) return toast('প্রোডাক্ট বাছুন', true);
+  if (!channelId) return toast('Channel ID দিন', true);
+  if (!timeStr) return toast('সময় দিন', true);
+  btn.disabled = true;
+  try {
+    const products = (await getOnce('products')) || {};
+    const prod = products[productId] || {};
+    const ts = new Date(timeStr).getTime();
+    const key = 'sp_' + ts + '_' + Math.random().toString(36).slice(2, 6);
+    await db.ref('scheduled_posts/' + key).set({
+      productId: productId, productTitle: prod.title || '',
+      channelId: channelId, scheduledTime: ts,
+      isDaily: $('sched-daily').value === 'true',
+      status: 'pending', createdAt: Date.now(), createdBy: adminUser ? adminUser.uid : ''
+    });
+    audit('scheduled_post', productId + ' → ' + channelId);
+    toast('✅ শিডিউল হয়েছে');
+    loadScheduledPosts();
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+  btn.disabled = false;
+});
+
+$('sched-run').addEventListener('click', async () => {
+  const btn = $('sched-run'); btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  try {
+    const r = await gas('scheduledPosts', {});
+    toast(r.ok ? '✅ পাঠানো হয়েছে: ' + (r.sent || 0) + 'টি' : '❌ ' + (r.error || 'Failed'), !r.ok);
+    loadScheduledPosts();
+  } catch (e) { toast('❌ Network error', true); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> এখনই Due গুলো পাঠান';
+});
+
+/* ── Seller Terms editor ── */
+async function loadSellerTerms() {
+  const cfg = await loadConfig(true);
+  const t = cfg.sellerTerms || {};
+  $('set-sellerTerms-en').value = t.en || '';
+  $('set-sellerTerms-bn').value = t.bn || '';
+  $('sterms-status').textContent = (t.en || t.bn) ? '✅ সেট করা আছে' : '⚠️ এখনো সেট করা হয়নি — সেলার ফর্মে Terms দেখাবে না';
+}
+
+$('sterms-load-default').addEventListener('click', () => {
+  if ($('set-sellerTerms-en').value.trim() && !confirm('বর্তমান English টার্ম মুছে ডিফল্ট বসাবেন?')) return;
+  $('set-sellerTerms-en').value = DEFAULT_TERMS_EN;
+  $('set-sellerTerms-bn').value = DEFAULT_TERMS_BN;
+  toast('ডিফল্ট টার্ম বসানো হয়েছে — Save চাপুন');
+});
+
+$('sterms-preview').addEventListener('click', () => {
+  const box = $('sterms-preview-box');
+  if (box.style.display === 'none') {
+    box.style.display = 'block';
+    box.innerHTML = ($('set-sellerTerms-bn').value || '') + '<hr style="border-color:var(--line);margin:12px 0;">' + ($('set-sellerTerms-en').value || '');
+  } else box.style.display = 'none';
+});
+
+$('sterms-save').addEventListener('click', async () => {
+  const btn = $('sterms-save'); btn.disabled = true;
+  try {
+    const latest = (await getOnce('config')) || {};
+    const en = $('set-sellerTerms-en').value, bn = $('set-sellerTerms-bn').value;
+    await db.ref('config/sellerTerms').set({ en: en, bn: bn, updatedAt: Date.now() });
+    audit('seller_terms', 'EN ' + en.length + 'B / BN ' + bn.length + 'B');
+    $('sterms-status').textContent = '✅ সেভ হয়েছে ' + fmtDate(Date.now());
+    toast('✅ Seller Terms সেভ হয়েছে');
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+  btn.disabled = false;
+});
+
 /* ═══════════ ADMIN PAGES — SUPPORT TICKETS ═══════════ */
 let _ticketsCache = null, _admTicketCode = null;
 
@@ -1855,6 +2107,9 @@ async function loadNoticesPage() {
       + '<div style="display:flex;gap:8px;align-items:flex-start;"><i class="fas ' + (levelIcon[n.level] || 'fa-circle-info') + '" style="color:' + (levelColor[n.level] || 'var(--blue)') + ';margin-top:2px;"></i>'
       + '<div style="min-width:0;"><strong style="font-size:.85rem;">' + esc(n.title) + '</strong><div style="font-size:.78rem;color:#CBD5E1;margin-top:3px;line-height:1.5;">' + esc(n.message) + '</div><div style="font-size:.65rem;color:var(--faint);margin-top:6px;">' + fmtDate(n.createdAt) + (n.link ? ' · 🔗 ' + esc(n.link) : '') + '</div></div></div></div>'
     ).join('') : '<div class="empty"><i class="fas fa-bell-slash"></i><br>No global notices yet</div>';
+    // schedule + terms panels একসাথে লোড
+    try { await loadScheduledPosts(); } catch (e) {}
+    try { await loadSellerTerms(); } catch (e) {}
   } catch (e) { toast('Notices load failed: ' + (e.message || e), true); }
 }
 $('notices-refresh').addEventListener('click', loadNoticesPage);
@@ -1863,6 +2118,10 @@ $('notices-refresh').addEventListener('click', loadNoticesPage);
 const SETTING_FIELDS = ['storeName', 'supportHandle', 'currencySymbol', 'currencyCode', 'minDeposit', 'minWithdraw', 'sellerPlatformFee', 'directCommission', 'lifetimeCommission', 'usdtRate'];
 $('set-withdrawSystemEnabled').addEventListener('click', function () { this.classList.toggle('on'); this.setAttribute('aria-checked', this.classList.contains('on')); });
 $('set-maintenanceMode').addEventListener('click', function () { this.classList.toggle('on'); this.setAttribute('aria-checked', this.classList.contains('on')); });
+['set-sellerAutoVerify', 'set-showTrustScore'].forEach(function (id) {
+  const el = $(id); if (!el) return;
+  el.addEventListener('click', function () { this.classList.toggle('on'); this.setAttribute('aria-checked', this.classList.contains('on')); });
+});
 async function loadSettingsPage() {
   try {
     const cfg = await loadConfig(true);
@@ -1876,6 +2135,12 @@ async function loadSettingsPage() {
     $('set-directCommission').value = cfg.directCommission != null ? cfg.directCommission : '';
     $('set-lifetimeCommission').value = cfg.lifetimeCommission != null ? cfg.lifetimeCommission : '';
     $('set-usdtRate').value = cfg.usdtRate != null ? cfg.usdtRate : '';
+    $('set-botUsername').value = cfg.botUsername || '';
+    $('set-notifyChatId').value = cfg.notifyChatId || '';
+    $('set-autoVerifyMinSales').value = cfg.autoVerifyMinSales != null ? cfg.autoVerifyMinSales : 5;
+    $('set-autoVerifyMinAmount').value = cfg.autoVerifyMinAmount != null ? cfg.autoVerifyMinAmount : 5000;
+    $('set-sellerAutoVerify').classList.toggle('on', cfg.sellerAutoVerify !== false);
+    $('set-showTrustScore').classList.toggle('on', cfg.showTrustScore !== false);
     $('set-withdrawSystemEnabled').classList.toggle('on', cfg.withdrawSystemEnabled !== false);
     $('set-maintenanceMode').classList.toggle('on', cfg.maintenanceMode === true);
     renderPaymentMethods(Array.isArray(cfg.paymentMethods) ? cfg.paymentMethods.slice() : []);
@@ -1923,6 +2188,20 @@ $('settings-save-btn').addEventListener('click', async () => {
       minDeposit: num('set-minDeposit'), minWithdraw: num('set-minWithdraw'),
       sellerPlatformFee: num('set-sellerPlatformFee'), directCommission: num('set-directCommission'),
       lifetimeCommission: num('set-lifetimeCommission'), usdtRate: num('set-usdtRate') || 125,
+      botUsername: $('set-botUsername').value.trim().replace(/^@/, ''),
+      notifyChatId: $('set-notifyChatId').value.trim(),
+      autoVerifyMinSales: num('set-autoVerifyMinSales'),
+      autoVerifyMinAmount: num('set-autoVerifyMinAmount'),
+      sellerAutoVerify: $('set-sellerAutoVerify').classList.contains('on'),
+      showTrustScore: $('set-showTrustScore').classList.contains('on'),
+      sellerSettings: Object.assign({}, (latest.sellerSettings || {}), { showTrust: $('set-showTrustScore').classList.contains('on') }),
+      botUsername: $('set-botUsername').value.trim().replace(/^@/, ''),
+      notifyChatId: $('set-notifyChatId').value.trim(),
+      autoVerifyMinSales: num('set-autoVerifyMinSales'),
+      autoVerifyMinAmount: num('set-autoVerifyMinAmount'),
+      sellerAutoVerify: $('set-sellerAutoVerify').classList.contains('on'),
+      showTrustScore: $('set-showTrustScore').classList.contains('on'),
+      sellerSettings: Object.assign({}, (latest.sellerSettings || {}), { showTrust: $('set-showTrustScore').classList.contains('on') }),
       withdrawSystemEnabled: $('set-withdrawSystemEnabled').classList.contains('on'),
       maintenanceMode: $('set-maintenanceMode').classList.contains('on')
     });

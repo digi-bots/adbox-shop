@@ -377,7 +377,11 @@ function allTelegramUsers_() {
 }
 
 function sendAdminNotification_(text) {
-  const adminChat = getProp_('ADMIN_CHAT_ID', '');
+  let adminChat = getProp_('ADMIN_CHAT_ID', '');
+  // config.notifyChatId → অ্যাডমিন প্যানেল থেকে সেট করা হলে সেটাই প্রায়োরিটি
+  if (!adminChat) {
+    try { adminChat = String((dbGet_('config') || {}).notifyChatId || ''); } catch (e) {}
+  }
   if (!adminChat) return false;
   return sendBotMessage_(adminChat, text);
 }
@@ -453,6 +457,59 @@ function deliveryLinkFor_(productId) {
   if (!raw) return '';
   try { return decodeURIComponent(escape(Utilities.newBlob(Utilities.base64Decode(String(raw))).getDataAsString())); }
   catch (e) { try { return Utilities.base64Decode(String(raw), Utilities.Charset.UTF_8).toString(); } catch (e2) { return ''; } }
+}
+
+/**
+ * সেলার স্ট্যাট আপডেট + অটো-ভেরিফাই + Trust Score।
+ * approve/reject দুটোতেই ডাকা হয় যাতে স্কোর সবসময় সত্য থাকে।
+ */
+function bumpSellerActivity_(sellerId, delta, amount) {
+  const sid = String(sellerId || '');
+  if (!sid) return { verified: false };
+  try {
+    const config = dbGet_('config') || {};
+    const stats = dbGet_('seller_stats/' + sid) || {};
+    const sales = Math.max(0, parseFloat(stats.totalSales || 0) + (delta === 'sale' ? 1 : 0));
+    const cancels = Math.max(0, parseFloat(stats.totalCancels || 0) + (delta === 'cancel' ? 1 : 0));
+    const earned = Math.max(0, parseFloat(stats.totalEarned || 0) + (delta === 'sale' ? parseFloat(amount || 0) : 0));
+
+    // Trust Score: ডেলিভারি রেশিও + রেটিং + ভেরিফায়েড বোনাস
+    const reviews = dbGet_('reviews') || {};
+    const revs = Object.keys(reviews).map(function (k) { return reviews[k]; })
+      .filter(function (r) { return r && String(r.sellerId) === sid && r.rating; });
+    const avgRating = revs.length ? revs.reduce(function (a, r) { return a + parseFloat(r.rating || 0); }, 0) / revs.length : 0;
+
+    const totalOrders = sales + cancels;
+    const deliveryRate = totalOrders > 0 ? sales / totalOrders : 0.5;   // নতুন সেলার = নিরপেক্ষ
+    const volumeBonus = Math.min(1, sales / 50);                         // ৫০ সেলে ফুল
+    let score = (deliveryRate * 55) + ((avgRating / 5) * 30) + (volumeBonus * 15);
+
+    const autoOn = config.sellerAutoVerify !== false;
+    const minSales = parseFloat(config.autoVerifyMinSales != null ? config.autoVerifyMinSales : 5);
+    const minAmount = parseFloat(config.autoVerifyMinAmount != null ? config.autoVerifyMinAmount : 5000);
+    const worthVerify = sales >= minSales && earned >= minAmount;
+    const wasVerified = stats.verified === true;
+    const verified = wasVerified || (autoOn && worthVerify);
+    if (verified) score = Math.min(100, score + 10);
+    score = Math.round(Math.max(0, score));
+
+    dbPatch_('seller_stats/' + sid, {
+      totalSales: sales, totalCancels: cancels, totalEarned: parseFloat(earned.toFixed(2)),
+      avgRating: parseFloat(avgRating.toFixed(2)), reviewCount: revs.length,
+      trustScore: score, verified: verified, autoVerified: verified && !wasVerified ? true : (stats.autoVerified || false),
+      verifiedAt: verified && !wasVerified ? Date.now() : (stats.verifiedAt || null),
+      updatedAt: Date.now()
+    });
+
+    if (verified && !wasVerified) {
+      pushUserNotice_(sid, 'seller', 'success', '✅ আপনি Verified Seller!',
+        'অভিনন্দন! আপনার ' + sales + 'টি সেল ও ' + (config.currencySymbol || '৳') + earned.toFixed(0) +
+        ' আয়ের ভিত্তিতে অ্যাকাউন্ট <b>Verified</b> হয়েছে। এখন প্রোফাইলে ব্যাজ দেখাবে।', 'seller-dashboard');
+      const u = getUserRecord_(sid);
+      if (u.telegramId) sendBotMessage_(u.telegramId, '✅ *Verified Seller!*\n\n' + sales + 'টি সেল ও মোট আয়ের ভিত্তিতে আপনার সেলার অ্যাকাউন্ট verified হয়েছে। 🎉');
+    }
+    return { verified: verified, score: score, sales: sales };
+  } catch (e) { return { verified: false }; }
 }
 
 function sellerEarn_(price, feePct) {
@@ -562,6 +619,7 @@ function doPost(e) {
       case 'broadcast': return jsonOut_(broadcast_(body));
       case 'broadcastStats': return jsonOut_(broadcastStats_(body));
       case 'createTicket': return jsonOut_(createTicket_(body));
+      case 'syncUser': return jsonOut_(syncUser_(body));
       case 'replyTicket': return jsonOut_(replyTicket_(body));
       case 'ticketStatus': return jsonOut_(ticketStatus_(body));
       case 'notifySellerSubmission': return jsonOut_(notifySellerSubmission_(body));
@@ -927,6 +985,26 @@ function adminDeliverOrder_(body) {
     '<b>"' + esc_(order.productTitle || '') + '"</b> এর download link/code ready হয়েছে। Orders → Completed থেকে দেখুন।',
     'orders-completed');
 
+  // সেলার স্ট্যাট + এই অর্ডারের pending earning ছাড়াই রিলিজ (ডেলিভারি = নিশ্চিত সেল)
+  const sellerId = String(order.sellerId || '');
+  if (sellerId && sellerId !== String(order.userId)) {
+    const price = parseFloat(order.exactPriceNum || order.price || 0);
+    const earn = sellerEarn_(price, parseFloat((dbGet_('config') || {}).sellerPlatformFee || 20));
+    try { bumpSellerActivity_(sellerId, 'sale', earn); } catch (e) {}
+    const logKey = orderId;
+    const log = dbGet_('users/' + sellerId + '/seller_logs/' + logKey);
+    if (log && log.status === 'pending') {
+      const su = getUserRecord_(sellerId);
+      const nBal = parseFloat((parseFloat(su.walletBalance || 0) + parseFloat(log.amount || 0)).toFixed(2));
+      dbPatch_('users/' + sellerId, { walletBalance: nBal });
+      dbPatch_('users/' + sellerId + '/seller_logs/' + logKey, { status: 'paid', paidAt: Date.now(), paidBy: uid });
+      ledger_(sellerId, 'seller_payout', parseFloat(log.amount || 0), 'seller_' + orderId, 'Auto release on delivery', nBal);
+      pushUserNotice_(sellerId, 'seller', 'success', '💰 Sale Confirmed & Paid',
+        '<b>"' + esc_(order.productTitle || '') + '"</b> ডেলিভারি হয়েছে — ' + parseFloat(log.amount || 0).toFixed(2) + ' ওয়ালেটে যোগ হয়েছে।', 'wallet');
+      if (su.telegramId) sendBotMessage_(su.telegramId, '💰 *Sale Confirmed*\n\n' + (order.productTitle || '') + '\n+ ' + parseFloat(log.amount || 0).toFixed(2) + ' wallet-এ যোগ হয়েছে।');
+    }
+  }
+
   const buyer = getUserRecord_(order.userId);
   if (buyer && buyer.telegramId) {
     sendBotMessage_(buyer.telegramId,
@@ -955,6 +1033,15 @@ function adminOrderStatus_(body) {
 
   const patch = { status: status, adminNote: adminNote, updatedAt: Date.now() };
   dbPatch_('orders/' + orderId, patch);
+
+  const orderSellerId = String(order.sellerId || '');
+  if (status === 'rejected' && orderSellerId && orderSellerId !== String(order.userId)) {
+    try { bumpSellerActivity_(orderSellerId, 'cancel', 0); } catch (e) {}
+    const sl = dbGet_('users/' + orderSellerId + '/seller_logs/' + orderId);
+    if (sl && sl.status === 'pending') {
+      dbPatch_('users/' + orderSellerId + '/seller_logs/' + orderId, { status: 'cancelled', cancelledAt: Date.now() });
+    }
+  }
 
   const buyer = getUserRecord_(order.userId);
   if (status === 'rejected') {
@@ -1905,6 +1992,61 @@ function broadcast_(body) {
     ok: true, total: total, sent: sent, failed: failed,
     nextOffset: nextOffset, done: nextOffset >= total,
     failures: failures.slice(0, 10)
+  };
+}
+
+/* ---------- ACTION: syncUser (প্রোফাইল repair + ডিফল্ট ফিল্ড) ---------- */
+/**
+ * ক্লায়েন্ট rules-এর বাইরের ফিল্ড (walletBalance, totalRefers, spentRefers, joinDate…)
+ * লিখতে পারে না — তাই প্রথম লগইনে এখান থেকে নিরাপদে বসানো হয়।
+ * ইতিমধ্যে থাকা মান কখনো মুছে ফেলে না, শুধু অনুপস্থিতগুলো যোগ করে।
+ */
+function syncUser_(body) {
+  const uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session — আবার লগইন করুন' };
+
+  const users = dbGet_('users') || {};
+  const me = users[uid] || {};
+  const patch = {};
+  if (me.walletBalance === undefined) patch.walletBalance = 0;
+  if (me.totalRefers === undefined) patch.totalRefers = 0;
+  if (me.spentRefers === undefined) patch.spentRefers = 0;
+  if (!me.status) patch.status = 'active';
+  if (!me.joinDate) patch.joinDate = Date.now();
+  if (!me.username) {
+    const guess = String(body.username || '').trim().toLowerCase().slice(0, 20);
+    if (guess) patch.username = guess;
+  }
+  if (!me.firstName) patch.firstName = patch.username || 'User';
+  if (!me.wishlist) patch.wishlist = [];
+  if (me.banned === true && me.status !== 'banned') patch.status = 'banned';
+
+  if (Object.keys(patch).length) dbPatch_('users/' + uid, patch);
+
+  // রেফারেল কোড দিয়ে এসেছে কিন্তু referredBy বসেনি → একবার বসাও
+  const ref = String(body.ref || '').trim();
+  if (ref && ref !== uid && !me.referredBy) {
+    const owner = users[ref] ? ref : Object.keys(users).filter(function (k) {
+      return String((users[k] || {}).username || '').toLowerCase() === ref.toLowerCase();
+    })[0];
+    if (owner) {
+      dbPatch_('users/' + uid, { referredBy: owner, referredAt: Date.now() });
+      const ou = users[owner] || {};
+      dbPatch_('users/' + owner, { totalRefers: parseInt(ou.totalRefers || 0, 10) + 1 });
+    }
+  }
+
+  const fresh = getUserRecord_(uid);
+  return {
+    ok: true, uid: uid,
+    walletBalance: parseFloat(fresh.walletBalance || 0),
+    status: fresh.status || 'active',
+    referredBy: fresh.referredBy || '',
+    isAdmin: isAdminUid_(uid),
+    profile: {
+      username: fresh.username || '', firstName: fresh.firstName || '',
+      joinDate: fresh.joinDate || null, telegramId: fresh.telegramId || ''
+    }
   };
 }
 

@@ -1,0 +1,15 @@
+{
+  "users": {
+    "DnfFM4oh4oT7UMSa8182vU2": {
+      "id": "DnfFM4oh4oT7UMSa8182vU2",
+      "username": "test",
+      "firstName": "test",
+      "status": "active",
+      "joinDate": 1764540000000,
+      "walletBalance": 0,
+      "totalRefers": 0,
+      "spentRefers": 0,
+      "wishlist": []
+    }
+  }
+}

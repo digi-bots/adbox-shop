@@ -910,7 +910,7 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_Euy
 const AUTH_EMAIL_DOMAIN = "adbox.pro.bd";
 /* Login Widget-এর জন্য বটের username (@ ছাড়া)। GAS-এ BOT_TOKEN থাকলেই যথেষ্ট,
    এখানে শুধু স্ক্রিপ্ট তৈরি করার জন্য দরকার। বদলালে শুধু এই লাইনটাই বদলাবেন। */
-const BOT_USERNAME = "adboxshopbot";
+const BOT_USERNAME = "PASTE_BOT_USERNAME";
 
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -1072,7 +1072,9 @@ $('form-signup').addEventListener('submit', async (e) => {
     // user doc onAuthStateChanged-এ enterApp তৈরি করবে
   } catch (err) {
     const code = err.code || '';
-    const msg = code.includes('email-already-in-use') ? '❌ এই username নেওয়া হয়ে গেছে — অন্যটা চেষ্টা করুন।' :
+    const msg = code.includes('email-already-in-use')
+                  ? '⚠️ এই username আগেই তৈরি হয়ে গেছে। আপনি যদি আগে চেষ্টা করে থাকেন — নিচের <b>⚡ Sign In</b> ট্যাবে গিয়ে <b>একই username ও password</b> দিয়ে ঢুকে যান।'
+                  :
                 code.includes('weak-password') ? '❌ Password খুব দুর্বল।' :
                 '❌ Account তৈরি ব্যর্থ: ' + (err.message || code);
     showAuthError(msg);
@@ -1214,6 +1216,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
+const APP_BUILD = 'v2025-12-04-a';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+try { console.info('[AdBox] build', APP_BUILD); } catch (e) {}
+
 async function enterApp() {
   if (!currentUser) return;
   try {
@@ -1223,15 +1228,8 @@ async function enterApp() {
     const snap = await ref.once('value');
     let data = snap.val();
 
-    if (!data) {
-      // Web signup-এর পর প্রথম বার এখানে তৈরি হয়
-      const uname = (currentUser.email || '').split('@')[0].slice(0, 20);
-      data = {
-        id: uid, username: uname, firstName: uname,
-        status: 'active', joinDate: Date.now(),
-        totalRefers: 0, spentRefers: 0, walletBalance: 0, wishlist: []
-      };
-      await ref.set(data);
+    if (!data || (!data.username && !data.firstName)) {
+      data = await safeInitProfile(uid, (currentUser.email || '').split('@')[0]);
     }
 
     if (data.status === 'merged') {
@@ -2185,6 +2183,50 @@ async function submitWebAccess() {
 }
 window.submitWebAccess = submitWebAccess;
 
+/* ═══════════ 10.4 SAFE USER PROFILE BOOTSTRAP ═══════════ */
+/**
+ * Firebase rules এই ফিল্ডগুলো শুধু অ্যাডমিন/সার্ভারকে লিখতে দেয়:
+ *   walletBalance · totalRefers · spentRefers · joinDate · status · telegramId
+ * তাই ক্লায়েন্ট থেকে ওগুলো কখনো set() করা যাবে না — করলে পুরো write বাতিল হয়
+ * এবং "PERMISSION_DENIED" আসে। এখানে শুধু অনুমোদিত ফিল্ড লেখা হয়।
+ */
+async function safeInitProfile(uid, unameRaw) {
+  const uname = String(unameRaw || 'user').slice(0, 20).toLowerCase();
+  const ref = db.ref('users/' + uid);
+  const snap0 = await ref.once('value');
+  const cur = snap0.val();
+  if (cur && (cur.username || cur.firstName)) return cur;     // আগেই তৈরি — লিখব না
+
+  // ⚠️ rules-এ .write নেই এমন ফিল্ড (id, joinDate, status, walletBalance) একসাথে
+  // লিখলে পুরো write বাতিল হয় — তাই এক-এক করে শুধু অনুমোদিত ফিল্ড।
+  const fields = [
+    ['username', uname],
+    ['firstName', uname],
+    ['wishlist', []]
+  ];
+  let wrote = 0;
+  for (const pair of fields) {
+    try { await ref.child(pair[0]).set(pair[1]); wrote++; }
+    catch (e) { console.warn('[AdBox] profile field "' + pair[0] + '" blocked:', e && e.code); }
+  }
+  console.info('[AdBox] profile bootstrap wrote ' + wrote + '/3 fields');
+
+  // বাকি ফিল্ড (walletBalance, joinDate, status, totalRefers…) সার্ভারই বসাবে
+  try { await gas('syncUser', { username: uname }); } catch (e) {}
+
+  const snap1 = await ref.once('value');
+  const data = snap1.val() || {};
+  if (!data.username && !data.firstName) {
+    // কিছুই লেখা গেল না → user-কে স্পষ্ট পথ দেখাও, নীরবে আটকে থাকতে দিও না
+    hideLoader();
+    showAuthGate({ error: '⚠️ প্রোফাইল তৈরি করা যাচ্ছে (Rules ব্লক করছে)।\n'
+      + 'Firebase → Realtime Database → Rules-এ নতুন database.rules.json Publish করুন, তারপর আবার Sign In করুন।' });
+    try { await auth.signOut(); } catch (e) {}
+    throw new Error('profile_create_blocked');
+  }
+  return data;
+}
+
 /* ═══════════ 10.5 SUPPORT TICKETS (unique code based) ═══════════ */
 let activeTicketCode = null;
 
@@ -2192,12 +2234,16 @@ function openSupportModal(code) {
   // Support handle / bot দেখাও (admin settings + BOT_USERNAME থেকে)
   const sh = $('support-handles');
   if (sh) {
-    const handle = (appConfig.supportHandle || '').trim();
+    const handleRaw = (appConfig.supportHandle || '').trim();
+    const handle = handleRaw ? (handleRaw[0] === '@' ? handleRaw : '@' + handleRaw) : '';
     const bot = String(BOT_USERNAME || '');
     const botOk = bot && !/PASTE_|YOUR_/i.test(bot);
     const parts = [];
-    if (handle) parts.push('<i class="fab fa-telegram" style="color:#229ED9"></i> Support: <b>' + escHtml(handle) + '</b>');
-    if (botOk) parts.push('<a href="https://t.me/' + escHtml(bot) + '" target="_blank" style="color:#60A5FA;">@' + escHtml(bot) + '</a>');
+    if (handle) {
+      parts.push('<a href="https://t.me/' + escHtml(handle.slice(1)) + '" target="_blank" style="color:#60A5FA;text-decoration:none;">'
+        + '<i class="fab fa-telegram" style="color:#229ED9"></i> Support: <b>' + escHtml(handle) + '</b></a>');
+    }
+    if (botOk) parts.push('বট: <a href="https://t.me/' + escHtml(bot) + '" target="_blank" style="color:#60A5FA;">@' + escHtml(bot) + '</a>');
     sh.innerHTML = parts.join(' &nbsp;·&nbsp; ') || 'সাপোর্ট হ্যান্ডেল এখনো সেট করা হয়নি (Admin → Settings)।';
   }
   $('support-modal').style.display = 'flex';
@@ -2640,7 +2686,13 @@ function closeSellerTermsModal(understood) {
 window.closeSellerTermsModal = closeSellerTermsModal;
 function switchSellerTermsLang(lang) {
   const t = appConfig.sellerTerms || {};
-  const content = (t[lang] && t[lang].trim()) ? t[lang] : '<span class="text-muted">This language is not available.</span>';
+  const map = { en: 'English', bn: 'বাংলা' };
+  const other = lang === 'en' ? 'bn' : 'en';
+  const hasOther = !!(t[other] && t[other].trim());
+  const content = (t[lang] && t[lang].trim())
+    ? t[lang]
+    : '<span class="text-muted">' + map[lang] + ' Terms এখনো যোগ করা হয়নি।'
+      + (hasOther ? ' উপরের ' + map[other] + ' বাটনে ক্লিক করুন।' : '') + '</span>';
   $('seller-terms-content').innerHTML = content;
   $('sterms-btn-en').classList.toggle('active', lang === 'en');
   $('sterms-btn-bn').classList.toggle('active', lang === 'bn');

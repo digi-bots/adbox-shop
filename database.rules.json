@@ -227,6 +227,10 @@
         ".validate": "newData.isString() && newData.val().length >= 6"
       }
     },
+    "master_claim": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists() || (!data.exists() && auth != null && newData.child('uid').val() === auth.uid)"
+    },
     "support_tickets": {
       ".read": "root.child('admins/' + auth.uid).exists()",
       ".write": "root.child('admins/' + auth.uid).exists()",
