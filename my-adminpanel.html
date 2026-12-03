@@ -251,6 +251,7 @@ tr:hover td{background:var(--panel2)}
       <button class="nav-btn" data-page="sellers"><i class="fas fa-store"></i>Sellers<span class="nav-badge" id="badge-sellers" style="display:none;">0</span></button>
       <button class="nav-btn" data-page="coupons"><i class="fas fa-ticket"></i>Coupons</button>
       <button class="nav-btn" data-page="notices"><i class="fas fa-bullhorn"></i>Notices</button>
+      <button class="nav-btn" data-page="support"><i class="fas fa-headset"></i>Support<span class="nav-badge" id="badge-support" style="display:none;">0</span></button>
       <div class="nav-section">System</div>
       <button class="nav-btn" data-page="settings"><i class="fas fa-sliders"></i>Settings</button>
       <button class="nav-btn" data-page="audit"><i class="fas fa-clipboard-list"></i>Audit Logs</button>
@@ -449,6 +450,44 @@ tr:hover td{background:var(--panel2)}
       </section>
 
       <!-- ═══════════ SETTINGS ═══════════ -->
+      <section class="admin-page" id="page-support">
+        <div class="grid-2">
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-head">
+              <h2><i class="fas fa-headset" style="color:var(--indigo2)"></i> Support Tickets</h2>
+              <button class="btn btn-ghost btn-sm" id="tickets-refresh"><i class="fas fa-rotate"></i></button>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:10px;">
+              <select id="tickets-filter" class="inp" style="flex:1;">
+                <option value="open">🟢 Open</option>
+                <option value="closed">🔒 Closed</option>
+                <option value="all">সব</option>
+              </select>
+              <input id="tickets-search" class="inp" placeholder="কোড / ইউজার" style="flex:1;">
+            </div>
+            <div id="tickets-list" style="max-height:520px;overflow-y:auto;"></div>
+          </div>
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-head"><h2><i class="fas fa-comments" style="color:var(--green)"></i> Thread</h2></div>
+            <div id="adm-thread-empty" style="font-size:.82rem;color:var(--muted);">বাঁ দিক থেকে একটি টিকিট বেছে নিন।</div>
+            <div id="adm-thread" style="display:none;">
+              <div class="flex-between" style="margin-bottom:8px;">
+                <div>
+                  <div id="adm-thread-code" style="font-weight:800;letter-spacing:1px;color:#93C5FD;"></div>
+                  <div id="adm-thread-meta" style="font-size:.72rem;color:var(--muted);"></div>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="adm-thread-close"><i class="fas fa-lock"></i> Close</button>
+              </div>
+              <div id="adm-thread-messages" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <input id="adm-thread-input" class="inp" placeholder="উত্তর লিখুন… (ইউজারকে Telegram-এও যাবে)" style="flex:1;">
+                <button class="btn btn-indigo" id="adm-thread-send"><i class="fas fa-paper-plane"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="admin-page" id="page-settings">
         <div class="panel">
           <div class="panel-head"><h2><i class="fas fa-gear" style="color:var(--indigo2)"></i>Store Configuration</h2><small>Saved to RTDB <span class="mono">config</span></small></div>
@@ -712,6 +751,7 @@ const PAGE_META = {
   sellers: ['Sellers', 'Submissions, earnings & verification'],
   coupons: ['Coupons', 'Promo codes & referral campaigns'],
   notices: ['Notices', 'Broadcast to all users or a specific user'],
+  support: ['Support', 'Ticket inbox with unique codes'],
   settings: ['Settings', 'Store configuration & maintenance'],
   audit: ['Audit Logs', 'Every admin action, tracked'],
   account: ['My Account', 'Password & session']
@@ -733,7 +773,7 @@ function switchPage(name) {
   const pageEl = $('page-' + name);
   if (pageEl) {
     pageEl.classList.add('active');
-    const loader = { dashboard: loadDashboard, orders: loadOrdersPage, products: loadProductsPage, users: loadUsersPage, deposits: loadDepositsPage, withdraws: loadWithdrawsPage, sellers: loadSellersPage, coupons: loadCouponsPage, notices: loadNoticesPage, settings: loadSettingsPage, audit: loadAuditPage, account: () => {} }[name];
+    const loader = { dashboard: loadDashboard, orders: loadOrdersPage, products: loadProductsPage, users: loadUsersPage, deposits: loadDepositsPage, withdraws: loadWithdrawsPage, sellers: loadSellersPage, coupons: loadCouponsPage, notices: loadNoticesPage, support: loadSupportPage, settings: loadSettingsPage, audit: loadAuditPage, account: () => {} }[name];
     if (loader) loader();
   }
 }
@@ -1463,6 +1503,104 @@ function renderPublishedTab() {
 
 setupDepositsPage(); setupWithdrawsPage(); setupSellersPage();
 'use strict';
+/* ═══════════ ADMIN PAGES — SUPPORT TICKETS ═══════════ */
+let _ticketsCache = null, _admTicketCode = null;
+
+async function loadSupportPage(force) {
+  if (!_ticketsCache || force) _ticketsCache = (await getOnce('support_tickets')) || {};
+  renderTickets();
+  // খোলা টিকিটের সংখ্যা badge-এ
+  const open = Object.values(_ticketsCache).filter(t => t && t.status !== 'closed').length;
+  const b = $('badge-support');
+  if (b) { b.textContent = open; b.style.display = open ? 'inline-block' : 'none'; }
+}
+
+function renderTickets() {
+  const filter = $('tickets-filter').value;
+  const q = $('tickets-search').value.trim().toLowerCase();
+  const all = Object.entries(_ticketsCache || {}).filter(([code, t]) => {
+    if (!t) return false;
+    if (filter !== 'all' && (t.status === 'closed') !== (filter === 'closed')) return false;
+    if (!q) return true;
+    return (code + ' ' + (t.userLabel || '') + ' ' + (t.subject || '')).toLowerCase().includes(q);
+  }).sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+
+  $('tickets-list').innerHTML = all.length ? all.map(([code, t]) => {
+    const unread = t.unreadForAdmin ? '<span style="background:var(--red);color:#fff;font-size:.6rem;padding:2px 6px;border-radius:99px;margin-left:6px;">NEW</span>' : '';
+    const closed = t.status === 'closed';
+    return '<div class="ticket-row" data-code="' + code + '" style="cursor:pointer;background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px;'
+      + (code === _admTicketCode ? 'border-color:var(--indigo2);' : '') + '">'
+      + '<div style="display:flex;justify-content:space-between;gap:8px;">'
+      + '<strong style="font-size:.82rem;letter-spacing:.5px;color:#93C5FD;">' + code + unread + '</strong>'
+      + '<span style="font-size:.65rem;color:' + (closed ? 'var(--muted)' : 'var(--green)') + ';">' + (closed ? '🔒 closed' : '🟢 open') + '</span></div>'
+      + '<div style="font-size:.78rem;color:#CBD5E1;margin-top:4px;">' + esc(t.subject || '') + '</div>'
+      + '<div style="font-size:.66rem;color:var(--faint);margin-top:4px;">' + esc(t.userLabel || '') + ' · ' + fmtDate(t.updatedAt || t.createdAt) + '</div>'
+      + '</div>';
+  }).join('') : '<div class="empty"><i class="fas fa-inbox"></i><br>কোনো টিকিট নেই</div>';
+
+  document.querySelectorAll('.ticket-row').forEach(row => {
+    row.addEventListener('click', () => openAdminThread(row.dataset.code));
+  });
+}
+
+async function openAdminThread(code) {
+  _admTicketCode = code;
+  renderTickets();
+  $('adm-thread-empty').style.display = 'none';
+  $('adm-thread').style.display = 'block';
+  $('adm-thread-code').textContent = code;
+  $('adm-thread-messages').innerHTML = '<div style="font-size:.8rem;color:var(--muted);"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const t = (await getOnce('support_tickets/' + code)) || {};
+    $('adm-thread-meta').textContent = (t.userLabel || '') + ' · ' + (t.status === 'closed' ? '🔒 closed' : '🟢 open')
+      + (t.telegramId ? ' · TG: ' + t.telegramId : ' · TG নেই');
+    const msgs = t.messages ? Object.values(t.messages).sort((a, b) => (a.at || 0) - (b.at || 0)) : [];
+    $('adm-thread-messages').innerHTML = msgs.map(m => {
+      const fromAdmin = m.from === 'admin';
+      return '<div style="align-self:' + (fromAdmin ? 'flex-end' : 'flex-start') + ';max-width:88%;background:'
+        + (fromAdmin ? 'rgba(99,102,241,.18)' : 'rgba(148,163,184,.14)') + ';border:1px solid '
+        + (fromAdmin ? 'rgba(99,102,241,.4)' : 'rgba(148,163,184,.3)') + ';border-radius:12px;padding:9px 12px;font-size:.8rem;color:#E2E8F0;white-space:pre-wrap;">'
+        + esc(m.text || '') + '<div style="font-size:.6rem;color:var(--faint);margin-top:4px;">'
+        + (fromAdmin ? '🛡️ আপনি' : '👤 ' + esc(t.userLabel || 'user')) + ' · ' + fmtDate(m.at) + '</div></div>';
+    }).join('') || '<div style="font-size:.8rem;color:var(--muted);">কোনো মেসেজ নেই</div>';
+    const box = $('adm-thread-messages'); box.scrollTop = box.scrollHeight;
+    // unread clear
+    if (t.unreadForAdmin) { db.ref('support_tickets/' + code + '/unreadForAdmin').set(false).catch(() => {}); if (_ticketsCache[code]) _ticketsCache[code].unreadForAdmin = false; }
+    $('adm-thread-close').innerHTML = t.status === 'closed'
+      ? '<i class="fas fa-lock-open"></i> Reopen'
+      : '<i class="fas fa-lock"></i> Close';
+    $('adm-thread-close').dataset.status = t.status === 'closed' ? 'open' : 'closed';
+  } catch (e) { $('adm-thread-messages').innerHTML = '<div style="color:var(--red);font-size:.8rem;">লোড ব্যর্থ</div>'; }
+}
+
+$('tickets-refresh').addEventListener('click', () => loadSupportPage(true));
+$('tickets-filter').addEventListener('change', renderTickets);
+$('tickets-search').addEventListener('input', renderTickets);
+
+$('adm-thread-send').addEventListener('click', async () => {
+  const code = _admTicketCode, text = $('adm-thread-input').value.trim();
+  if (!code || !text) return;
+  const btn = $('adm-thread-send'); btn.disabled = true;
+  try {
+    const r = await gas('replyTicket', { code: code, message: text });
+    if (!r.ok) toast('❌ ' + (r.error || 'Failed'), true);
+    else { $('adm-thread-input').value = ''; audit('ticket_reply', code); await loadSupportPage(true); await openAdminThread(code); }
+  } catch (e) { toast('❌ Network error', true); }
+  btn.disabled = false;
+});
+
+$('adm-thread-close').addEventListener('click', async () => {
+  const code = _admTicketCode;
+  const status = $('adm-thread-close').dataset.status || 'closed';
+  if (!code) return;
+  if (!confirm(status === 'closed' ? 'টিকিট বন্ধ করবেন?' : 'আবার খুলবেন?')) return;
+  try {
+    const r = await gas('ticketStatus', { code: code, status: status });
+    if (!r.ok) toast('❌ ' + (r.error || 'Failed'), true);
+    else { toast('✅ ' + (status === 'closed' ? 'বন্ধ হয়েছে' : 'আবার খোলা হয়েছে')); audit('ticket_status', code + ' → ' + status); await loadSupportPage(true); await openAdminThread(code); }
+  } catch (e) { toast('❌ Network error', true); }
+});
+
 /* ═══════════ ADMIN PAGES — Coupons · Notices · Settings · Audit · Account ═══════════ */
 
 /* ───────── COUPONS ───────── */

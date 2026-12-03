@@ -227,6 +227,27 @@
         ".validate": "newData.isString() && newData.val().length >= 6"
       }
     },
+    "support_tickets": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()",
+      ".indexOn": [
+        "uid",
+        "status",
+        "updatedAt"
+      ],
+      "$code": {
+        ".read": "auth != null && (data.child('uid').val() === auth.uid || root.child('admins/' + auth.uid).exists())",
+        "unreadForUser": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "unreadForAdmin": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        },
+        "status": {
+          ".write": "root.child('admins/' + auth.uid).exists()"
+        }
+      }
+    },
     "audit_logs": {
       ".read": "root.child('admins/' + auth.uid).exists()",
       ".write": "root.child('admins/' + auth.uid).exists()"

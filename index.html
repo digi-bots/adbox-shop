@@ -468,6 +468,63 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
   </div>
 </div>
 
+<!-- ═══════════ SUPPORT / TICKETS MODAL ═══════════ -->
+<div id="support-modal" class="popup-overlay" style="display:none; z-index:100025; align-items:center;">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3><i class="fas fa-headset text-primary"></i> Support</h3>
+      <span class="close-x" onclick="document.getElementById('support-modal').style.display='none'">&times;</span>
+    </div>
+
+    <div id="support-home">
+      <p style="font-size:.82rem;color:#94A3B8;margin-bottom:12px;">
+        সমস্যা লিখে টিকিট খুলুন — একটি <b>ইউনিক কোড</b> পাবেন, সেই কোড দিয়েই অ্যাডমিন উত্তর দেবে ও সবাই ট্র্যাক করতে পারবে।
+      </p>
+      <div class="form-group">
+        <label>বিষয়</label>
+        <input id="ticket-subject" class="clean-input" maxlength="120" placeholder="যেমন: পেমেন্ট করেছি কিন্তু লিংক পাইনি">
+      </div>
+      <div class="form-group">
+        <label>সমস্যা <span class="text-danger">*</span></label>
+        <textarea id="ticket-message" class="clean-input" rows="4" maxlength="1500" placeholder="বিস্তারিত লিখুন (অর্ডার আইডি/TrxID থাকলে দিন)"></textarea>
+      </div>
+      <div class="auth-error" id="ticket-error"></div>
+      <button class="btn btn-primary btn-block" id="ticket-create-btn" style="padding:13px;"><i class="fas fa-paper-plane"></i> টিকিট খুলুন</button>
+      <div id="ticket-code-box" style="display:none;margin-top:12px;background:rgba(16,185,129,.1);border:1px dashed #10B981;border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-size:.78rem;color:#A7F3D0;">✅ টিকিট তৈরি হয়েছে — কোড সংরক্ষণ করুন</div>
+        <div id="ticket-code-value" style="font-size:1.3rem;font-weight:800;letter-spacing:2px;color:#6EE7B7;margin-top:4px;">—</div>
+        <button class="lang-btn" id="ticket-copy-btn" style="margin-top:8px;padding:6px 12px;"><i class="fas fa-copy"></i> Copy</button>
+      </div>
+
+      <div id="support-handles" style="margin-top:14px;font-size:.78rem;color:#94A3B8;line-height:1.8;"></div>
+
+      <div style="margin-top:18px;padding-top:14px;border-top:1px dashed rgba(148,163,184,.3);">
+        <div style="font-weight:700;font-size:.86rem;color:#E2E8F0;margin-bottom:8px;">টিকিট ট্র্যাক করুন</div>
+        <div style="display:flex;gap:8px;">
+          <input id="ticket-open-code" class="clean-input" placeholder="TKT-XXXX" style="flex:1;text-transform:uppercase;">
+          <button class="btn btn-secondary" id="ticket-open-btn" style="padding:0 16px;"><i class="fas fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- thread -->
+    <div id="support-thread" style="display:none;">
+      <div class="flex-between" style="margin-bottom:10px;">
+        <div>
+          <div id="thread-code" style="font-size:.95rem;font-weight:800;letter-spacing:1px;color:#93C5FD;"></div>
+          <div id="thread-status" style="font-size:.72rem;color:#94A3B8;"></div>
+        </div>
+        <button class="lang-btn" id="thread-back-btn" style="padding:6px 12px;"><i class="fas fa-arrow-left"></i> Back</button>
+      </div>
+      <div id="thread-messages" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;"></div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <input id="thread-input" class="clean-input" placeholder="উত্তর লিখুন…" style="flex:1;">
+        <button class="btn btn-primary" id="thread-send-btn" style="padding:0 18px;"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ═══════════ PRODUCT DETAILS BOTTOM SHEET ═══════════ -->
 <div id="product-modal" class="popup-overlay" style="display:none;">
   <div class="bottom-sheet">
@@ -853,7 +910,7 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_Euy
 const AUTH_EMAIL_DOMAIN = "adbox.pro.bd";
 /* Login Widget-এর জন্য বটের username (@ ছাড়া)। GAS-এ BOT_TOKEN থাকলেই যথেষ্ট,
    এখানে শুধু স্ক্রিপ্ট তৈরি করার জন্য দরকার। বদলালে শুধু এই লাইনটাই বদলাবেন। */
-const BOT_USERNAME = "adboxshopbot";
+const BOT_USERNAME = "PASTE_BOT_USERNAME";
 
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -2127,6 +2184,110 @@ async function submitWebAccess() {
   btn.disabled = false;
 }
 window.submitWebAccess = submitWebAccess;
+
+/* ═══════════ 10.5 SUPPORT TICKETS (unique code based) ═══════════ */
+let activeTicketCode = null;
+
+function openSupportModal(code) {
+  // Support handle / bot দেখাও (admin settings + BOT_USERNAME থেকে)
+  const sh = $('support-handles');
+  if (sh) {
+    const handle = (appConfig.supportHandle || '').trim();
+    const bot = String(BOT_USERNAME || '');
+    const botOk = bot && !/PASTE_|YOUR_/i.test(bot);
+    const parts = [];
+    if (handle) parts.push('<i class="fab fa-telegram" style="color:#229ED9"></i> Support: <b>' + escHtml(handle) + '</b>');
+    if (botOk) parts.push('<a href="https://t.me/' + escHtml(bot) + '" target="_blank" style="color:#60A5FA;">@' + escHtml(bot) + '</a>');
+    sh.innerHTML = parts.join(' &nbsp;·&nbsp; ') || 'সাপোর্ট হ্যান্ডেল এখনো সেট করা হয়নি (Admin → Settings)।';
+  }
+  $('support-modal').style.display = 'flex';
+  $('support-home').style.display = code ? 'none' : 'block';
+  $('support-thread').style.display = code ? 'block' : 'none';
+  $('ticket-error').style.display = 'none';
+  $('ticket-code-box').style.display = 'none';
+  if (code) loadThread(code);
+}
+window.openSupportModal = openSupportModal;
+
+$('ticket-create-btn').addEventListener('click', async () => {
+  const btn = $('ticket-create-btn');
+  const err = $('ticket-error');
+  const subject = $('ticket-subject').value.trim();
+  const message = $('ticket-message').value.trim();
+  if (!message) { err.textContent = 'সমস্যাটা লিখুন'; err.style.display = 'block'; return; }
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> তৈরি হচ্ছে…';
+  try {
+    const r = await gas('createTicket', { subject: subject, message: message });
+    if (!r.ok) { err.textContent = '❌ ' + (r.error || 'Failed'); err.style.display = 'block'; }
+    else {
+      $('ticket-code-box').style.display = 'block';
+      $('ticket-code-value').textContent = r.code;
+      activeTicketCode = r.code;
+      $('ticket-subject').value = ''; $('ticket-message').value = '';
+      $('ticket-copy-btn').onclick = () => navigator.clipboard.writeText(r.code).then(() => showToast('✅ কোড কপি হয়েছে'));
+      showToast('✅ টিকিট তৈরি — কোড: ' + r.code);
+    }
+  } catch (e) { err.textContent = '❌ Network error'; err.style.display = 'block'; }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> টিকিট খুলুন';
+});
+
+$('ticket-open-btn').addEventListener('click', () => {
+  const code = $('ticket-open-code').value.trim().toUpperCase();
+  if (!code) return;
+  openSupportModal(code);
+});
+$('thread-back-btn').addEventListener('click', () => openSupportModal(null));
+
+async function loadThread(code) {
+  activeTicketCode = code;
+  $('support-home').style.display = 'none';
+  $('support-thread').style.display = 'block';
+  $('thread-code').textContent = code;
+  $('thread-messages').innerHTML = '<div style="font-size:.8rem;color:#94A3B8;"><i class="fas fa-spinner fa-spin"></i> লোড হচ্ছে…</div>';
+  try {
+    const t = await db.ref('support_tickets/' + code).once('value').then(s => s.val());
+    if (!t) {
+      $('thread-messages').innerHTML = '<div style="color:#FCA5A5;font-size:.82rem;">এই কোডে কোনো টিকিট নেই।</div>';
+      return;
+    }
+    $('thread-status').textContent = (t.status === 'closed' ? '🔒 বন্ধ' : '🟢 খোলা') + ' · ' + (t.subject || '');
+    const msgs = t.messages ? Object.values(t.messages).sort((a, b) => (a.at || 0) - (b.at || 0)) : [];
+    $('thread-messages').innerHTML = msgs.map(m => {
+      const mine = m.from !== 'admin';
+      return '<div style="align-self:' + (mine ? 'flex-end' : 'flex-start') + ';max-width:85%;'
+        + 'background:' + (mine ? 'rgba(99,102,241,.18)' : 'rgba(148,163,184,.14)') + ';'
+        + 'border:1px solid ' + (mine ? 'rgba(99,102,241,.4)' : 'rgba(148,163,184,.3)') + ';'
+        + 'border-radius:12px;padding:9px 12px;font-size:.82rem;color:#E2E8F0;white-space:pre-wrap;">'
+        + escHtml(m.text || '')
+        + '<div style="font-size:.62rem;color:#94A3B8;margin-top:4px;">' + (m.from === 'admin' ? '🛡️ Support' : 'আপনি')
+        + ' · ' + new Date(m.at || Date.now()).toLocaleString('bn-BD', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' }) + '</div></div>';
+    }).join('') || '<div style="color:#94A3B8;font-size:.8rem;">কোনো মেসেজ নেই।</div>';
+    const box = $('thread-messages'); box.scrollTop = box.scrollHeight;
+  } catch (e) {
+    $('thread-messages').innerHTML = '<div style="color:#FCA5A5;font-size:.8rem;">লোড ব্যর্থ — কোড যাচাই করুন।</div>';
+  }
+}
+
+$('thread-send-btn').addEventListener('click', async () => {
+  const code = activeTicketCode;
+  const text = $('thread-input').value.trim();
+  if (!code || !text) return;
+  const btn = $('thread-send-btn');
+  btn.disabled = true;
+  try {
+    const r = await gas('replyTicket', { code: code, message: text });
+    if (!r.ok) showToast('❌ ' + (r.error || 'Failed'));
+    else { $('thread-input').value = ''; await loadThread(code); }
+  } catch (e) { showToast('❌ Network error'); }
+  btn.disabled = false;
+});
+
+/* Contact Support বাটন → টিকিট মডাল; ?ticket=CODE দিয়ে সোজা থ্রেডে */
+$('contact-support-btn').addEventListener('click', () => openSupportModal(null));
+(function openTicketFromUrl() {
+  const code = new URLSearchParams(location.search || '').get('ticket');
+  if (code) setTimeout(() => openSupportModal(code.toUpperCase()), 800);
+})();
 
 /* ═══════════ 11. AFFILIATE / REFERRAL COUPONS ═══════════ */
 async function renderAffiliateCoupons() {

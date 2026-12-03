@@ -561,6 +561,9 @@ function doPost(e) {
       case 'swapSession': return jsonOut_(swapSession_(body));
       case 'broadcast': return jsonOut_(broadcast_(body));
       case 'broadcastStats': return jsonOut_(broadcastStats_(body));
+      case 'createTicket': return jsonOut_(createTicket_(body));
+      case 'replyTicket': return jsonOut_(replyTicket_(body));
+      case 'ticketStatus': return jsonOut_(ticketStatus_(body));
       case 'notifySellerSubmission': return jsonOut_(notifySellerSubmission_(body));
       case 'adminDepositStatus': return jsonOut_(adminDepositStatus_(body));
       case 'adminWithdrawStatus': return jsonOut_(adminWithdrawStatus_(body));
@@ -1903,6 +1906,122 @@ function broadcast_(body) {
     nextOffset: nextOffset, done: nextOffset >= total,
     failures: failures.slice(0, 10)
   };
+}
+
+/* ═══════════════════ UNIQUE SUPPORT SYSTEM ═══════════════════ */
+
+/** ছোট, পড়তে-বলার-সহজ টিকিট কোড — BUG (3) + timestamp base36 শেষ 4 + র‌্যান্ডম (2) */
+function ticketCode_() {
+  const t = Date.now().toString(36).toUpperCase().slice(-4);
+  const r = Math.random().toString(36).toUpperCase().slice(2, 4);
+  return 'TKT-' + t + r;
+}
+
+/** ইউজারের নাম / অ্যাডমিনকে পাঠানোর জন্য সংক্ষিপ্ত লাইন */
+function userLabel_(u) {
+  const n = (u.firstName || u.username || 'User');
+  return esc_(String(n)) + ' (ID: ' + String(u.id || '').slice(0, 8) + ')';
+}
+
+/* ---------- ACTION: createTicket (user → admin) ---------- */
+function createTicket_(body) {
+  const uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session — আবার লগইন করুন' };
+
+  const subject = String(body.subject || '').slice(0, 120);
+  const message = String(body.message || '').slice(0, 1500);
+  if (!message) return { ok: false, error: 'সমস্যাটা লিখুন' };
+
+  // স্প্যাম আটকাতে: প্রতি ইউজার সর্বোচ্চ ৫টি খোলা টিকিট
+  const mine = dbGet_('support_tickets') || {};
+  const open = Object.keys(mine).filter(function (k) {
+    const t = mine[k] || {};
+    return String(t.uid) === String(uid) && t.status !== 'closed';
+  });
+  if (open.length >= 5) return { ok: false, error: 'আপনার কাছে ইতিমধ্যে ৫টি খোলা টিকিট আছে — আগেরগুলো বন্ধ হওয়ার অপেক্ষা করুন।' };
+
+  const code = ticketCode_();
+  const user = getUserRecord_(uid);
+  const ticket = {
+    code: code, uid: uid, userLabel: userLabel_(user),
+    telegramId: String(user.telegramId || ''),
+    subject: subject || 'সাহায্য দরকার',
+    status: 'open', priority: String(body.priority || 'normal'),
+    createdAt: Date.now(), updatedAt: Date.now(), unreadForAdmin: true, unreadForUser: false
+  };
+  dbPut_('support_tickets/' + code, ticket);
+  dbPush_('support_tickets/' + code + '/messages', {
+    from: 'user', uid: uid, text: message, at: Date.now()
+  });
+  dbPatch_('users/' + uid, { lastTicketCode: code });
+
+  sendAdminNotification_(
+    '🎫 *নতুন সাপোর্ট টিকিট* `' + code + '`\n\n'
+    + '*ইউজার:* ' + ticket.userLabel + '\n'
+    + '*বিষয়:* ' + esc_(ticket.subject) + '\n\n'
+    + esc_(message).slice(0, 600)
+  );
+
+  return { ok: true, code: code };
+}
+
+/* ---------- ACTION: replyTicket (user বা admin, একই থ্রেডে) ---------- */
+function replyTicket_(body) {
+  const uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  const code = String(body.code || '').trim().toUpperCase();
+  const text = String(body.message || '').slice(0, 1500);
+  if (!code || !text) return { ok: false, error: 'টিকিট কোড ও মেসেজ দিন' };
+
+  const t = dbGet_('support_tickets/' + code);
+  if (!t) return { ok: false, error: 'টিকিট পাওয়া যায়নি' };
+  const admin = isAdminUid_(uid);
+  if (!admin && String(t.uid) !== String(uid)) return { ok: false, error: 'এই টিকিট আপনার নয়' };
+  if (t.status === 'closed' && !admin) return { ok: false, error: 'টিকিটটি বন্ধ — নতুন টিকিট খুলুন' };
+
+  dbPush_('support_tickets/' + code + '/messages', {
+    from: admin ? 'admin' : 'user', uid: uid, text: text, at: Date.now()
+  });
+  const patch = { updatedAt: Date.now() };
+  if (t.status === 'closed') patch.status = 'open';
+  if (admin) { patch.unreadForUser = true; patch.unreadForAdmin = false; patch.lastAdminReply = Date.now(); }
+  else { patch.unreadForAdmin = true; patch.unreadForUser = false; }
+  dbPatch_('support_tickets/' + code, patch);
+
+  if (admin) {
+    // ইউজারকে Telegram-এ জানানো (থাকলে)
+    const u = getUserRecord_(t.uid) || {};
+    if (u.telegramId) {
+      sendBotMessage_(u.telegramId,
+        '💬 *সাপোর্ট উত্তর এসেছে* (`' + code + '`)\n\n' + text.slice(0, 900)
+        + '\n\n_অ্যাপে খুলে পুরো কথোপকথন দেখুন: Profile → Support_');
+    }
+    pushUserNotice_(t.uid, 'support', 'info', '💬 সাপোর্ট উত্তর', esc_(text).slice(0, 300), 'support');
+  } else {
+    sendAdminNotification_('💬 *ইউজারের উত্তর* `' + code + '`\n\n' + esc_(text).slice(0, 600));
+  }
+  return { ok: true, code: code };
+}
+
+/* ---------- ACTION: ticketStatus (admin: open/closed) ---------- */
+function ticketStatus_(body) {
+  const uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  const code = String(body.code || '').toUpperCase();
+  const status = body.status === 'closed' ? 'closed' : 'open';
+  const t = dbGet_('support_tickets/' + code);
+  if (!t) return { ok: false, error: 'টিকিট পাওয়া যায়নি' };
+  dbPatch_('support_tickets/' + code, {
+    status: status, updatedAt: Date.now(),
+    unreadForAdmin: false,
+    closedAt: status === 'closed' ? Date.now() : null
+  });
+  if (status === 'closed') {
+    pushUserNotice_(t.uid, 'support', 'success', '🎫 টিকিট বন্ধ', '`' + code + '` টিকিটটি সমাধান হিসেবে বন্ধ করা হয়েছে।', 'support');
+    const u = getUserRecord_(t.uid) || {};
+    if (u.telegramId) sendBotMessage_(u.telegramId, '✅ *টিকিট বন্ধ* `' + code + '`\nধন্যবাদ! আবার সমস্যা হলে নতুন টিকিট খুলুন।');
+  }
+  return { ok: true, code: code, status: status };
 }
 
 /* ---------- ACTION: broadcastStats (how many reachable users?) ---------- */
