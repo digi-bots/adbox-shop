@@ -14,10 +14,24 @@
  *     BOT_TOKEN            – from @BotFather
  *     FIREBASE_API_KEY     – Firebase console → Project settings → Web API Key
  *     FIREBASE_DB_URL      – https://<project>-default-rtdb.firebaseio.com  (NO trailing slash)
- *     BACKEND_EMAIL        – e.g. backend@adbox-shop.app   (must exist in Firebase Auth + admins list)
+ *     BACKEND_EMAIL        – e.g. adbox.backend@adbox.pro.bd   (must exist in Firebase Auth + admins list)
  *     BACKEND_PASSWORD     – that account's strong password
  *     ADMIN_CHAT_ID        – your Telegram user/chat id (numeric) for admin alerts
+ *     IMGBB_API_KEY        – https://api.imgbb.com key (uploads go through this proxy, never shipped to clients)
+ *     AUTH_EMAIL_DOMAIN    – synthetic login domain, MUST equal AUTH_EMAIL_DOMAIN in index.html
+ *                            (default: adbox.pro.bd)
  *     USDT_RATE            – optional, default 125
+ *
+ * ACTIONS (doPost router):
+ *   telegramAuth      – verify initData → create/reuse the account → return credentials
+ *   startAccountLink  – link OR merge the signed-in account with this Telegram id
+ *   linkAccount       – force-link (same as startAccountLink when unambiguous)
+ *   unlinkAccount     – detach Telegram, issue a fresh random password
+ *   swapSession       – one-time token → credentials of the surviving account
+ *   getTgCredentials  – show this Telegram user their web login (verified initData)
+ *   createOrder       – server-side price/coupon/wallet calc + delivery
+ *   uploadImage       – ImgBB proxy (idToken verified, hourly quota)
+ *   ... plus admin.* actions (orders, deposits, withdrawals, users, wallet, sellers)
  */
 
 /* ============================ UTILITIES ============================ */
@@ -320,6 +334,48 @@ function sendBotPhoto_(chatId, photoUrl, caption, replyMarkup) {
   return !!(res.ok);
 }
 
+/**
+ * Every distinct Telegram chat id we know about, taken from users/<uid>/telegramId.
+ * Telegram-linked web accounts also carry it, so one person = one chat id.
+ * Returns { ids: [...], users: [{uid, telegramId, name}] }
+ */
+/** Is this Telegram chat id an admin? (ADMIN_CHAT_ID property, or config.adminTelegramIds) */
+function isAdminTelegramId_(tgId) {
+  const id = String(tgId || '');
+  if (!id) return false;
+  const prop = String(getProp_('ADMIN_CHAT_ID', ''));
+  if (prop && prop === id) return true;
+  try {
+    const cfg = dbGet_('config') || {};
+    const list = cfg.adminTelegramIds;
+    if (list) {
+      const arr = Array.isArray(list) ? list : Object.values(list);
+      if (arr.map(String).indexOf(id) !== -1) return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function allTelegramUsers_() {
+  const users = dbGet_('users') || {};
+  const seen = {};
+  const ids = [];
+  const list = [];
+  Object.keys(users).forEach(function (uid) {
+    const u = users[uid] || {};
+    if (!u.telegramId) return;
+    if (u.status === 'banned' || u.status === 'merged') return;
+    if (u.notifyOptOut === true) return;
+    const tid = String(u.telegramId);
+    if (!/^-?[0-9]{5,}$/.test(tid)) return;
+    if (seen[tid]) return;
+    seen[tid] = true;
+    ids.push(tid);
+    list.push({ uid: uid, telegramId: tid, name: (u.firstName || u.username || '') });
+  });
+  return { ids: ids, users: list };
+}
+
 function sendAdminNotification_(text) {
   const adminChat = getProp_('ADMIN_CHAT_ID', '');
   if (!adminChat) return false;
@@ -482,6 +538,8 @@ function doPost(e) {
     switch (action) {
       case 'ping': return jsonOut_({ ok: true, now: Date.now() });
       case 'telegramAuth': return jsonOut_(telegramAuth_(body));
+      case 'telegramWidgetAuth': return jsonOut_(telegramWidgetAuth_(body));
+      case 'botInfo': return jsonOut_(botInfo_(body));
       case 'createOrder': return jsonOut_(createOrder_(body));
       case 'claimCoupon': return jsonOut_(claimCoupon_(body));
       case 'adminDeliverOrder': return jsonOut_(adminDeliverOrder_(body));
@@ -501,6 +559,8 @@ function doPost(e) {
       case 'linkAccount': return jsonOut_(linkAccount_(body));
       case 'unlinkAccount': return jsonOut_(unlinkAccount_(body));
       case 'swapSession': return jsonOut_(swapSession_(body));
+      case 'broadcast': return jsonOut_(broadcast_(body));
+      case 'broadcastStats': return jsonOut_(broadcastStats_(body));
       case 'notifySellerSubmission': return jsonOut_(notifySellerSubmission_(body));
       case 'adminDepositStatus': return jsonOut_(adminDepositStatus_(body));
       case 'adminWithdrawStatus': return jsonOut_(adminWithdrawStatus_(body));
@@ -521,23 +581,24 @@ function doGet(e) {
 }
 
 /* ---------- ACTION: telegramAuth ---------- */
-function telegramAuth_(body) {
-  const check = verifyTelegramInitData_(body.initData);
-  if (!check.ok) return { ok: false, error: check.error };
-  const tg = check.user;
-
+/**
+ * Shared Telegram → Firebase login core.
+ * Used by BOTH entry points so the account logic can never diverge:
+ *   • telegramAuth_      – Mini App (initData HMAC)
+ *   • telegramWidgetAuth_– browser "Login with Telegram" widget (OAuth hash)
+ */
+function authenticateTelegramUser_(tg) {
   const apiKey = getProp_('FIREBASE_API_KEY', '');
   // ইতিমধ্যে কোনো ওয়েব অ্যাকাউন্টের সাথে এই Telegram যুক্ত থাকলে সেটাই ব্যবহার করি
   // (নাহলে একই মানুষের দুটো অ্যাকাউন্ট হয়ে যায়)
   const linkedUid = dbGet_('telegram_links/' + tg.id);
   const creds = linkedUid ? telegramLinkedCredentials_(linkedUid) : telegramCredentials_(tg.id);
-  // আগে API-তে login try করি — account already আছে কি না বোঝার জন্য
+
   const preSign = httpPost_('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + apiKey, {
     email: creds.email, password: creds.password, returnSecureToken: true
   });
   let mode = 'existing';
   if (preSign.error) {
-    // নেই — নতুন account বানাই
     ensureFirebaseUser_(creds.email, creds.password);
     mode = 'created';
   }
@@ -546,7 +607,6 @@ function telegramAuth_(body) {
   });
   if (sign.error) {
     const msg = String(sign.error.message || '');
-    // কেউ ওয়েব থেকে এই অ্যাকাউন্টের পাসওয়ার্ড বদলে দিয়েছে → deterministic pass আর মিলবে না
     if (msg.indexOf('INVALID_PASSWORD') !== -1 || msg.indexOf('INVALID_LOGIN_CREDENTIALS') !== -1) {
       return { ok: false, error: 'এই Telegram অ্যাকাউন্টের সাইট-পাসওয়ার্ড বদলে ফেলা হয়েছে, তাই auto-login হচ্ছে না। সাপোর্টে যোগাযোগ করুন।' };
     }
@@ -559,7 +619,7 @@ function telegramAuth_(body) {
   }
   const existing = getUserRecord_(uid);
   const profile = {
-    id: tg.id, // legacy field — auth uid هو التعرفة الحقيقية
+    id: tg.id,
     telegramId: String(tg.id),
     telegramUsername: String(tg.username || ''),
     telegramName: [tg.first_name, tg.last_name].filter(Boolean).join(' ').slice(0, 128),
@@ -571,7 +631,6 @@ function telegramAuth_(body) {
     lastActive: Date.now()
   };
   if (!existing || !existing.id) {
-    // brand-new user
     dbPut_('users/' + uid, Object.assign(profile, {
       username: String(tg.username || ''),
       status: 'active', joinDate: Date.now(),
@@ -580,13 +639,97 @@ function telegramAuth_(body) {
   } else {
     dbPatch_('users/' + uid, profile);
   }
-  // reverse index (admin-only node) — links are resolved by uid in linkAccount_
   dbPut_('telegram_links/' + tg.id, uid);
 
   return {
     ok: true, mode: mode, linked: !!linkedUid,
-    email: creds.email, password: creds.password, tgUser: tg, uid: uid
+    email: creds.email, password: creds.password, tgUser: tg, uid: uid,
+    isAdmin: isAdminTelegramId_(tg.id)
   };
+}
+
+/* ---------- Telegram Login Widget verification ---------- */
+
+/**
+ * The browser widget posts (or redirects with) a query-string payload:
+ *   id, first_name, last_name?, username?, photo_url?, auth_date, hash
+ * Verification (official scheme):
+ *   secret      = SHA256(bot_token)
+ *   check_string= <every field except hash, sorted by key, "k=v" joined with \n>
+ *   valid       = HMAC_SHA256(secret, check_string) === hash
+ * BotFather → /setdomain must list the site domain, otherwise Telegram refuses.
+ */
+function verifyTelegramWidget_(payload) {
+  if (!payload) return { ok: false, error: 'No payload' };
+  const hash = String(payload.hash || '');
+  if (!hash) return { ok: false, error: 'Missing hash' };
+
+  const authDate = parseInt(payload.auth_date || '0', 10);
+  if (!authDate) return { ok: false, error: 'Missing auth_date' };
+  // ওয়েব লগইনের জন্য ১ দিনের বেশি পুরনো নয় (replay আটকাতে)
+  if (Math.floor(Date.now() / 1000) - authDate > 86400) {
+    return { ok: false, error: 'Login expired — আবার চেষ্টা করুন' };
+  }
+
+  const botToken = getProp_('BOT_TOKEN', '');
+  if (!botToken) return { ok: false, error: 'BOT_TOKEN not configured' };
+
+  const fields = Object.keys(payload)
+    .filter(function (k) { return k !== 'hash' && k !== 'action' && k !== 'idToken'; })
+    .sort()
+    .map(function (k) { return k + '=' + payload[k]; })
+    .join('\n');
+
+  const secret = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, botToken, Utilities.Charset.UTF_8);
+  const mac = Utilities.computeHmacSha256Signature(fields, secret);
+  const hex = mac.map(function (b) {
+    const v = (b < 0 ? b + 256 : b).toString(16);
+    return v.length === 1 ? '0' + v : v;
+  }).join('');
+
+  if (hex !== hash) return { ok: false, error: 'Widget signature invalid (BotFather-এ /setdomain করা আছে?)' };
+
+  return {
+    ok: true,
+    user: {
+      id: parseInt(payload.id, 10),
+      first_name: payload.first_name || 'User',
+      last_name: payload.last_name || '',
+      username: payload.username || '',
+      photo_url: payload.photo_url || '',
+      language_code: ''
+    }
+  };
+}
+
+/* ---------- ACTION: botInfo (check BOT_TOKEN + widget domain hint) ---------- */
+function botInfo_(body) {
+  const token = getProp_('BOT_TOKEN', '');
+  if (!token) return { ok: false, error: 'BOT_TOKEN সেট করা নেই' };
+  const res = httpGet_('https://api.telegram.org/bot' + token + '/getMe');
+  if (!res || !res.ok) return { ok: false, error: 'BOT_TOKEN ভুল বা নিষ্ক্রিয়' };
+  return {
+    ok: true,
+    username: res.result.username,
+    name: res.result.first_name,
+    hint: 'BotFather → /setdomain → ' + res.result.username + ' → আপনার সাইটের ডোমেইন (যেমন adbox-shop.vercel.app)'
+  };
+}
+
+/* ---------- ACTION: telegramWidgetAuth (browser Login Widget) ---------- */
+function telegramWidgetAuth_(body) {
+  const check = verifyTelegramWidget_(body.payload || body);
+  if (!check.ok) return { ok: false, error: check.error };
+  const res = authenticateTelegramUser_(check.user);
+  if (res.ok) res.via = 'widget';
+  return res;
+}
+
+/* ---------- ACTION: telegramAuth (Mini App) ---------- */
+function telegramAuth_(body) {
+  const check = verifyTelegramInitData_(body.initData);
+  if (!check.ok) return { ok: false, error: check.error };
+  return authenticateTelegramUser_(check.user);
 }
 
 /* ---------- ACTION: createOrder ---------- */
@@ -858,6 +1001,17 @@ function adminSendNotice_(body) {
 
   if (target === 'global') {
     dbPut_('notices_global/' + notice.id, notice);
+    // চাইলে সাথে সাথে Telegram-এও পাঠানো যাবে (body.pushTelegram === true)
+    if (body.pushTelegram === true) {
+      const tgText = (notice.title ? '*📢 ' + notice.title + '*\n\n' : '') + String(notice.message).replace(/<[^>]+>/g, '');
+      const all = allTelegramUsers_();
+      let pushed = 0;
+      all.ids.slice(0, 150).forEach(function (cid, i) {
+        if (sendBotMessage_(cid, tgText)) pushed++;
+        if (i < 20) Utilities.sleep(40);
+      });
+      notice.pushed = pushed;
+    }
   } else {
     dbPut_('users/' + target + '/notices/' + notice.id, notice);
     const p = getUserRecord_(target);
@@ -1696,6 +1850,75 @@ function uploadImage_(body) {
     return { ok: false, error: msg };
   }
   return { ok: true, url: String(data.data.url).slice(0, 512), displayUrl: (data.data.display_url || data.data.url) };
+}
+
+/* ---------- ACTION: broadcast (admin → every Telegram user who has the bot) ---------- */
+
+/**
+ * Telegram limits ~30 messages/second per bot; we send sequentially with a tiny
+ * pause and hand control back to the client every CHUNK messages, so a big list
+ * never hits the Apps Script 6-minute execution limit.
+ *
+ * body: { idToken, message, title?, dryRun?, offset?, chunk?, link? }
+ * returns: { ok, total, sent, failed, nextOffset, done }
+ */
+function broadcast_(body) {
+  const uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+
+  const text = String(body.message || '').slice(0, 3500);
+  if (!text) return { ok: false, error: 'Message খালি' };
+  const title = String(body.title || '').slice(0, 120);
+  const full = (title ? '*' + title + '*\n\n' : '') + text;
+
+  // test mode → only the configured admin chat
+  if (body.onlyAdmin === true) {
+    const adminChat = getProp_('ADMIN_CHAT_ID', '');
+    if (!adminChat) return { ok: false, error: 'ADMIN_CHAT_ID সেট করা নেই' };
+    const okTest = sendBotMessage_(adminChat, full);
+    return { ok: okTest, total: 1, sent: okTest ? 1 : 0, failed: okTest ? 0 : 1, nextOffset: 1, done: true };
+  }
+
+  const all = allTelegramUsers_();
+  const total = all.ids.length;
+  if (body.dryRun === true) return { ok: true, dryRun: true, total: total, sample: all.users.slice(0, 5) };
+
+  const chunk = Math.min(Math.max(parseInt(body.chunk || 25, 10), 1), 60);
+  const offset = Math.max(parseInt(body.offset || 0, 10), 0);
+  const slice = all.ids.slice(offset, offset + chunk);
+
+  let sent = 0, failed = 0;
+  const failures = [];
+  slice.forEach(function (chatId, i) {
+    try {
+      const ok = sendBotMessage_(chatId, full);
+      if (ok) sent++; else { failed++; failures.push(chatId); }
+    } catch (e) { failed++; failures.push(chatId); }
+    if (i < slice.length - 1) Utilities.sleep(40); // ~25 msg/s, under Telegram's 30/s cap
+  });
+
+  const nextOffset = offset + slice.length;
+  return {
+    ok: true, total: total, sent: sent, failed: failed,
+    nextOffset: nextOffset, done: nextOffset >= total,
+    failures: failures.slice(0, 10)
+  };
+}
+
+/* ---------- ACTION: broadcastStats (how many reachable users?) ---------- */
+function broadcastStats_(body) {
+  const uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  const all = allTelegramUsers_();
+  const users = dbGet_('users') || {};
+  const totalUsers = Object.keys(users).length;
+  return {
+    ok: true,
+    totalUsers: totalUsers,
+    reachable: all.ids.length,
+    unreachable: Math.max(0, totalUsers - all.ids.length),
+    sample: all.users.slice(0, 8)
+  };
 }
 
 /* ---------- ACTION: swapSession (one-time, 60s, uid-bound credential hand-off) ---------- */

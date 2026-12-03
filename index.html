@@ -209,6 +209,16 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
         <div class="divider">অথবা / OR</div>
       </div>
 
+      <!-- ব্রাউজারে: Telegram Login Widget (Mini App-এর বাইরে) -->
+      <div id="tg-widget-box" style="display:none; text-align:center; padding:4px 0 10px;">
+        <p style="font-size:.82rem; color:#CBD5E1; margin-bottom:10px;">Telegram দিয়েই এক ট্যাপে ঢুকুন</p>
+        <div id="tg-widget-slot" style="display:flex; justify-content:center;"></div>
+        <button id="tg-widget-fallback" class="btn btn-block" style="background:#229ED9;color:#fff;padding:12px;display:none;">
+          <i class="fab fa-telegram"></i> Telegram দিয়ে লগইন
+        </button>
+        <div class="divider">অথবা / OR</div>
+      </div>
+
       <div class="auth-tabs">
         <button class="auth-tab active" id="tab-signin" onclick="switchAuthTab('signin')"><i class="fas fa-sign-in-alt"></i> Sign In</button>
         <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')"><i class="fas fa-user-plus"></i> Create Account</button>
@@ -445,6 +455,15 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
       <div style="font-weight:700;font-size:.86rem;color:#E2E8F0;margin-bottom:6px;"><i class="fab fa-telegram" style="color:#229ED9;"></i> Telegram যুক্ত করুন</div>
       <div id="link-status" style="font-size:.78rem;color:#94A3B8;margin-bottom:8px;word-break:break-word;"></div>
       <div id="link-actions"></div>
+    </div>
+
+    <!-- ── Admin panel shortcut (শুধু Telegram অ্যাডমিন দেখবে) ── -->
+    <div id="admin-entry" style="display:none;margin-top:14px;padding-top:12px;border-top:1px dashed rgba(148,163,184,.35);">
+      <button class="btn btn-block" style="background:linear-gradient(135deg,#6366F1,#818CF8);color:#fff;padding:12px;font-weight:700;"
+              onclick="location.href='/my-adminpanel.html'">
+        <i class="fas fa-shield-halved"></i> Admin Panel খুলুন
+      </button>
+      <p style="font-size:.72rem;color:#94A3B8;margin-top:6px;">আপনি অ্যাডমিন হিসেবে চিহ্নিত। লগইন লাগলে একই ইমেইল/পাসওয়ার্ড দিন (Web Access-এ দেখানো)।</p>
     </div>
   </div>
 </div>
@@ -832,6 +851,9 @@ const firebaseConfig = {
 };
 const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_EuyisOy1yU0kfenz4wkpvEegARZz7F8xWbG-SOnA9wt4xoM/exec";
 const AUTH_EMAIL_DOMAIN = "adbox.pro.bd";
+/* Login Widget-এর জন্য বটের username (@ ছাড়া)। GAS-এ BOT_TOKEN থাকলেই যথেষ্ট,
+   এখানে শুধু স্ক্রিপ্ট তৈরি করার জন্য দরকার। বদলালে শুধু এই লাইনটাই বদলাবেন। */
+const BOT_USERNAME = "PASTE_BOT_USERNAME";
 
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -875,6 +897,7 @@ let currentDirectReferrer = null;
 let pendingRef = null;
 let sellerBadgeCache = {};
 let tgCreds = null; // {email,password} শুধু memory-তে, TG verified হলে
+let tgIsAdmin = false; // GAS বলেছে এই Telegram অ্যাডমিন কি না (বাটন দেখানো/লুকানোর জন্য)
 
 const $ = (id) => document.getElementById(id);
 const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -935,7 +958,12 @@ function switchAuthTab(tab) {
   $('form-signup').style.display = tab === 'signup' ? 'block' : 'none';
   $('auth-error').style.display = 'none';
 }
-function showAuthError(msg) { const el = $('auth-error'); el.textContent = msg; el.style.display = 'block'; }
+function showAuthError(msg) {
+  const el = $('auth-error');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
 window.switchAuthTab = switchAuthTab;
 
 function showAuthGate(opts) {
@@ -995,13 +1023,88 @@ $('form-signup').addEventListener('submit', async (e) => {
   }
 });
 
+/* ═══════════ TELEGRAM LOGIN WIDGET (browser only) ═══════════ */
+/**
+ * Telegram-এর অফিসিয়াল স্কিম: telegram-widget.js কল করলে আমাদেরই
+ * `onTelegramWidgetAuth(user)` গ্লোবাল ফাংশন কল হয় (JSONP)।
+ * user = {id, first_name, username, photo_url, auth_date, hash}
+ * → GAS `telegramWidgetAuth` hash যাচাই করে Firebase ক্রেডেনশিয়াল দেয়।
+ */
+window.onTelegramWidgetAuth = async function (tgUser) {
+  if (!tgUser || !tgUser.hash) return;
+  showAuthError('');
+  try {
+    const r = await gas('telegramWidgetAuth', { payload: tgUser });
+    if (!r.ok) return showAuthError('❌ Telegram লগইন ব্যর্থ: ' + (r.error || 'unknown'));
+    tgCreds = { email: r.email, password: r.password };
+    tgIsAdmin = r.isAdmin === true;
+    try { localStorage.setItem('tgwidget_' + String(BOT_USERNAME), JSON.stringify({ expires: Date.now() + 30 * 60000, account: tgUser })); } catch (e) {}
+    await auth.signInWithEmailAndPassword(r.email, r.password);
+  } catch (e) {
+    showAuthError('❌ Telegram লগইন ব্যর্থ — আবার চেষ্টা করুন।');
+  }
+};
+
+(function initTelegramWidget() {
+  const box = $('tg-widget-box');
+  if (!box) return;
+  // Telegram-এর ভেতরে Mini App নিজেই initData দেয় → widget দরকার নেই
+  if (inTelegram) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+
+  const bot = String(BOT_USERNAME || '');
+  const usable = bot && !/PASTE_|YOUR_/i.test(bot);
+
+  // ফলব্যাক বাটন (স্ক্রিপ্ট ব্লকড হলে/username না থাকলে)
+  const fb = $('tg-widget-fallback');
+  if (fb) {
+    fb.style.display = usable ? 'none' : 'inline-block';
+    fb.addEventListener('click', () => {
+      if (!usable) return showAuthError('⚙️ BOT_USERNAME সেট করা হয়নি — index.html-এ আপনার বটের username বসান।');
+      const url = 'https://oauth.telegram.org/auth?bot_id=' + encodeURIComponent(bot)
+        + '&origin=' + encodeURIComponent(location.origin)
+        + '&embed=1&request_access=write&return_to=' + encodeURIComponent(location.href);
+      window.open(url, 'tg_login', 'width=550,height=470');
+    });
+  }
+  if (!usable) return;
+
+  // রেট লিমিট এড়াতে localStorage-এ ৩০ মিনিটের জন্য পেলোড রাখা হয় (Telegram-এর সুপারিশ)
+  const CACHE_KEY = 'tgwidget_' + bot;
+  let cached = null;
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && o.expires > Date.now() && o.account) {
+        cached = o.account;
+        // আগেই লগইন করা পেলোড → চুপচাপ দিয়ে দিই, ইউজারকে আবার ক্লিক করতে হবে না
+        setTimeout(() => window.onTelegramWidgetAuth(cached), 50);
+        return;
+      }
+    }
+  } catch (e) {}
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://telegram.org/js/telegram-widget.js?22';
+  script.setAttribute('data-telegram-login', bot);
+  script.setAttribute('data-size', 'large');
+  script.setAttribute('data-radius', '10');
+  script.setAttribute('data-request-access', 'write');
+  script.setAttribute('data-userpic', 'false');
+  script.setAttribute('data-onauth', 'onTelegramWidgetAuth(user)');
+  script.onerror = function () { if (fb) fb.style.display = 'inline-block'; };
+  $('tg-widget-slot').appendChild(script);
+})();
+
 $('tg-retry-btn').addEventListener('click', async () => {
   if (!tg) return;
   const btn = $('tg-retry-btn');
   btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
   try {
     const r = await gas('telegramAuth', { initData: tg.initData });
-    if (r.ok) { tgCreds = { email: r.email, password: r.password }; await auth.signInWithEmailAndPassword(r.email, r.password); }
+    if (r.ok) { tgCreds = { email: r.email, password: r.password }; tgIsAdmin = r.isAdmin === true; await auth.signInWithEmailAndPassword(r.email, r.password); }
     else { showAuthError('Telegram sign-in ব্যর্থ: ' + (r.error || 'unknown')); btn.disabled = false; btn.innerHTML = '<i class="fas fa-rotate"></i> Retry Telegram Sign-In'; }
   } catch (e) { showAuthError('Network error — আবার চেষ্টা করুন।'); btn.disabled = false; btn.innerHTML = '<i class="fas fa-rotate"></i> Retry Telegram Sign-In'; }
 });
@@ -1034,6 +1137,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const r = await gas('telegramAuth', { initData: tg.initData });
       if (r.ok) {
         tgCreds = { email: r.email, password: r.password };
+        tgIsAdmin = r.isAdmin === true;
         if (r.mode === 'created') {
           // একদম নতুন TG user → auto sign-in
           await auth.signInWithEmailAndPassword(r.email, r.password);
@@ -1892,6 +1996,9 @@ window.openWebAccessModal = openWebAccessModal;
 function renderLinkStatus() {
   const box = $('link-status'), act = $('link-actions');
   if (!box || !act) return;
+  // টেলিগ্রাম অ্যাডমিন হলে সোজা প্যানেলের বাটন দেখাও
+  const adminEntry = $('admin-entry');
+  if (adminEntry) adminEntry.style.display = tgIsAdmin ? 'block' : 'none';
   const tgId = userState && userState.telegramId;
   const insideTg = inTelegram && tg && tg.initData;
 

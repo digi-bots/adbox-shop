@@ -394,6 +394,39 @@ tr:hover td{background:var(--panel2)}
 
       <!-- ═══════════ NOTICES ═══════════ -->
       <section class="admin-page" id="page-notices">
+
+        <!-- ═══ Telegram Broadcast (DM to every user who started the bot) ═══ -->
+        <div class="panel" style="margin-bottom:18px;">
+          <div class="panel-head">
+            <h2><i class="fab fa-telegram" style="color:#229ED9"></i> Telegram Broadcast</h2>
+            <button class="btn btn-ghost btn-sm" id="bc-stats-refresh"><i class="fas fa-rotate"></i> Refresh count</button>
+          </div>
+          <div id="bc-stats" style="font-size:.8rem;color:var(--muted);margin-bottom:12px;">—</div>
+          <div class="field">
+            <label class="f-label">Title (optional)</label>
+            <input id="bc-title" class="inp" maxlength="120" placeholder="যেমন: 🔥 নতুন অফার এসেছে">
+          </div>
+          <div class="field">
+            <label class="f-label">Message <span class="mono" id="bc-count" style="color:var(--faint);font-size:.7rem;">0/3500</span></label>
+            <textarea id="bc-message" class="inp" rows="5" maxlength="3500" placeholder="সব ইউজারদের Telegram-এ যাবে… (Markdown: *bold*, _italic_)"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-indigo" id="bc-send-btn" style="flex:1;min-width:180px;"><i class="fas fa-paper-plane"></i> Broadcast করুন</button>
+            <button class="btn btn-ghost" id="bc-test-btn"><i class="fas fa-flask"></i> আমাকে টেস্ট পাঠান</button>
+          </div>
+          <div id="bc-progress" style="display:none;margin-top:12px;">
+            <div style="height:8px;background:var(--panel3);border-radius:99px;overflow:hidden;">
+              <div id="bc-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#6366F1,#818CF8);transition:width .3s;"></div>
+            </div>
+            <div id="bc-progress-text" style="font-size:.75rem;color:var(--muted);margin-top:6px;"></div>
+          </div>
+          <div id="bc-log" style="font-size:.72rem;color:var(--muted);margin-top:10px;line-height:1.7;"></div>
+          <p style="font-size:.7rem;color:var(--faint);margin-top:10px;line-height:1.6;">
+            ⚠️ শুধু যারা বটে <b>Start</b> চেপেছেন (Telegram-এ অ্যাপ খুলেছেন) তাদের কাছে যাবে — Telegram-এর নিয়ম।
+            যাদের `users/&lt;uid&gt;/telegramId` নেই বা যারা বট ব্লক করেছে, তাদের কাছে পৌঁছাবে না।
+          </p>
+        </div>
+
         <div class="grid-2">
           <div class="panel" style="margin-bottom:0;">
             <div class="panel-head"><h2><i class="fas fa-paper-plane" style="color:var(--indigo2)"></i>Compose Notice</h2></div>
@@ -1592,7 +1625,8 @@ $('notice-send-btn').addEventListener('click', async () => {
     const r = await gas('adminSendNotice', {
       target, title, message,
       level: $('notice-level').value, type: $('notice-type').value,
-      link: $('notice-link').value.trim()
+      link: $('notice-link').value.trim(),
+      pushTelegram: isGlobal ? confirm('Telegram-এও পাঠাবেন? (বড় লিস্টের জন্য উপরের Telegram Broadcast ব্যবহার করুন)') : false
     });
     if (!r.ok) throw new Error(r.error || 'Failed');
     audit('notice_send', (isGlobal ? 'global' : target) + ' — ' + title);
@@ -1603,8 +1637,76 @@ $('notice-send-btn').addEventListener('click', async () => {
   } catch (e) { toast('❌ ' + (e.message || e), true); }
   btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Notice';
 });
+/* ═══════════ TELEGRAM BROADCAST ═══════════ */
+async function bcStats() {
+  try {
+    const r = await gas('broadcastStats', {});
+    const el = $('bc-stats');
+    if (!r.ok) { el.textContent = '❌ ' + (r.error || 'Failed'); return; }
+    el.innerHTML = '<b style="color:var(--text)">' + r.reachable + '</b> জনের কাছে পৌঁছানো যাবে '
+      + '<span style="color:var(--faint)">(মোট ইউজার ' + r.totalUsers + ' · বাকি ' + r.unreachable + ' জন Telegram-এ নন-রিচেবল)</span>';
+  } catch (e) { $('bc-stats').textContent = '❌ ' + (e.message || e); }
+}
+
+async function bcSend(dryRun) {
+  const msg = $('bc-message').value.trim();
+  const title = $('bc-title').value.trim();
+  if (!msg) { toast('❌ Message লিখুন', true); return; }
+  const btn = $('bc-send-btn'), testBtn = $('bc-test-btn');
+  btn.disabled = testBtn.disabled = true;
+  const prog = $('bc-progress'), bar = $('bc-bar'), ptext = $('bc-progress-text'), log = $('bc-log');
+  prog.style.display = 'block'; log.innerHTML = '';
+  bar.style.width = '0%'; ptext.textContent = 'শুরু হচ্ছে…';
+
+  let offset = 0, totalSent = 0, totalFailed = 0, total = 0;
+  try {
+    while (true) {
+      const r = await gas('broadcast', { message: msg, title: title, offset: offset, chunk: 25 });
+      if (!r.ok) { ptext.textContent = '❌ ' + (r.error || 'Failed'); break; }
+      total = r.total; totalSent += r.sent; totalFailed += r.failed;
+      const pct = total ? Math.round((r.nextOffset / total) * 100) : 100;
+      bar.style.width = pct + '%';
+      ptext.textContent = 'পাঠানো হয়েছে ' + r.nextOffset + ' / ' + total + ' · সফল ' + totalSent + ' · ব্যর্থ ' + totalFailed;
+      if (r.failures && r.failures.length) log.innerHTML += '⚠️ Failed: ' + esc(r.failures.join(', ')) + '<br>';
+      if (r.done || r.nextOffset <= offset) break;
+      offset = r.nextOffset;
+    }
+    log.innerHTML = '✅ সম্পন্ন — মোট ' + total + ' জনের মধ্যে ' + totalSent + ' জনকে পাঠানো হয়েছে'
+      + (totalFailed ? ', ' + totalFailed + ' ব্যর্থ (বট ব্লক/ডিলিট করা অ্যাকাউন্ট)' : '') + '.';
+    toast('✅ Broadcast সম্পন্ন');
+    audit('broadcast', totalSent + '/' + total + ' — ' + (title || msg.slice(0, 40)));
+    $('bc-message').value = ''; $('bc-title').value = ''; $('bc-count').textContent = '0/3500';
+  } catch (e) {
+    ptext.textContent = '❌ ' + (e.message || e);
+  }
+  btn.disabled = testBtn.disabled = false;
+}
+
+$('bc-send-btn').addEventListener('click', () => {
+  const msg = $('bc-message').value.trim();
+  if (!msg) return toast('❌ Message লিখুন', true);
+  if (!confirm('সব রিচেবল ইউজারকে Telegram-এ এই মেসেজ পাঠাবেন?')) return;
+  bcSend(false);
+});
+$('bc-test-btn').addEventListener('click', async () => {
+  const msg = $('bc-message').value.trim();
+  if (!msg) return toast('❌ আগে Message লিখুন', true);
+  const btn = $('bc-test-btn'); btn.disabled = true;
+  try {
+    // টেস্ট মেসেজ শুধু ADMIN_CHAT_ID-তে যায়
+    const r = await gas('broadcast', { message: msg, title: $('bc-title').value.trim(), onlyAdmin: true });
+    toast(r.ok ? '✅ টেস্ট পাঠানো হয়েছে (admin chat-এ)' : '❌ ' + (r.error || 'Failed'));
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+  btn.disabled = false;
+});
+$('bc-message').addEventListener('input', () => {
+  $('bc-count').textContent = $('bc-message').value.length + '/3500';
+});
+$('bc-stats-refresh').addEventListener('click', bcStats);
+
 async function loadNoticesPage() {
   try {
+    bcStats();
     await loadUsers();
     const val = await getOnce('notices_global') || {};
     const list = Object.values(val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 30);
