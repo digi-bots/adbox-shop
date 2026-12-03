@@ -1035,12 +1035,27 @@ function showAuthGate(opts) {
   if (opts && opts.error) showAuthError(opts.error);
 }
 
+/**
+ * অ্যাডমিন/ইউজার অনেক সময় পুরো ইমেইল লিখে ফেলে (admin@adbox.pro.bd)।
+ * এখানে সেটাকে ঠিক username-এ নামিয়ে আনা হয় — নইলে ভুল করে
+ * admin@adbox.pro.bd@adbox.pro.bd হয়ে যায় আর লগইন ব্যর্থ হয়।
+ */
+function normalizeUsername(raw) {
+  let v = String(raw || '').trim().toLowerCase();
+  const dom = String(AUTH_EMAIL_DOMAIN || '').toLowerCase();
+  if (dom && v.endsWith('@' + dom)) v = v.slice(0, -(dom.length + 1));
+  if (v.indexOf('@') !== -1) v = v.split('@')[0];
+  v = v.replace(/[^a-z0-9_.]/g, '');
+  return v.slice(0, 20);
+}
+
 $('form-signin').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const u = $('signin-username').value.trim().toLowerCase();
+  const raw = $('signin-username').value;
+  const u = normalizeUsername(raw);
   const p = $('signin-password').value;
   const btn = $('signin-btn');
-  if (!/^[a-z0-9_.]{3,20}$/.test(u)) return showAuthError('Username: 3-20 chars, শুধু a-z 0-9 _ .');
+  if (!/^[a-z0-9_.]{3,20}$/.test(u)) return showAuthError('Username: 3-20 chars, শুধু a-z 0-9 _ . (ইমেইল পুরোটা নয় — শুধু নামটুকু)' );
   btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
   try {
     await auth.signInWithEmailAndPassword(u + '@' + AUTH_EMAIL_DOMAIN, p);
@@ -1055,9 +1070,21 @@ $('form-signin').addEventListener('submit', async (e) => {
   }
 });
 
+/* ইউজার/অ্যাডমিন ইমেইল টাইপ করলেও ইনপুট নিজেই ঠিক হয়ে যাবে */
+(function normalizeInputs() {
+  const bind = (id) => {
+    const el = $(id); if (!el) return;
+    el.addEventListener('blur', () => {
+      const clean = normalizeUsername(el.value);
+      if (clean && clean !== el.value.trim().toLowerCase()) el.value = clean;
+    });
+  };
+  bind('signin-username'); bind('signup-username');
+})();
+
 $('form-signup').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const u = $('signup-username').value.trim().toLowerCase();
+  const u = normalizeUsername($('signup-username').value);
   const p = $('signup-password').value;
   const c = $('signup-confirm').value;
   const refInput = $('signup-ref').value.trim();

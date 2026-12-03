@@ -841,6 +841,16 @@ auth.onAuthStateChanged(async (user) => {
     $('admin-login').style.display = 'none';
     $('access-denied').style.display = 'flex';
     $('denied-uid').textContent = user.uid;
+    // master_claim কে দখল করেছে সেটা দেখাও (প্রথম লগইনই মালিক)
+    try {
+      const claim = await getOnce('master_claim');
+      if (claim && claim.uid && String(claim.uid) !== String(user.uid)) {
+        $('claim-master-msg').innerHTML = '<span style="color:#FCD34D;">ℹ️ Master ইতিমধ্যে দাবি করা হয়েছে: <span class="mono">'
+          + esc(String(claim.email || claim.uid).slice(0, 40)) + '</span><br>সেই অ্যাকাউন্ট দিয়ে ঢুকে এই UID-কে অ্যাডমিন বানান, অথবা নিচের JSON ব্যবহার করুন।</span>';
+      } else if (claim && claim.uid) {
+        $('claim-master-msg').innerHTML = '<span style="color:#FCD34D;">ℹ️ আপনার দাবি আছে — Rules পুরনো থাকলে Publish করে আবার চাপুন।</span>';
+      }
+    } catch (e) {}
     $('denied-json').textContent = JSON.stringify({ admins: (function () { var o = {}; o[user.uid] = true; return o; })() }, null, 2);
     return;
   }
