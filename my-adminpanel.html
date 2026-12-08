@@ -275,6 +275,8 @@ tr:hover td{background:var(--panel2)}
       <div class="admin-chip">
         <div class="admin-avatar" id="admin-avatar">A</div>
         <div><div class="nm" id="admin-name">Admin</div><div class="rl" id="admin-email">admin@…</div></div>
+        <div style="font-size:.6rem;color:var(--faint);margin-top:2px;" id="panel-build">v…</div>
+        <div style="display:none"></div>
         <button class="logout-icon" id="logout-btn" title="Sign out"><i class="fas fa-sign-out-alt"></i></button>
       </div>
     </div>
@@ -424,6 +426,33 @@ tr:hover td{background:var(--panel2)}
           <p style="font-size:.75rem;color:var(--muted);margin:0 0 10px;">গত ৭ দিনের আসল অর্ডার/ইউজার ডেটা দেখে বানানো রেডি আইডিয়া। যেটা পছন্দ হয় — <b>সাইটে চালু করুন</b> চাপলেই অফার/নোটিশ লাইভ হয়ে যাবে। খারাপ লাগলে <b>নোটিশসহ</b> বা <b>শুধু সেটিং</b> বেছে নিন।</p>
           <div id="sg-stats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
           <div id="sg-list" style="display:grid;gap:10px;"></div>
+        </div>
+
+        <!-- ═══════════ 📤 সহজ ব্রডকাস্ট / টেস্ট ═══════════ -->
+        <div class="panel" id="sb-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-paper-plane" style="color:#10B981"></i> সহজ ব্রডকাস্ট ও টেস্ট</h2>
+            <button class="btn btn-ghost btn-sm" id="sb-diag"><i class="fas fa-stethoscope"></i> সিস্টেম চেক</button>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">নিজে, চ্যানেল বা গ্রুপে সরাসরি পাঠান — ইউজার জয়েন না করলেও চলবে।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">কোথায় পাঠাবেন</label>
+              <select id="sb-where" class="inp">
+                <option value="me">👤 আমাকে (নিজের Telegram)</option>
+                <option value="chat">📢 চ্যানেল / গ্রুপ</option>
+                <option value="users">👥 সব ইউজার (ব্রডকাস্ট)</option>
+              </select></div>
+            <div class="field" id="sb-chat-wrap" style="display:none;"><label class="f-label">চ্যানেল/গ্রুপ (@name বা -100…)</label>
+              <div style="display:flex;gap:6px;"><input id="sb-chat" class="inp" placeholder="@mychannel"><button class="btn btn-ghost btn-sm" id="sb-find"><i class="fas fa-magnifying-glass"></i></button></div></div>
+          </div>
+          <div class="field"><label class="f-label">শিরোনাম (ঐচ্ছিক)</label><input id="sb-title" class="inp" placeholder="🎉 বড় ঘোষণা"></div>
+          <div class="field"><label class="f-label">মেসেজ</label><textarea id="sb-body" class="inp" rows="3" placeholder="যা লিখতে চান…"></textarea></div>
+          <div class="field"><label class="f-label">ছবি URL (ঐচ্ছিক)</label><input id="sb-image" class="inp" placeholder="https://…"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo" id="sb-send"><i class="fas fa-paper-plane"></i> পাঠান</button>
+          </div>
+          <div id="sb-out" style="font-size:.74rem;color:var(--muted);margin-top:9px;"></div>
+          <div id="sb-chats" style="font-size:.74rem;margin-top:8px;"></div>
         </div>
 
         <!-- ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ -->
@@ -997,15 +1026,37 @@ async function audit(action, detail) {
 /* GAS call */
 async function gas(action, payload) {
   const idToken = await adminUser.getIdToken();
-  const res = await fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action, idToken }, payload || {}))
-  });
-  return res.json();
+  let res, txt = '';
+  try {
+    res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action, idToken }, payload || {}))
+    });
+    txt = await res.text();
+  } catch (netErr) {
+    return { ok: false, error: 'নেটওয়ার্ক সমস্যা — ইন্টারনেট দেখুন (' + (netErr.message || netErr) + ')' };
+  }
+  // 🔴 HTML/লগইন পেজ এলে JSON.parse ভেঙে "Unexpected token" দিত — এখন পরিষ্কার এরর
+  const head = String(txt || '').trim().slice(0, 40);
+  if (!head || head.charAt(0) === '<') {
+    const hint = /accounts\.google\.com/i.test(txt) ? 'GAS deployment-এ "Who has access: Anyone" সেট করুন'
+      : /signin|login/i.test(head) ? 'GAS আবার Deploy করুন (New version) — পুরনো URL/অনুমতি' 
+      : 'GAS পুরনো/ভুল version চলছে — নতুন version Deploy করুন';
+    return { ok: false, error: 'সার্ভার JSON দেয়নি (HTML এসেছে)। ' + hint };
+  }
+  try {
+    return JSON.parse(txt);
+  } catch (e) {
+    if (/^﻿/.test(txt)) { try { return JSON.parse(txt.replace(/^﻿/, '')); } catch (e2) {} }
+    return { ok: false, error: 'সার্ভারের উত্তর পড়া যায়নি: ' + txt.slice(0, 120) };
+  }
 }
 
 /* RTDB helpers */
+const PANEL_BUILD = 'v2025-12-05-e';
+try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
+
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
 const listOf = (val) => val ? Object.entries(val).map(([k, v]) => Object.assign({ _key: k }, v)) : [];
 const pushNoticeToUser = async (uid, type, level, title, message, link) => {
@@ -1992,6 +2043,77 @@ function sgToBroadcast(i) {
   toast('ফর্মে বসানো হয়েছে — দরকার হলে বদলে পাঠান');
 }
 window.sgToBroadcast = sgToBroadcast;
+
+/* ═══════════ 📤 সহজ ব্রডকাস্ট ═══════════ */
+$('sb-where').addEventListener('change', () => {
+  $('sb-chat-wrap').style.display = $('sb-where').value === 'chat' ? 'block' : 'none';
+});
+
+async function sbSend() {
+  const where = $('sb-where').value;
+  const title = $('sb-title').value.trim();
+  const msg = $('sb-body').value.trim();
+  const image = $('sb-image').value.trim();
+  if (!msg && !image) { $('sb-out').innerHTML = '<span style="color:#FCA5A5;">❌ মেসেজ খালি</span>'; return; }
+
+  if (where === 'users') {
+    // বড় ব্রডকাস্ট — পুরনো Universal Broadcast দিয়ে ধাপে ধাপে
+    $('bc2-title').value = title; $('bc2-body').value = msg; $('bc2-image').value = image;
+    if ($('bc2-target')) $('bc2-target').value = 'all';
+    $('bc2-panel').scrollIntoView({ behavior: 'smooth' });
+    $('sb-out').innerHTML = 'ℹ️ সব ইউজারকে পাঠাতে নিচের <b>Universal Broadcast</b> ফর্মে বসিয়ে দিয়েছি — ওখান থেকে <b>পাঠান</b> চাপুন।';
+    return;
+  }
+
+  const btn = $('sb-send'); btn.disabled = true;
+  $('sb-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠাচ্ছি…';
+  try {
+    const r = await gas('sendToChat', { where: where, chatId: $('sb-chat').value.trim(), title: title, body: msg, image: image });
+    if (r.ok) $('sb-out').innerHTML = '<span style="color:#6EE7B7;">✅ পাঠানো হয়েছে → ' + esc(r.chatId || '') + '</span>';
+    else $('sb-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + (r.hint ? '<br>💡 ' + esc(r.hint) : '') + '</span>';
+  } catch (e) { $('sb-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(e.message || e) + '</span>'; }
+  btn.disabled = false;
+}
+
+async function sbFindChats() {
+  $('sb-chats').innerHTML = '<i class="fas fa-spinner fa-spin"></i> খুঁজছি…';
+  try {
+    const r = await gas('listChats', {});
+    if (!r.ok) { $('sb-chats').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
+    const list = r.chats || [];
+    $('sb-chats').innerHTML = (r.bot ? '<div style="margin-bottom:4px;">🤖 বট: <b>@' + esc(r.bot) + '</b></div>' : '')
+      + (list.length ? list.map(c => '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,.15);">'
+        + '<span>' + esc(c.title || c.username) + ' <span style="opacity:.6">(' + esc(c.type) + ')</span></span>'
+        + '<button class="btn btn-ghost btn-sm" onclick="$(\'sb-chat\').value=\'' + esc(String(c.id)) + '\';$(\'sb-where\').value=\'chat\';$(\'sb-chat-wrap\').style.display=\'block\';">বাছুন</button></div>').join('')
+        : '<span style="color:#FCD34D;">' + esc(r.hint || 'কোনো চ্যাট নেই') + '</span>');
+  } catch (e) { $('sb-chats').textContent = '❌ ' + (e.message || e); }
+}
+
+async function sbDiag() {
+  $('sb-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> চেক করছি…';
+  try {
+    const r = await gas('diag', {});
+    if (!r.ok) { $('sb-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
+    const row = (ok, label, val) => '<div>' + (ok ? '✅' : '❌') + ' ' + label + ': <b>' + esc(val || '—') + '</b></div>';
+    $('sb-out').innerHTML = '<div style="background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:10px;">'
+      + row(true, 'GAS version', r.version)
+      + row(r.hasBotToken, 'BOT_TOKEN', r.hasBotToken ? 'আছে' : 'নেই')
+      + row(!!r.botUsername, 'বট', r.botUsername ? '@' + r.botUsername : (r.botError || 'নেই'))
+      + row(!!r.siteUrl, 'সাইট URL', r.siteUrl)
+      + row(!!r.channel, 'চ্যানেল', r.channel)
+      + row(true, 'ইউজার', r.users + ' জন · Telegram সহ ' + r.usersWithTelegram + ' জন')
+      + '</div>';
+  } catch (e) { $('sb-out').textContent = '❌ ' + (e.message || e); }
+}
+
+function sbLoad() { /* প্রথমে কিছুই কল করি না — চাপলে তবেই খরচ */
+  if ($('sb-where')) $('sb-chat-wrap').style.display = $('sb-where').value === 'chat' ? 'block' : 'none';
+}
+window.sbLoad = sbLoad;
+
+$('sb-send').addEventListener('click', sbSend);
+$('sb-find').addEventListener('click', sbFindChats);
+$('sb-diag').addEventListener('click', sbDiag);
 
 /* ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ */
 async function loadLinkStyle() {
@@ -3228,6 +3350,7 @@ async function loadNoticesPage() {
     try { loadSuggestions(); } catch (e) {}
     try { loadFeedCfg(); } catch (e) {}
     try { loadLinkStyle(); } catch (e) {}
+    try { if (typeof sbLoad === 'function') sbLoad(); } catch (e) {}
     await loadUsers();
     const val = await getOnce('notices_global') || {};
     const list = Object.values(val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 30);
@@ -3399,5 +3522,6 @@ loadProducts().catch(() => {});
 loadOrders().catch(() => {});
 
 </script>
-</body>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66ec1214a5dba59',t:'MTc5Njc2NDIwMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66ec1214a5dba59',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
