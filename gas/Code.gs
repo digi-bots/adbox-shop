@@ -52,7 +52,9 @@ function sha256Bytes_(str) {
 }
 
 function hmacSha256_(value, key) {
-  return Utilities.computeHmacSha256Signature(value, key, Utilities.Charset.UTF_8);
+  // ⚠️ GAS-এ computeHmacSha256Signature শুধু ২টি আর্গুমেন্ট নেয় —
+  // আগে Charset দিলে "প্যারামিটার ভুল (String, number)" এরর আসত → Telegram verify ফেল করত
+  return Utilities.computeHmacSha256Signature(value, key);
 }
 
 function hex_(bytes) {
@@ -766,6 +768,13 @@ function handleBotMessage_(msg, token) {
       inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }],
       [featureOn_('cmd.wallet') ? { text: '💰 ওয়ালেট', callback_data: 'wallet' } : { text: '📞 সাপোর্ট', url: 'https://t.me/' + (cfg.supportHandle || '').replace('@', '') }]]
     });
+    // 🆔 /start চাপলেই অ্যাকাউন্ট তৈরি/লিংক — যাতে telegramId সেভ হয়
+    // (আগে অ্যাপ না খুললে telegramId থাকত না, তাই admin কে মেসেজ যেত না)
+    try {
+      if (!user && msg.from) {
+        authenticateTelegramUser_({ id: msg.from.id, first_name: msg.from.first_name || '', username: msg.from.username || '', language_code: msg.from.language_code || 'bn' });
+      }
+    } catch (e) {}
     return;
   }
 
@@ -2265,6 +2274,89 @@ function testSend() {
   return msg;
 }
 
+/** linkTgMySelf(tgId) — GAS editor থেকে একবার Run করলেই আপনার অ্যাডমিন অ্যাকাউন্টে
+ *  Telegram ID বসে যায় (প্যানেল আপলোড লাগবে না)। উদাহরণ: linkTgMySelf("123456789")
+ */
+function linkTgMySelf(tgId) {
+  var tid = String(tgId || '').trim();
+  if (!/^-?[0-9]{5,}$/.test(tid)) {
+    var m = '❌ আইডি দিতে হবে — ফাংশনের পাশে লিখুন: linkTgMySelf("123456789")\n' +
+      'নিজের আইডি পাবেন: Telegram → @userinfobot → /start';
+    Logger.log(m); return m;
+  }
+  var admins = dbGet_('admins') || {};
+  var first = Object.keys(admins)[0];
+  if (!first) { Logger.log('❌ কোনো অ্যাডমিন নেই'); return 'no admin'; }
+  var u = getUserRecord_(first) || {};
+  dbPatch_('users/' + first, { telegramId: tid, telegramName: u.firstName || u.username || 'Admin', telegramLinkedAt: Date.now() });
+  try { dbPut_('telegram_links/' + tid, first); } catch (e) {}
+  try { dbPut_('uid_to_telegram/' + first, tid); } catch (e) {}
+  var msg = '✅ Telegram ID বসে গেছে\n👤 অ্যাডমিন: ' + first + '\n🆔 Telegram: ' + tid +
+    '\n\n➡️ এখন testSend() চালান — মেসেজ পাবেন';
+  Logger.log(msg);
+  return msg;
+}
+
+/** ACTION: linkMyTelegram — নিজের অ্যাকাউন্টে বটের telegramId বসানো (ইমেইল লাগে না)
+ *  body: { idToken, telegramId, name }
+ */
+function linkMyTelegram_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session — আবার লগইন করুন' };
+  var tid = String(body.telegramId || '').trim();
+  if (!/^-?[0-9]{5,}$/.test(tid)) return { ok: false, error: 'Telegram ID ঠিক নয় (শুধু সংখ্যা)' };
+  var u = getUserRecord_(uid) || {};
+  dbPatch_('users/' + uid, {
+    telegramId: tid,
+    telegramName: String(body.name || u.firstName || '').slice(0, 60),
+    telegramLinkedAt: Date.now()
+  });
+  try { dbPut_('telegram_links/' + tid, uid); } catch (e) {}
+  try { dbPut_('uid_to_telegram/' + uid, tid); } catch (e) {}
+  adminAudit_(uid, 'link_my_telegram', tid);
+  return { ok: true, uid: uid, telegramId: tid };
+}
+
+/** ACTION: autoLinkByTelegram — Admin panel-এ Telegram ID বসালে সেই uid নিজে খুঁজে লিংক করে
+ *  body: { idToken, telegramId, name }
+ */
+function autoLinkByTelegram_(body) {
+  var adminUid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(adminUid)) return { ok: false, error: 'Admin access required' };
+  var tid = String(body.telegramId || '').trim();
+  if (!/^-?[0-9]{5,}$/.test(tid)) return { ok: false, error: 'Telegram ID ঠিক নয় (শুধু সংখ্যা)' };
+
+  var uid = '';
+  try { uid = String(dbGet_('telegram_links/' + tid) || ''); } catch (e) {}
+  if (!uid) {
+    var users = dbGet_('users') || {};
+    Object.keys(users).forEach(function (k) {
+      if (!uid && String((users[k] || {}).telegramId || '') === tid) uid = k;
+    });
+  }
+  if (!uid) {
+    // নতুন অ্যাকাউন্ট বানাই (বটের অ্যাকাউন্টের মতো)
+    var created = authenticateTelegramUser_({ id: parseInt(tid, 10), first_name: String(body.name || 'Admin'), username: '', language_code: 'bn' });
+    uid = (created && created.uid) || '';
+  }
+  if (!uid) return { ok: false, error: 'এই Telegram ID-র অ্যাকাউন্ট পাওয়া/বানানো যায়নি' };
+
+  var u = getUserRecord_(uid) || {};
+  dbPatch_('users/' + uid, { telegramId: tid, telegramName: u.firstName || body.name || 'Admin', telegramLinkedAt: Date.now() });
+  try { dbPut_('telegram_links/' + tid, uid); } catch (e) {}
+  try { dbPut_('uid_to_telegram/' + uid, tid); } catch (e) {}
+  adminAudit_(adminUid, 'auto_link_tg', tid + ' → ' + uid);
+  return { ok: true, uid: uid, telegramId: tid, name: u.firstName || body.name || '' };
+}
+
+/** ACTION: myTelegram — আমার অ্যাকাউন্টে কোন telegramId বসানো আছে */
+function myTelegram_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  var u = getUserRecord_(uid) || {};
+  return { ok: true, uid: uid, telegramId: String(u.telegramId || ''), name: u.firstName || u.username || '', email: u.email || '' };
+}
+
 /* ============================ MAIN ROUTER ============================ */
 /* ══════════════════════════════════════════════════════════════════
    🎁 SUGGESTION ENGINE — অ্যাডমিনের জন্য রেডি অফার / নোটিশ / প্রোমো
@@ -2634,6 +2726,9 @@ function doPost(e) {
       case 'sendToChat': return jsonOut_(sendToChat_(body));
       case 'listChats': return jsonOut_(listChats_(body));
       case 'diag': return jsonOut_(diag_(body));
+      case 'linkMyTelegram': return jsonOut_(linkMyTelegram_(body));
+      case 'myTelegram': return jsonOut_(myTelegram_(body));
+      case 'autoLinkByTelegram': return jsonOut_(autoLinkByTelegram_(body));
       default: return jsonOut_({ ok: false, error: 'Unknown action: ' + action });
     }
   } catch (err) {

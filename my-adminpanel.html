@@ -763,6 +763,28 @@ tr:hover td{background:var(--panel2)}
       </section>
 
       <section class="admin-page" id="page-settings">
+        <!-- ═══════════ 🆔 অ্যাডমিনের Telegram ═══════════ -->
+        <div class="panel" id="sa-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-id-badge" style="color:#F472B6"></i> 🆔 অ্যাডমিনের Telegram</h2>
+            <button class="btn btn-ghost btn-sm" id="sa-check"><i class="fas fa-rotate"></i> দেখুন</button>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">টেস্ট মেসেজ, ডেইলি রিপোর্ট, পেআউট অ্যালার্ট — সব এই আইডিতে যাবে। ইমেইল লাগবে না।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">আপনার Telegram ID</label>
+              <div style="display:flex;gap:6px;">
+                <input id="sa-tgid" class="inp" placeholder="123456789">
+                <button class="btn btn-ghost btn-sm" id="sa-find" title="বট থেকে খুঁজে নিন"><i class="fas fa-magnifying-glass"></i></button>
+              </div></div>
+            <div class="field"><label class="f-label">নাম (ঐচ্ছিক)</label><input id="sa-name" class="inp" placeholder="Admin"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo btn-sm" id="sa-save"><i class="fas fa-check"></i> সেভ করুন</button>
+            <button class="btn btn-ghost btn-sm" id="sa-test"><i class="fab fa-telegram"></i> টেস্ট মেসেজ</button>
+          </div>
+          <div id="sa-out" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
+        </div>
+
         <div class="panel">
           <div class="panel-head"><h2><i class="fas fa-gear" style="color:var(--indigo2)"></i>Store Configuration</h2><small>Saved to RTDB <span class="mono">config</span></small></div>
           <div class="grid-2">
@@ -2057,6 +2079,70 @@ function sgToBroadcast(i) {
   toast('ফর্মে বসানো হয়েছে — দরকার হলে বদলে পাঠান');
 }
 window.sgToBroadcast = sgToBroadcast;
+
+/* ═══════════ 🆔 অ্যাডমিনের Telegram ═══════════ */
+async function saCheck() {
+  try {
+    const r = await gas('myTelegram', {});
+    if (!r.ok) { $('sa-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
+    if (r.telegramId) {
+      $('sa-tgid').value = r.telegramId;
+      if (r.name && $('sa-name')) $('sa-name').value = r.name;
+      $('sa-out').innerHTML = '<span style="color:#6EE7B7;">✅ সংযুক্ত: ' + esc(r.telegramId) + (r.name ? ' (' + esc(r.name) + ')' : '') + '</span>';
+    } else {
+      $('sa-out').innerHTML = '<span style="color:#FCD34D;">⚠️ এখনো যুক্ত নেই — Telegram-এ <b>@adboxshopbot</b> খুলে <b>/start</b> চাপুন, তারপর 🔍 চাপুন</span>';
+    }
+  } catch (e) { $('sa-out').textContent = '❌ ' + (e.message || e); }
+}
+
+async function saFind() {
+  $('sa-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> খুঁজছি…';
+  try {
+    const r = await gas('listChats', {});
+    if (!r.ok) { $('sa-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
+    const priv = (r.chats || []).filter(c => c.type === 'private');
+    if (priv.length) {
+      $('sa-tgid').value = priv[0].id;
+      $('sa-name').value = priv[0].title || '';
+      $('sa-out').innerHTML = '<span style="color:#6EE7B7;">✅ পাওয়া গেছে: ' + esc(priv[0].title) + ' (' + priv[0].id + ')</span> — এখন সেভ করুন';
+    } else {
+      $('sa-out').innerHTML = '<span style="color:#FCD34D;">⚠️ পাওয়া যায়নি — বটে /start দিন (webhook চালু থাকলে 🔍 কাজ করে না, হাতে আইডি দিন)</span>';
+    }
+  } catch (e) { $('sa-out').textContent = '❌ ' + (e.message || e); }
+}
+
+async function saSave() {
+  const tid = $('sa-tgid').value.trim();
+  if (!/^-?[0-9]{5,}$/.test(tid)) { $('sa-out').innerHTML = '<span style="color:#FCA5A5;">❌ শুধু সংখ্যা দিন (যেমন 123456789)</span>'; return; }
+  $('sa-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> সেভ করছি…';
+  try {
+    // ১) এই ID-র uid নিজে খুঁজে/বানিয়ে লিংক করে
+    const a = await gas('autoLinkByTelegram', { telegramId: tid, name: $('sa-name').value.trim() });
+    if (!a.ok) { $('sa-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(a.error || '') + '</span>'; return; }
+    // ২) আমার নিজের (বর্তমান অ্যাডমিন) অ্যাকাউন্টেও বসাই — টেস্ট এখানেই যাবে
+    const m = await gas('linkMyTelegram', { telegramId: tid, name: $('sa-name').value.trim() });
+    $('sa-out').innerHTML = '<span style="color:#6EE7B7;">✅ সেভ হয়েছে — ID ' + esc(a.telegramId) + ' (' + esc(a.name || '') + ')</span>'
+      + (m.ok ? '<br><span style="color:#6EE7B7;">✅ আপনার অ্যাডমিন অ্যাকাউন্টেও বসেছে</span>' : '<br><span style="color:#FCD34D;">⚠️ নিজের অ্যাকাউন্টে বসাতে সমস্যা: ' + esc(m.error || '') + '</span>')
+      + '<br>এখন <b>📱 টেস্ট মেসেজ</b> চাপুন';
+  } catch (e) { $('sa-out').textContent = '❌ ' + (e.message || e); }
+}
+
+async function saTest() {
+  $('sa-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠাচ্ছি…';
+  try {
+    const r = await gas('sendToChat', { where: 'me', title: '🆔 টেস্ট', body: 'অ্যাডমিন Telegram সংযোগ ঠিক আছে ✅' });
+    $('sa-out').innerHTML = r.ok
+      ? '<span style="color:#6EE7B7;">✅ Telegram-এ মেসেজ গেছে — দেখুন</span>'
+      : '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + (r.hint ? '<br>💡 ' + esc(r.hint) : '') + '</span>';
+  } catch (e) { $('sa-out').textContent = '❌ ' + (e.message || e); }
+}
+
+if ($('sa-save')) {
+  $('sa-save').addEventListener('click', saSave);
+  $('sa-find').addEventListener('click', saFind);
+  $('sa-check').addEventListener('click', saCheck);
+  $('sa-test').addEventListener('click', saTest);
+}
 
 /* ═══════════ 📤 সহজ ব্রডকাস্ট ═══════════ */
 $('sb-where').addEventListener('change', () => {
@@ -3367,6 +3453,7 @@ async function loadNoticesPage() {
     try { loadSuggestions(); } catch (e) {}
     try { loadFeedCfg(); } catch (e) {}
     try { loadLinkStyle(); } catch (e) {}
+    try { if ($('sa-check')) saCheck(); } catch (e) {}
     try { if (typeof sbLoad === 'function') sbLoad(); } catch (e) {}
     await loadUsers();
     const val = await getOnce('notices_global') || {};

@@ -428,6 +428,23 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
           <button class="btn btn-secondary btn-block" id="web-access-btn" style="padding:10px;font-size:.85rem;" onclick="openWebAccessModal()"><i class="fas fa-key"></i> Set / Change Password</button>
         </div>
 
+        <!-- 🛡️ Admin Panel — শুধু অ্যাডমিন দেখে -->
+        <div class="premium-card mt-3" id="profile-admin-card" style="display:none;text-align:left;border-color:rgba(99,102,241,.45);width:100%;background:linear-gradient(135deg,rgba(79,70,229,.16),rgba(139,92,246,.08));">
+          <div class="flex-between mb-2">
+            <h3 style="font-size:.98rem;color:#C7D2FE;"><i class="fas fa-shield-halved"></i> Admin Panel</h3>
+            <span class="badge" style="background:rgba(99,102,241,.25);color:#C7D2FE;font-size:.68rem;">ADMIN</span>
+          </div>
+          <p class="text-muted" style="font-size:.79rem;margin-bottom:10px;">অর্ডার, ডিপোজিট, ব্রডকাস্ট, সেটিংস — সব এক জায়গায়।</p>
+          <button class="btn btn-primary btn-block" style="padding:11px;font-weight:800;" onclick="openAdminPanel()">
+            <i class="fas fa-gauge-high"></i> Admin Panel খুলুন
+          </button>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button class="btn btn-secondary" style="flex:1;padding:9px;font-size:.78rem;" onclick="adminQuickAction('diag')"><i class="fas fa-stethoscope"></i> সিস্টেম চেক</button>
+            <button class="btn btn-secondary" style="flex:1;padding:9px;font-size:.78rem;" onclick="adminQuickAction('tgtest')"><i class="fab fa-telegram"></i> টেস্ট মেসেজ</button>
+          </div>
+          <div id="admin-quick-out" style="font-size:.75rem;margin-top:8px;color:#94A3B8;"></div>
+        </div>
+
         <!-- Seller Center -->
         <div class="premium-card mt-3" style="text-align:left;border-color:rgba(139,92,246,.4);width:100%;">
           <div class="flex-between mb-2"><h3 style="font-size:.98rem;color:#C4B5FD;"><i class="fas fa-store-alt text-primary"></i> Seller Center</h3><span class="badge" style="background:rgba(139,92,246,.2);color:#C4B5FD;font-size:.68rem;">Earn Money</span></div>
@@ -583,14 +600,8 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
   </div>
 </div>
 
-<!-- ═══════════ ADMIN QUICK BAR (শুধু অ্যাডমিন দেখে) ═══════════ -->
-<div id="admin-bar" style="display:none;position:sticky;top:0;z-index:9000;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(90deg,rgba(99,102,241,.22),rgba(139,92,246,.16));border-bottom:1px solid rgba(99,102,241,.45);">
-  <i class="fas fa-shield-halved" style="color:#A5B4FC;"></i>
-  <span style="font-size:.78rem;font-weight:700;color:#C7D2FE;flex:1;">আপনি অ্যাডমিন হিসেবে ঢুকেছেন</span>
-  <button onclick="openAdminPanel()" style="background:#4F46E5;color:#fff;border:none;border-radius:9px;padding:7px 12px;font-size:.76rem;font-weight:700;font-family:inherit;cursor:pointer;">
-    <i class="fas fa-gauge-high"></i> Admin Panel
-  </button>
-</div>
+<!-- ═══════════ ADMIN QUICK BAR — এখন শুধু Profile-এ (স্টোরফ্রন্ট পরিষ্কার থাকে) ═══════════ -->
+<div id="admin-bar" style="display:none;"></div>
 
 <!-- ═══════════ SUPPORT / TICKETS MODAL ═══════════ -->
 <div id="support-modal" class="popup-overlay" style="display:none; z-index:100025; align-items:center;">
@@ -2335,10 +2346,32 @@ window.openAdminPanel = openAdminPanel;
 
 /* ═══════════ ADMIN QUICK BAR (Telegram/ওয়েব অ্যাডমিন হলে) ═══════════ */
 function renderAdminBar() {
+  // স্টোরফ্রন্টের উপরে আর বার দেখাই না — শুধু Profile-এর কার্ড
   const bar = $('admin-bar');
-  if (!bar) return;
-  bar.style.display = tgIsAdmin ? 'flex' : 'none';
+  if (bar) bar.style.display = 'none';
+  const card = $('profile-admin-card');
+  if (card) card.style.display = tgIsAdmin ? 'block' : 'none';
 }
+
+/* Profile থেকেই সিস্টেম চেক / টেস্ট মেসেজ */
+async function adminQuickAction(kind) {
+  const out = $('admin-quick-out');
+  if (!out) return;
+  out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> চলছে…';
+  try {
+    if (kind === 'diag') {
+      const r = await gas('diag', {});
+      if (!r.ok) { out.innerHTML = '<span style="color:#FCA5A5;">❌ ' + escHtml(r.error || '') + '</span>'; return; }
+      out.innerHTML = '✅ GAS ' + escHtml(r.version || '') + ' · 🤖 ' + (r.botUsername ? '@' + escHtml(r.botUsername) : '❌ বট নেই')
+        + ' · 👥 ' + (r.users || 0) + ' জন · 📱 Telegram সহ ' + (r.usersWithTelegram || 0);
+    } else {
+      const r = await gas('sendToChat', { where: 'me', title: '📱 টেস্ট', body: 'আপনার Telegram সংযোগ ঠিক আছে ✅' });
+      out.innerHTML = r.ok ? '<span style="color:#6EE7B7;">✅ মেসেজ পাঠানো হয়েছে — Telegram দেখুন</span>'
+        : '<span style="color:#FCA5A5;">❌ ' + escHtml(r.error || '') + '</span>';
+    }
+  } catch (e) { out.textContent = '❌ ' + (e.message || e); }
+}
+window.adminQuickAction = adminQuickAction;
 
 function renderLinkStatus() {
   const box = $('link-status'), act = $('link-actions');
