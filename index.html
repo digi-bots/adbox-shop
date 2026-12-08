@@ -1419,7 +1419,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     ]);
     if (cfg) appConfig = cfg;
     else console.warn('[AdBox] config load timeout — defaults দিয়ে এগোচ্ছি');
-  } catch (e) { console.warn('config load', e); }
+  } catch (e) {
+    // 🟡 বেনাইন: লগইনের আগে config পড়া না গেলেও সাইট চলবে (permission_denied গুলো চুপচাপ)
+    console.warn('[AdBox] config আগে পড়া যায়নি — লগইনের পরে আবার চেষ্টা হবে (' + ((e && e.code) || 'error') + ')');
+  }
 
   // Telegram inside → GAS verify
   if (inTelegram) {
@@ -1469,6 +1472,12 @@ async function enterApp() {
   if (!currentUser) return;
   try {
     setLoader('Loading profile...');
+    // 🔄 লগইনের পরে config আবার পড়ি (আগে লগইন ছাড়া blocked থাকলেও এখন কাজ করবে)
+    try {
+      const cs = await db.ref('config').once('value');
+      const cv = cs.val();
+      if (cv) appConfig = cv;
+    } catch (e) { console.warn('[AdBox] config (post-login) —', (e && e.code) || e); }
     window.__inApp = true;
     const uid = currentUser.uid;
     const ref = db.ref('users/' + uid);

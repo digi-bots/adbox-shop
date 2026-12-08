@@ -3442,6 +3442,42 @@ function adminReleaseSellerEarnings_(body) {
 }
 
 
+/* ============================ FIRST-TIME SETUP ============================
+ * GAS editor-এ একবার Run করলেই config-এ দরকারি ডিফল্ট বসে (যা নেই শুধু তাই)।
+ * স্টোরফ্রন্ট 'config' থেকে সেটিংস পড়ে — খালি থাকলে টাকা/সাপোর্ট ভুল দেখায়।
+ */
+function setupConfigDefaults() {
+  var cur = dbGet_('config') || {};
+  var def = {
+    storeName: 'AdBox Shop',
+    currencySymbol: '৳',
+    usdtRate: 125,
+    minWithdraw: 100,
+    withdrawSystemEnabled: true,
+    supportLink: 'https://t.me/adboxshopbot',
+    supportHandle: '@adboxshopbot',
+    botUsername: getProp_('BOT_USERNAME', 'adboxshopbot'),
+    depositBonus: true,
+    depositBonusPercent: 5,
+    depositBonusMin: 1000,
+    referralBonus: 10,
+    policies: { terms: '', refund: '', privacy: '' }
+  };
+  var patch = {}, added = [];
+  Object.keys(def).forEach(function (k) {
+    if (cur[k] === undefined || cur[k] === null || cur[k] === '') { patch[k] = def[k]; added.push(k); }
+  });
+  if (added.length) dbPatch_('config', patch);
+  try {
+    var f = dbGet_('config/features') || {}, fpatch = {};
+    Object.keys(FEATURE_DEFAULTS_).forEach(function (k) { if (f[k] === undefined) fpatch[k] = FEATURE_DEFAULTS_[k]; });
+    if (Object.keys(fpatch).length) dbPatch_('config/features', fpatch);
+  } catch (e) {}
+  Logger.log('config defaults added: ' + added.join(', '));
+  return { ok: true, added: added };
+}
+
+
 /* ============================ TIME-DRIVEN TRIGGER ENTRYPOINTS ============================
  * Attach time-driven triggers in Apps Script Editor → Triggers:
  *   triggerScheduledPosts  → every 15 minutes (publishes due scheduled_posts to the channel)
