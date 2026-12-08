@@ -1,0 +1,24 @@
+{
+  "name": "AdBox Shop",
+  "short_name": "AdBox",
+  "description": "প্রিমিয়াম ডিজিটাল স্ক্রিপ্ট ও মিনি অ্যাপের দোকান",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0B0F19",
+  "theme_color": "#4F46E5",
+  "orientation": "portrait",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIj48cmVjdCB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgcng9IjQyIiBmaWxsPSIjNEY0NkU1Ii8+PHBhdGggZD0iTTU2IDcyaDgwbC05IDU4SDY1eiIgZmlsbD0iI2ZmZiIvPjxwYXRoIGQ9Ik03NiA3MmExNiAxNiAwIDAgMSAzMiAwIiBzdHJva2U9IiM0RjQ2RTUiIHN0cm9rZS13aWR0aD0iOCIgZmlsbD0ibm9uZSIvPjwvc3ZnPg==",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    { "name": "আমার অর্ডার", "url": "/?nav=orders" },
+    { "name": "ওয়ালেট", "url": "/?nav=wallet" }
+  ]
+}

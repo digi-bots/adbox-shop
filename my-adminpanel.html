@@ -266,6 +266,7 @@ tr:hover td{background:var(--panel2)}
       <button class="nav-btn" data-page="notices"><i class="fas fa-bullhorn"></i>Notices</button>
       <button class="nav-btn" data-page="support"><i class="fas fa-headset"></i>Support<span class="nav-badge" id="badge-support" style="display:none;">0</span></button>
       <div class="nav-section">System</div>
+      <button class="nav-btn" data-page="control"><i class="fas fa-toggle-on"></i>Control Center</button>
       <button class="nav-btn" data-page="settings"><i class="fas fa-sliders"></i>Settings</button>
       <button class="nav-btn" data-page="audit"><i class="fas fa-clipboard-list"></i>Audit Logs</button>
       <button class="nav-btn" data-page="account"><i class="fas fa-key"></i>My Account</button>
@@ -323,7 +324,7 @@ tr:hover td{background:var(--panel2)}
 
         <div class="panel">
           <div class="panel-head"><h2><i class="fas fa-receipt" style="color:var(--green)"></i>Recent Orders</h2><button class="btn btn-ghost btn-sm" onclick="switchPage('orders')">View all →</button></div>
-          <div class="table-wrap"><table><thead><tr><th>Product</th><th>Buyer</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead><tbody id="dash-recent-orders"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th></th><th>Product</th><th>Buyer</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead><tbody id="dash-recent-orders"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
         </div>
       </section>
 
@@ -337,9 +338,14 @@ tr:hover td{background:var(--panel2)}
             <button class="ftab" data-f="all">All <span class="cnt" id="oc-all">0</span></button>
           </div>
           <div class="search-box"><i class="fas fa-search"></i><input id="order-search" placeholder="Search product / buyer / TrxID…"></div>
+          <div style="display:flex;gap:6px;align-items:center;" id="bulk-bar">
+            <button class="btn btn-ghost btn-sm" id="bulk-toggle"><i class="fas fa-check-square"></i> Bulk</button>
+            <button class="btn btn-green btn-sm" id="bulk-deliver" style="display:none;"><i class="fas fa-truck"></i> ডেলিভার</button>
+            <button class="btn btn-red btn-sm" id="bulk-reject" style="display:none;"><i class="fas fa-ban"></i> রিজেক্ট</button>
+          </div>
           <button class="btn btn-ghost btn-sm" id="orders-refresh"><i class="fas fa-rotate"></i> Refresh</button>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Product</th><th>Buyer</th><th>Amount</th><th>Payment</th><th>Coupon</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="orders-tbody"><tr><td colspan="8" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th></th><th>Product</th><th>Buyer</th><th>Amount</th><th>Payment</th><th>Coupon</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="orders-tbody"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody></table></div>
       </section>
 
       <!-- ═══════════ PRODUCTS ═══════════ -->
@@ -408,6 +414,147 @@ tr:hover td{background:var(--panel2)}
 
       <!-- ═══════════ NOTICES ═══════════ -->
       <section class="admin-page" id="page-notices">
+
+        <!-- ═══════════ 🎁 SUGGESTIONS — রেডি অফার / নোটিশ / প্রোমো ═══════════ -->
+        <div class="panel" id="sg-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-wand-magic-sparkles" style="color:#FCD34D"></i> সাজেশন — এক ক্লিকে সাইটে চালু</h2>
+            <button class="btn btn-ghost btn-sm" id="sg-refresh"><i class="fas fa-rotate"></i> নতুন করে দেখুন</button>
+          </div>
+          <p style="font-size:.75rem;color:var(--muted);margin:0 0 10px;">গত ৭ দিনের আসল অর্ডার/ইউজার ডেটা দেখে বানানো রেডি আইডিয়া। যেটা পছন্দ হয় — <b>সাইটে চালু করুন</b> চাপলেই অফার/নোটিশ লাইভ হয়ে যাবে। খারাপ লাগলে <b>নোটিশসহ</b> বা <b>শুধু সেটিং</b> বেছে নিন।</p>
+          <div id="sg-stats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+          <div id="sg-list" style="display:grid;gap:10px;"></div>
+        </div>
+
+        <!-- ═══════════ 🛒 LIVE PROOF TICKER ═══════════ -->
+        <div class="panel" id="lf-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-bolt" style="color:#10B981"></i> লাইভ টিকার</h2>
+            <label style="display:flex;gap:6px;align-items:center;font-size:.76rem;"><input type="checkbox" id="lf-on" style="width:16px;height:16px;"> চালু</label>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">সাইটের উপরে সোনালি "Live" স্ট্রিপ — আসল অর্ডার, ডিপোজিট, স্পিন থেকে নিজে নিজে তৈরি হয় (নাম মাস্ক করা: "Arif H.")।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">স্ক্রল গতি (সেকেন্ড)</label><input type="number" id="lf-speed" class="inp" min="12" max="90" value="32"></div>
+            <div class="field"><label class="f-label">নিজের লাইন (ঐচ্ছিক)</label><input id="lf-custom" class="inp" placeholder="যেমন: আজ রাত ১১টা পর্যন্ত ১০% ছাড়"></div>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin:8px 0;">
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-orders" style="width:15px;height:15px;"> অর্ডার</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-deposits" style="width:15px;height:15px;"> ডিপোজিট</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-spins" style="width:15px;height:15px;"> স্পিন</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-demo" style="width:15px;height:15px;"> ডেমো লাইন (সাইট ফাঁকা না দেখাতে)</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo btn-sm" id="lf-save"><i class="fas fa-check"></i> সেভ করুন</button>
+            <button class="btn btn-ghost btn-sm" id="lf-clear"><i class="fas fa-broom"></i> পুরনো লাইন মুছুন</button>
+          </div>
+          <div id="lf-preview" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
+        </div>
+
+        <!-- ═══ UNIVERSAL BROADCAST (TG + PWA + Web + Sellers + Admins) ═══ -->
+        <div class="panel" id="bc2-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-tower-broadcast" style="color:var(--indigo2)"></i>Universal Broadcast</h2>
+            <button class="btn btn-ghost btn-sm" id="bc2-refresh"><i class="fas fa-rotate"></i> অডিয়েন্স</button>
+          </div>
+          <div id="bc2-stats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;"></div>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">কাকে পাঠাবেন (Target)</label>
+              <select id="bc2-target" class="inp">
+                <option value="tg">📱 Telegram ইউজার</option>
+                <option value="pwa">📲 PWA ইনস্টল ইউজার</option>
+                <option value="web">🌐 শুধু ওয়েব ইউজার</option>
+                <option value="all">👥 সবাই</option>
+                <option value="buyers">🛍 যারা কিনেছেন</option>
+                <option value="sellers">🏪 সেলার</option>
+                <option value="admins">🛡️ অ্যাডমিন</option>
+                <option value="banned">🚫 ব্যান করা</option>
+                <option value="new">🆕 নতুন ইউজার (৭ দিন)</option>
+                <option value="cart">🛒 কার্টে রেখে গেছে</option>
+              </select></div>
+            <div class="field"><label class="f-label">যে চ্যানেলে যাবে</label>
+              <div style="display:flex;gap:14px;font-size:.78rem;padding-top:6px;">
+                <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="bc2-ch-tg" checked style="width:16px;height:16px;"> Telegram</label>
+                <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="bc2-ch-app" checked style="width:16px;height:16px;"> অ্যাপ নোটিশ</label>
+              </div></div>
+          </div>
+          <div class="field"><label class="f-label">শিরোনাম (Title)</label><input id="bc2-title" class="inp" maxlength="120" placeholder="🎉 ঈদ অফার শুরু!"></div>
+          <div class="field"><label class="f-label">বার্তা — Telegram HTML + {{name}} / {{balance}}</label>
+            <textarea id="bc2-body" class="inp" rows="5" maxlength="3200" placeholder="প্রিয় {{name}}, আজ সব প্রোডাক্টে ২০% ছাড়!&#10;&#10;আপনার ব্যালেন্স: {{balance}}"></textarea></div>
+          <div class="flex-between" style="font-size:.7rem;color:var(--muted);margin-bottom:8px;">
+            <span>ভেরিয়েবল: <code>{{name}}</code> <code>{{balance}}</code> <code>{{username}}</code> <code>{{uid}}</code></span>
+            <span id="bc2-count">0 / 3200</span>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">ছবি URL (ঐচ্ছিক)</label><input id="bc2-image" class="inp" placeholder="https://i.ibb.co/… .jpg"></div>
+            <div class="field"><label class="f-label">লিংক (ঐচ্ছিক — অ্যাপে খুলবে)</label><input id="bc2-link" class="inp" placeholder="wallet / orders-pending / https://…"></div>
+          </div>
+          <div class="field">
+            <label class="f-label">ইনলাইন বাটন (প্রতি লাইনে: লেখা | https://link · অ্যাপে: লেখা | app:/wallet)</label>
+            <textarea id="bc2-buttons" class="inp mono" rows="3" style="font-size:.74rem;" placeholder="🛍 শপে যান | https://adbox-shop.vercel.app&#10;💰 ওয়ালেট | app:/wallet&#10;📞 সাপোর্ট | https://t.me/adboxsupport"></textarea>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">শিডিউল (ঐচ্ছিক — খালি = এখনই)</label><input type="datetime-local" id="bc2-schedule" class="inp"></div>
+            <div class="field"><label class="f-label">লেভেল</label><select id="bc2-level" class="inp">
+              <option value="info">ℹ️ Info</option><option value="success">✅ Success</option>
+              <option value="warning">⚠️ Warning</option><option value="error">🔴 Critical</option></select></div>
+          </div>
+          <!-- 🔹 অ্যাডভান্সড সেগমেন্ট -->
+          <details id="bc2-seg-box" style="margin:4px 0 12px;background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:12px;">
+            <summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:#CBD5E1;">
+              🔹 অ্যাডভান্সড সেগমেন্ট <span id="bc2-seg-count" style="font-weight:400;font-size:.72rem;color:var(--muted);"></span>
+            </summary>
+            <div class="grid-2" style="margin-top:10px;">
+              <div class="field"><label class="f-label">ব্যালেন্স কমপক্ষে (৳)</label><input type="number" id="seg-minBalance" class="inp" min="0" placeholder="500"></div>
+              <div class="field"><label class="f-label">ব্যালেন্স সর্বোচ্চ (৳)</label><input type="number" id="seg-maxBalance" class="inp" min="0" placeholder="যেমন 99999"></div>
+              <div class="field"><label class="f-label">কত দিন ধরে কেনেনি</label><input type="number" id="seg-inactiveDays" class="inp" min="1" placeholder="7"></div>
+              <div class="field"><label class="f-label">সর্বোচ্চ কত দিন আগে জয়েন</label><input type="number" id="seg-joinedWithinDays" class="inp" min="1" placeholder="7"></div>
+              <div class="field"><label class="f-label">আগে কিনেছেন?</label><select id="seg-hasOrders" class="inp"><option value="">সব</option><option value="yes">হ্যাঁ</option><option value="no">না</option></select></div>
+              <div class="field"><label class="f-label">মোট খরচ কমপক্ষে (৳)</label><input type="number" id="seg-minSpend" class="inp" min="0" placeholder="1000"></div>
+              <div class="field"><label class="f-label">রেফার কমপক্ষে</label><input type="number" id="seg-minRefers" class="inp" min="0" placeholder="3"></div>
+              <div class="field"><label class="f-label">ভাষা</label><select id="seg-lang" class="inp"><option value="">সব</option><option value="bn">বাংলা</option><option value="en">English</option></select></div>
+            </div>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin-top:6px;">
+              <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="seg-isSeller" style="width:15px;height:15px;"> শুধু সেলার</label>
+              <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="seg-isPwa" style="width:15px;height:15px;"> শুধু PWA</label>
+              <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="seg-hasTg" style="width:15px;height:15px;"> Telegram আছে</label>
+              <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="seg-noTg" style="width:15px;height:15px;"> Telegram নেই</label>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="bc2-seg-preview" style="margin-top:10px;"><i class="fas fa-users-viewfinder"></i> কতজন মিলল দেখুন</button>
+            <div id="bc2-seg-out" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
+          </details>
+
+          <!-- 🧪 A/B টেস্ট -->
+          <details id="bc2-ab-box" style="margin:4px 0 12px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.35);border-radius:12px;padding:12px;">
+            <summary style="cursor:pointer;font-weight:700;font-size:.84rem;color:#C4B5FD;">🧪 A/B টেস্ট — দুই রকম লেখা, অর্ধেক-অর্ধেক</summary>
+            <p style="font-size:.72rem;color:var(--muted);margin:8px 0;">নিচে B লেখাটা দিন (উপরের মূল ফর্মটাই A)। অর্ধেক ইউজার A, অর্ধেক B পাবে — কয়েক ঘণ্টা পর ফলাফল দেখে বিজয়ীকে বাকিদের পাঠাবেন।</p>
+            <div class="field"><label class="f-label">B — শিরোনাম</label><input id="ab-title-b" class="inp" placeholder="🔥 শেষ দিন! আজই ২০% ছাড়"></div>
+            <div class="field"><label class="f-label">B — বার্তা ({{name}} ইত্যাদি কাজ করবে)</label><textarea id="ab-body-b" class="inp" rows="3"></textarea></div>
+            <div class="field"><label class="f-label">B — ছবি URL (ঐচ্ছিক)</label><input id="ab-image-b" class="inp" placeholder="https://…"></div>
+            <div id="bc2-ab-results" style="margin-top:10px;"></div>
+          </details>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo" id="bc2-send"><i class="fas fa-paper-plane"></i> পাঠান</button>
+            <button class="btn btn-ghost" id="bc2-test"><i class="fas fa-user-check"></i> নিজেকে টেস্ট</button>
+            <button class="btn btn-ghost" id="bc2-schedule-btn"><i class="fas fa-clock"></i> শিডিউল করুন</button>
+            <button class="btn btn-ghost" id="bc2-preview-btn"><i class="fas fa-eye"></i> প্রিভিউ</button>
+            <button class="btn btn-ghost" id="bc2-dup-btn"><i class="fas fa-copy"></i> শেষটা লোড</button>
+            <input type="file" id="bc2-img-file" accept="image/*" style="display:none;">
+            <button class="btn btn-ghost" id="bc2-img-btn"><i class="fas fa-image"></i> ছবি আপলোড</button>
+          </div>
+          <div id="bc2-progress" style="display:none;margin-top:12px;">
+            <div style="background:var(--panel3);border-radius:99px;height:9px;overflow:hidden;"><div id="bc2-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#4F46E5,#8B5CF6);transition:width .3s;"></div></div>
+            <div id="bc2-progress-text" style="font-size:.74rem;color:var(--muted);margin-top:5px;"></div>
+          </div>
+          <div id="bc2-log" style="font-size:.72rem;color:var(--muted);margin-top:8px;max-height:120px;overflow-y:auto;"></div>
+          <div style="margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:.82rem;">⏰ শিডিউলড ব্রডকাস্ট</strong>
+              <button class="btn btn-ghost btn-sm" id="bc2-queue-refresh"><i class="fas fa-rotate"></i></button>
+            </div>
+            <div id="bc2-queue"></div>
+          </div>
+        </div>
 
         <!-- ═══ Telegram Broadcast (DM to every user who started the bot) ═══ -->
         <div class="panel" style="margin-bottom:18px;">
@@ -552,6 +699,89 @@ tr:hover td{background:var(--panel2)}
         </div>
       </section>
 
+      <section class="admin-page" id="page-control">
+        <div class="panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-toggle-on" style="color:var(--indigo2)"></i>Feature Control Center</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-ghost btn-sm" id="ctl-expand-all"><i class="fas fa-angles-down"></i></button>
+              <button class="btn btn-ghost btn-sm" id="ctl-reload"><i class="fas fa-rotate"></i></button>
+              <button class="btn btn-indigo btn-sm" id="ctl-save"><i class="fas fa-floppy-disk"></i> সব সেভ</button>
+            </div>
+          </div>
+          <p style="font-size:.76rem;color:var(--muted);margin-bottom:12px;">
+            এখান থেকে যেকোনো ফিচার <b>সাথে সাথে বন্ধ/চালু</b> করা যাবে — কোড আপলোড ছাড়াই। বন্ধ থাকলে ইউজারের অ্যাপে ওই অংশ লুকিয়ে যায়।
+          </p>
+          <div id="ctl-groups"></div>
+          <div id="ctl-msg" style="font-size:.78rem;margin-top:10px;"></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-head"><h2><i class="fab fa-telegram" style="color:#229ED9"></i>Bot & Automation</h2></div>
+            <div id="ctl-tasks" style="display:flex;flex-direction:column;gap:8px;"></div>
+            <div id="ctl-task-out" style="font-size:.74rem;color:var(--muted);margin-top:10px;word-break:break-all;"></div>
+          </div>
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-head"><h2><i class="fas fa-triangle-exclamation" style="color:var(--gold)"></i>Error Log</h2>
+              <button class="btn btn-ghost btn-sm" id="errlog-refresh"><i class="fas fa-rotate"></i></button></div>
+            <div id="errlog-list" style="max-height:320px;overflow-y:auto;font-size:.74rem;"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:16px;">
+          <div class="panel" style="margin-bottom:0;" id="rbac-panel">
+            <div class="panel-head"><h2><i class="fas fa-user-shield" style="color:var(--indigo2)"></i>Team & Roles (RBAC)</h2>
+              <button class="btn btn-ghost btn-sm" id="rbac-refresh"><i class="fas fa-rotate"></i></button></div>
+            <p style="font-size:.74rem;color:var(--muted);margin-bottom:10px;">আপনার রোল: <b id="rbac-me">—</b> · নিয়ম ম্যাট্রিক্স নিচে। কোনো পরিবর্তন <b>সাথে সাথে</b> কার্যকর。</p>
+            <div id="rbac-list" style="margin-bottom:10px;"></div>
+            <div class="grid-2">
+              <div class="field"><label class="f-label">অ্যাডমিন UID</label><input id="rbac-uid" class="inp mono" placeholder="4HQsuBn0tbdd…"></div>
+              <div class="field"><label class="f-label">রোল</label><select id="rbac-role" class="inp">
+                <option value="owner">Owner (সব ক্ষমতা)</option>
+                <option value="moderator">Moderator (টাকা ছাড়া সব)</option>
+                <option value="support">Support (শুধু টিকিট)</option>
+                <option value="none">বাদ দিন</option>
+              </select></div>
+            </div>
+            <button class="btn btn-indigo btn-block" id="rbac-set"><i class="fas fa-user-shield"></i> রোল সেভ করুন</button>
+            <div id="rbac-matrix" style="margin-top:12px;"></div>
+          </div>
+
+          <div class="panel" style="margin-bottom:0;">
+            <div class="panel-head"><h2><i class="fas fa-bolt" style="color:var(--red)"></i>Flash Sale</h2></div>
+            <p style="font-size:.74rem;color:var(--muted);margin-bottom:10px;">সক্রিয় থাকলে সব (বা বাছাই করা) প্রোডাক্টে ছাড় — অর্ডারের দামও সার্ভারে কমে যায়।</p>
+            <div class="grid-2">
+              <div class="field"><label class="f-label">ছাড় %</label><input type="number" id="flash-percent" class="inp" min="1" max="90" step="1" placeholder="20"></div>
+              <div class="field"><label class="f-label">শেষ হবে</label><input type="datetime-local" id="flash-ends" class="inp"></div>
+            </div>
+            <div class="field"><label class="f-label">শুধু এই প্রোডাক্টগুলো (খালি = সব)</label>
+              <div id="flash-products" style="max-height:130px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:.76rem;"></div>
+            </div>
+            <div class="toggle-row"><div><strong style="font-size:.84rem;">Flash Sale চালু</strong></div><button class="switch" id="flash-active" role="switch" aria-checked="false"></button></div>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <button class="btn btn-indigo" id="flash-save"><i class="fas fa-floppy-disk"></i> সেভ</button>
+              <button class="btn btn-ghost" id="flash-stop"><i class="fas fa-stop"></i> বন্ধ</button>
+            </div>
+            <div id="flash-msg" style="font-size:.76rem;color:var(--muted);margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:16px;">
+          <div class="panel-head"><h2><i class="fas fa-headset" style="color:var(--green)"></i>Policy Pages (Terms · Privacy · Refund)</h2>
+            <button class="btn btn-ghost btn-sm" id="policy-load-default">ডিফল্ট লেখা</button>
+            <button class="btn btn-indigo btn-sm" id="policy-save"><i class="fas fa-floppy-disk"></i> Save</button>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">Terms &amp; Conditions (HTML)</label><textarea id="policy-terms" class="inp" rows="6" style="font-size:.74rem;"></textarea></div>
+            <div class="field"><label class="f-label">Privacy Policy (HTML)</label><textarea id="policy-privacy" class="inp" rows="6" style="font-size:.74rem;"></textarea></div>
+            <div class="field"><label class="f-label">Refund Policy (HTML)</label><textarea id="policy-refund" class="inp" rows="6" style="font-size:.74rem;"></textarea></div>
+            <div class="field"><label class="f-label">Force-Subscribe চ্যানেল (@channel)</label><input id="ctl-force-channel" class="inp" placeholder="@adboxupdates">
+              <label class="f-label" style="margin-top:8px;">Support চ্যানেল / গ্রুপ</label><input id="ctl-support-channel" class="inp" placeholder="@adboxsupport"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="admin-page" id="page-settings">
         <div class="panel">
           <div class="panel-head"><h2><i class="fas fa-gear" style="color:var(--indigo2)"></i>Store Configuration</h2><small>Saved to RTDB <span class="mono">config</span></small></div>
@@ -662,6 +892,8 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_Euy
 })();
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+// index.html-এর সেশনই ব্যবহার হবে — আলাদা করে আবার লগইন লাগবে না
+try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
 const db = firebase.database();
 
 const $ = (id) => document.getElementById(id);
@@ -882,6 +1114,7 @@ const PAGE_META = {
   coupons: ['Coupons', 'Promo codes & referral campaigns'],
   notices: ['Notices', 'Broadcast to all users or a specific user'],
   support: ['Support', 'Ticket inbox with unique codes'],
+  control: ['Control Center', 'সব ফিচার On/Off ও লাইভ সেটিংস'],
   settings: ['Settings', 'Store configuration & maintenance'],
   audit: ['Audit Logs', 'Every admin action, tracked'],
   account: ['My Account', 'Password & session']
@@ -903,7 +1136,7 @@ function switchPage(name) {
   const pageEl = $('page-' + name);
   if (pageEl) {
     pageEl.classList.add('active');
-    const loader = { dashboard: loadDashboard, orders: loadOrdersPage, products: loadProductsPage, users: loadUsersPage, deposits: loadDepositsPage, withdraws: loadWithdrawsPage, sellers: loadSellersPage, coupons: loadCouponsPage, notices: loadNoticesPage, support: loadSupportPage, settings: loadSettingsPage, audit: loadAuditPage, account: () => {} }[name];
+    const loader = { dashboard: loadDashboard, orders: loadOrdersPage, products: loadProductsPage, users: loadUsersPage, deposits: loadDepositsPage, withdraws: loadWithdrawsPage, sellers: loadSellersPage, coupons: loadCouponsPage, notices: loadNoticesPage, support: loadSupportPage, control: loadControlPage, settings: loadSettingsPage, audit: loadAuditPage, account: () => {} }[name];
     if (loader) loader();
   }
 }
@@ -1045,6 +1278,7 @@ function renderOrdersTable() {
 
   $('orders-tbody').innerHTML = list.length ? list.map(o =>
     '<tr>'
+    + '<td style="width:26px;"><input type="checkbox" class="order-bulk-cb" data-oid="' + esc(o._key) + '" style="display:none;width:15px;height:15px;"></td>'
     + '<td><strong>' + esc((o.productTitle || '—').slice(0, 46)) + '</strong><br><span style="color:var(--faint);font-size:.68rem;">#' + esc(String(o._key).slice(-6).toUpperCase()) + '</span></td>'
     + '<td>' + esc(o.userName || '—') + '<br><span class="mono" style="font-size:.62rem;">' + esc(String(o.userId || '').slice(0, 12)) + '</span></td>'
     + '<td><strong>' + fmt(orderAmount(o)) + '</strong></td>'
@@ -1059,7 +1293,7 @@ function renderOrdersTable() {
           + '<button class="btn btn-red btn-sm" onclick="rejectOrder(\'' + esc(o._key) + '\')" title="Reject"><i class="fas fa-ban"></i></button>'
         : '')
     + '</td></tr>'
-  ).join('') : '<tr><td colspan="8" class="empty"><i class="fas fa-inbox"></i><br>No orders in this view</td></tr>';
+  ).join('') : '<tr><td colspan="9" class="empty"><i class="fas fa-inbox"></i><br>No orders in this view</td></tr>';
 }
 
 window.viewOrderModal = function (orderId) {
@@ -1633,6 +1867,551 @@ function renderPublishedTab() {
 
 setupDepositsPage(); setupWithdrawsPage(); setupSellersPage();
 'use strict';
+/* ═══════════════════════════════════════════════════════════════
+   UNIVERSAL BROADCAST — ক্লায়েন্ট লজিক
+   ═══════════════════════════════════════════════════════════════ */
+/* ═══════════ 🎁 SUGGESTIONS ═══════════ */
+let SG_ITEMS = [];
+const SG_ICON = { offer: '🎁', notice: '🔔', promo: '🚀', system: '⚙️' };
+const SG_PRI = { high: '#10B981', mid: '#F59E0B', low: '#6B7280' };
+const SG_PRITXT = { high: 'এখনই করুন', mid: 'ভালো সময়', low: 'পরে করতে পারেন' };
+
+async function loadSuggestions() {
+  const box = $('sg-list'); if (!box) return;
+  box.innerHTML = '<div style="font-size:.76rem;color:var(--muted);"><i class="fas fa-spinner fa-spin"></i> ডেটা দেখে সাজেশন বানাচ্ছি…</div>';
+  try {
+    const r = await gas('suggestOffers', {});
+    if (!r.ok) { box.innerHTML = '<div style="color:#FCA5A5;font-size:.76rem;">❌ ' + esc(r.error || '') + '</div>'; return; }
+    SG_ITEMS = r.items || [];
+    const st = r.stats || {};
+    $('sg-stats').innerHTML = [
+      ['🛒', '৭ দিনে অর্ডার', st.orders7 || 0],
+      ['💰', '৭ দিনে আয়', fmt(st.revenue7 || 0)],
+      ['🆕', 'নতুন ইউজার', st.newUsers7 || 0],
+      ['👥', 'মোট ইউজার', st.totalUsers || 0],
+      ['🛍️', 'প্রোডাক্ট', st.productCount || 0],
+      ['🛒', 'কার্টে রেখেছে', r.cartUsers || 0]
+    ].map(([i, l, v]) => '<span style="font-size:.7rem;background:var(--panel3);border:1px solid var(--line);border-radius:8px;padding:4px 8px;">' + i + ' ' + l + ': <b>' + v + '</b></span>').join('');
+    box.innerHTML = SG_ITEMS.map((x, i) => sgCard(x, i)).join('');
+    box.querySelectorAll('[data-sg-apply]').forEach(b => b.addEventListener('click', () => sgApply(+b.dataset.sgApply, b.dataset.sgMode)));
+    box.querySelectorAll('[data-sg-notice]').forEach(b => b.addEventListener('click', () => sgToBroadcast(+b.dataset.sgNotice)));
+  } catch (e) { box.innerHTML = '<div style="color:#FCA5A5;font-size:.76rem;">❌ ' + (e.message || e) + '</div>'; }
+}
+window.loadSuggestions = loadSuggestions;
+
+function sgCard(x, i) {
+  const col = SG_PRI[x.pri] || '#6B7280';
+  const hasNotice = !!(x.notice || (x.apply && x.apply.notice));
+  return '<div style="background:var(--panel2);border:1px solid var(--line);border-left:3px solid ' + col + ';border-radius:12px;padding:11px;">'
+    + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">'
+    + '<div style="font-weight:800;font-size:.85rem;">' + (SG_ICON[x.cat] || '🎁') + ' ' + esc(x.title) + '</div>'
+    + '<span style="flex:0 0 auto;font-size:.66rem;font-weight:800;color:' + col + ';">' + (x.score || 0) + '/১০০</span></div>'
+    + '<div style="font-size:.72rem;color:#CBD5E1;margin:6px 0;">' + esc(x.why || '') + '</div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;font-size:.66rem;color:var(--muted);margin-bottom:8px;">'
+    + '<span style="background:rgba(148,163,184,.12);border-radius:6px;padding:2px 6px;">' + (SG_PRITXT[x.pri] || '') + '</span>'
+    + (x.when ? '<span style="background:rgba(148,163,184,.12);border-radius:6px;padding:2px 6px;">⏱ ' + esc(x.when) + '</span>' : '')
+    + (x.risk ? '<span style="background:rgba(148,163,184,.12);border-radius:6px;padding:2px 6px;">ঝুঁকি: ' + esc(x.risk) + '</span>' : '')
+    + (x.budgetNote ? '<span style="background:rgba(148,163,184,.12);border-radius:6px;padding:2px 6px;">💸 ' + esc(x.budgetNote) + '</span>' : '')
+    + '</div>'
+    + (x.match ? '<div style="font-size:.68rem;color:#93C5FD;margin-bottom:9px;">📊 ' + esc(x.match) + '</div>' : '')
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+    + '<button class="btn btn-indigo btn-sm" data-sg-apply="' + i + '" data-sg-mode="both"><i class="fas fa-rocket"></i> সাইটে চালু করুন</button>'
+    + (hasNotice ? '<button class="btn btn-ghost btn-sm" data-sg-apply="' + i + '" data-sg-mode="setting"><i class="fas fa-sliders"></i> শুধু সেটিং</button>'
+      + '<button class="btn btn-ghost btn-sm" data-sg-apply="' + i + '" data-sg-mode="notice"><i class="fas fa-bell"></i> শুধু নোটিশ</button>' : '')
+    + (hasNotice ? '<button class="btn btn-ghost btn-sm" data-sg-notice="' + i + '"><i class="fas fa-pen"></i> এডিট করে পাঠান</button>' : '')
+    + '</div></div>';
+}
+
+async function sgApply(i, mode) {
+  const x = SG_ITEMS[i]; if (!x) return;
+  const n = x.notice || (x.apply && x.apply.notice) || null;
+  let item = JSON.parse(JSON.stringify(x));
+  if (mode === 'setting') { item.apply = { kind: item.apply.kind === 'notice' ? 'none' : item.apply.kind, patch: item.apply.patch || null }; item.notice = null; }
+  if (mode === 'notice') { item.apply = { kind: 'notice', notice: n }; }
+  if (!item.apply.kind && !item.apply.patch) { toast('এই সাজেশনে সেটিং নেই', true); return; }
+  if (!confirm('“' + x.title + '” সাইটে চালু করবেন?' + (mode !== 'setting' && n ? '\n\nনোটিশও পাঠানো শুরু হবে (' + (n.target || 'all') + ' টার্গেটে)।' : ''))) return;
+  try {
+    const r = await gas('suggestApply', { item: item, chunk: 20 });
+    if (!r.ok) { toast('❌ ' + (r.error || ''), true); return; }
+    toast('✅ চালু হয়েছে — ' + (r.done || []).join(' · '));
+    loadSuggestions();
+    if (typeof bc2Stats === 'function') bc2Stats();
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+}
+window.sgApply = sgApply;
+
+/* "এডিট করে পাঠান" — ফর্মে বসিয়ে দেয়, admin টিউন করে পাঠাবে */
+function sgToBroadcast(i) {
+  const x = SG_ITEMS[i]; if (!x) return;
+  const n = x.notice || (x.apply && x.apply.notice) || null;
+  if (!n) return;
+  $('bc2-title').value = n.title || '';
+  $('bc2-body').value = n.body || '';
+  if ($('bc2-target')) $('bc2-target').value = n.target || 'all';
+  if ($('bc2-level')) $('bc2-level').value = n.level || 'info';
+  if ($('bc2-image')) $('bc2-image').value = n.image || '';
+  if (x.ab) {
+    $('bc2-ab-box').open = true;
+    if ($('ab-title-b')) $('ab-title-b').value = x.ab.titleB || '';
+    if ($('ab-body-b')) $('ab-body-b').value = x.ab.bodyB || '';
+    toast('🧪 A/B দুই ভ্যারিয়েন্টও বসানো হয়েছে');
+  }
+  $('bc2-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  toast('ফর্মে বসানো হয়েছে — দরকার হলে বদলে পাঠান');
+}
+window.sgToBroadcast = sgToBroadcast;
+
+/* ═══════════ 🛒 LIVE TICKER সেটিং ═══════════ */
+async function loadFeedCfg() {
+  try {
+    const r = await gas('getLiveFeed', {});
+    if ($('lf-on')) $('lf-on').checked = r.on !== false;
+    if ($('lf-speed')) $('lf-speed').value = r.speed || 32;
+    if ($('lf-demo')) $('lf-demo').checked = r.demo !== false;
+    if ($('lf-preview')) $('lf-preview').innerHTML = (r.rows || []).slice(0, 3).map(x => '<div>• ' + esc(x.text) + (x.demo ? ' <span style="opacity:.6">(ডেমো)</span>' : '') + '</div>').join('') || 'এখনো কোনো লাইন নেই';
+  } catch (e) {}
+}
+window.loadFeedCfg = loadFeedCfg;
+
+async function saveFeedCfgNow(extra) {
+  try {
+    const payload = Object.assign({
+      on: $('lf-on').checked, speed: parseFloat($('lf-speed').value || 32),
+      demo: $('lf-demo').checked, showOrders: $('lf-orders').checked,
+      showDeposits: $('lf-deposits').checked, showSpins: $('lf-spins').checked
+    }, extra || {});
+    if ($('lf-custom') && $('lf-custom').value.trim()) {
+      payload.custom = [{ name: '', text: $('lf-custom').value.trim() }];
+    }
+    const r = await gas('saveFeedCfg', payload);
+    if (!r.ok) { toast('❌ ' + (r.error || ''), true); return; }
+    toast('✅ টিকার সেভ হয়েছে');
+    if ($('lf-custom')) $('lf-custom').value = '';
+    loadFeedCfg();
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+}
+
+/* 🔹 সেগমেন্ট রিডার */
+function bc2Segments() {
+  const num = (id) => { const el = $(id); const v = el ? el.value.trim() : ''; return v === '' ? '' : parseFloat(v); };
+  const seg = {};
+  const minB = num('seg-minBalance'); if (minB !== '') seg.minBalance = minB;
+  const maxB = num('seg-maxBalance'); if (maxB !== '') seg.maxBalance = maxB;
+  const inact = num('seg-inactiveDays'); if (inact) seg.inactiveDays = inact;
+  const joined = num('seg-joinedWithinDays'); if (joined) seg.joinedWithinDays = joined;
+  const hasOrders = $('seg-hasOrders') ? $('seg-hasOrders').value : ''; if (hasOrders) seg.hasOrders = hasOrders;
+  const minSpend = num('seg-minSpend'); if (minSpend) seg.minSpend = minSpend;
+  const minRefers = num('seg-minRefers'); if (minRefers) seg.minRefers = minRefers;
+  const lang = $('seg-lang') ? $('seg-lang').value : ''; if (lang) seg.lang = lang;
+  if ($('seg-isSeller') && $('seg-isSeller').checked) seg.isSeller = true;
+  if ($('seg-isPwa') && $('seg-isPwa').checked) seg.isPwa = true;
+  if ($('seg-hasTg') && $('seg-hasTg').checked) seg.hasTg = true;
+  if ($('seg-noTg') && $('seg-noTg').checked) seg.hasTg = false;
+  return seg;
+}
+
+$('sg-refresh').addEventListener('click', loadSuggestions);
+$('lf-save').addEventListener('click', () => saveFeedCfgNow());
+$('lf-clear').addEventListener('click', () => { if (confirm('টিকারের পুরনো লাইন সব মুছবেন?')) saveFeedCfgNow({ clearFeed: true }); });
+
+$('bc2-seg-preview').addEventListener('click', async () => {
+  const btn = $('bc2-seg-preview'); btn.disabled = true;
+  $('bc2-seg-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> হিসাব হচ্ছে…';
+  try {
+    const r = await gas('segmentPreview', { target: $('bc2-target').value, segments: bc2Segments() });
+    if (!r.ok) { $('bc2-seg-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; }
+    else {
+      $('bc2-seg-count').textContent = '— ' + r.matched + ' / ' + r.total + ' জন মিলেছে';
+      $('bc2-seg-out').innerHTML = '<div style="color:#6EE7B7;font-weight:700;margin-bottom:6px;">✅ ' + r.matched + ' জনকে পাঠানো যাবে (মোট ' + r.total + ')</div>'
+        + (r.sample || []).map(x => '<div style="display:flex;gap:8px;justify-content:space-between;border-bottom:1px solid rgba(148,163,184,.15);padding:3px 0;">'
+          + '<span>' + esc(x.name) + (x.tg ? ' 📱' : '') + (x.pwa ? ' 📲' : '') + '</span>'
+          + '<span style="color:var(--muted);">' + fmt(x.balance) + ' · ' + x.orders + ' অর্ডার</span></div>').join('');
+    }
+  } catch (e) { $('bc2-seg-out').textContent = '❌ ' + (e.message || e); }
+  btn.disabled = false;
+});
+
+/* 🧪 A/B ফলাফল */
+async function loadAbResults(runId) {
+  const box = $('bc2-ab-results'); if (!box) return;
+  try {
+    const r = await gas('broadcastAbStats', runId ? { runId: runId } : {});
+    if (runId) {
+      const run = r.run || {};
+      const t = run.totals || {};
+      const a = parseInt(t.opens_A || 0, 10), b = parseInt(t.opens_B || 0, 10);
+      const winner = a === b ? '—' : (a > b ? 'A' : 'B');
+      box.innerHTML = '<div style="background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:.76rem;">'
+        + '<div style="font-weight:700;margin-bottom:6px;">🧪 রান: <span class="mono">' + esc(runId) + '</span></div>'
+        + '<div style="display:flex;gap:10px;margin-bottom:6px;">'
+        + '<div style="flex:1;background:rgba(79,70,229,.15);border-radius:8px;padding:8px;text-align:center;"><b>A</b><br>খোলা: ' + a + '</div>'
+        + '<div style="flex:1;background:rgba(139,92,246,.15);border-radius:8px;padding:8px;text-align:center;"><b>B</b><br>খোলা: ' + b + '</div></div>'
+        + '<div style="margin-bottom:8px;">বিজয়ী (খোলার ভিত্তিতে): <b style="color:#FCD34D;">' + winner + '</b></div>'
+        + '<button class="btn btn-indigo btn-sm" onclick="abFinish(\'' + esc(runId) + '\',\'' + winner + '\')"><i class="fas fa-trophy"></i> বিজয়ী বাকিদের পাঠান</button>'
+        + '</div>';
+    } else {
+      const rows = r.rows || [];
+      box.innerHTML = rows.length ? rows.map(q =>
+        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:.74rem;border-bottom:1px solid rgba(148,163,184,.15);padding:5px 0;">'
+        + '<span class="mono">' + esc(String(q.__key).slice(0, 16)) + '</span>'
+        + '<span>A ' + ((q.totals || {}).opens_A || 0) + ' · B ' + ((q.totals || {}).opens_B || 0) + '</span>'
+        + '<button class="btn btn-ghost btn-sm" onclick="loadAbResults(\'' + esc(q.__key) + '\')"><i class="fas fa-eye"></i></button></div>').join('')
+        : '<div style="font-size:.74rem;color:var(--muted);">এখনো কোনো A/B রান নেই</div>';
+    }
+  } catch (e) { box.textContent = '❌ ' + (e.message || e); }
+}
+window.loadAbResults = loadAbResults;
+
+async function abFinish(runId, winner) {
+  if (!confirm('বিজয়ী (' + winner + ') ভ্যারিয়েন্ট বাকি সবাইকে পাঠাবেন?')) return;
+  let offset = 0, guard = 0, sent = 0;
+  while (guard++ < 200) {
+    const r = await gas('broadcastAbFinish', { runId: runId, winner: winner, offset: offset, chunk: 20 });
+    if (!r.ok) { toast('❌ ' + (r.error || ''), true); break; }
+    sent += (r.sent || 0);
+    if (r.done) { toast('✅ ' + sent + ' জনকে বিজয়ী লেখা পাঠানো হয়েছে'); break; }
+    offset = r.nextOffset || (offset + 20);
+  }
+  loadAbResults(runId);
+}
+window.abFinish = abFinish;
+
+function bc2Payload() {
+  // বাটন টেক্সট → GAS ফরম্যাট: প্রতি লাইন = এক সারি (সর্বোচ্চ ৩টি)
+  const rows = ($('bc2-buttons').value || '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3);
+  const buttons = rows.map(line => {
+    const [label, target] = line.split('|').map(x => (x || '').trim());
+    if (!label || !target) return null;
+    if (/^app:/i.test(target)) return [{ text: label, webapp: target.replace(/^app:/i, '') }];
+    return [{ text: label, url: target }];
+  }).filter(Boolean);
+  const abB = ($('ab-body-b') && $('ab-body-b').value.trim()) ? {
+    variants: [
+      { title: $('bc2-title').value.trim(), body: $('bc2-body').value, image: $('bc2-image').value.trim(), buttons: null },
+      { title: ($('ab-title-b') || {}).value || '', body: $('ab-body-b').value, image: (($('ab-image-b') || {}).value || ''), buttons: null }
+    ]
+  } : null;
+  return {
+    segments: bc2Segments(),
+    ab: abB,
+    title: $('bc2-title').value.trim(),
+    body: $('bc2-body').value,
+    image: $('bc2-image').value.trim(),
+    link: $('bc2-link').value.trim(),
+    buttons: buttons.length ? buttons : null,
+    target: $('bc2-target').value,
+    channels: { tg: $('bc2-ch-tg').checked, app: $('bc2-ch-app').checked },
+    level: $('bc2-level').value
+  };
+}
+
+async function bc2Stats() {
+  try {
+    const r = await gas('broadcastStatsV2', {});
+    if (!r.ok) return;
+    const st = r.stats || {};
+    const chip = (icon, label, n, color) =>
+      '<span style="background:' + color + ';border-radius:99px;padding:4px 10px;font-size:.72rem;color:#E2E8F0;">'
+      + icon + ' ' + label + ' <b>' + (n || 0) + '</b></span>';
+    $('bc2-stats').innerHTML =
+      chip('👥', 'সব', st.all, 'rgba(99,102,241,.18)') +
+      chip('📱', 'Telegram', st.tg, 'rgba(34,158,217,.18)') +
+      chip('📲', 'PWA', st.pwa, 'rgba(16,185,129,.18)') +
+      chip('🌐', 'ওয়েব', st.web, 'rgba(148,163,184,.18)') +
+      chip('🛍', 'ক্রেতা', st.buyers, 'rgba(245,158,11,.18)') +
+      chip('🏪', 'সেলার', st.sellers, 'rgba(139,92,246,.18)') +
+      chip('🛡️', 'অ্যাডমিন', st.admins, 'rgba(239,68,68,.18)') +
+      chip('🚫', 'ব্যান', st.banned, 'rgba(239,68,68,.12)') +
+      (st.optout ? chip('🔕', 'অপ্টআউট', st.optout, 'rgba(100,116,139,.2)') : '');
+  } catch (e) {}
+}
+
+$('bc2-refresh').addEventListener('click', bc2Stats);
+
+/* ক্যারেক্টার কাউন্ট + ভেরিয়েবল হাইলাইট */
+$('bc2-body').addEventListener('input', () => {
+  const n = $('bc2-body').value.length;
+  $('bc2-count').textContent = n + ' / 3200';
+  $('bc2-count').style.color = n > 3000 ? '#FCA5A5' : 'var(--muted)';
+});
+
+/* প্রিভিউ — টেলিগ্রামে কেমন দেখাবে */
+function bc2Preview() {
+  const p = bc2Payload();
+  const img = p.image ? '<div style="height:120px;background:url(' + esc(p.image) + ') center/cover;border-radius:10px;margin-bottom:10px;"></div>' : '';
+  const btns = (p.buttons || []).map(row => row.map(b =>
+    '<div style="background:rgba(99,102,241,.16);border:1px solid rgba(99,102,241,.35);border-radius:8px;padding:7px;text-align:center;font-size:.76rem;color:#C7D2FE;margin-top:5px;">' + esc(b.text) + '</div>').join('')).join('');
+  const box = $('bc2-log');
+  box.innerHTML = '<div style="background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:6px;">'
+    + img + (p.title ? '<div style="font-weight:800;font-size:.85rem;margin-bottom:6px;">' + esc(p.title) + '</div>' : '')
+    + '<div style="font-size:.8rem;white-space:pre-wrap;color:#CBD5E1;">' + esc(p.body) + '</div>' + btns
+    + '<div style="font-size:.64rem;color:var(--faint);margin-top:8px;">— প্রিভিউ · টার্গেট: ' + p.target + ' · ' + (p.channels.tg ? 'TG ' : '') + (p.channels.app ? 'অ্যাপ' : '') + '</div></div>';
+  box.scrollTop = 0;
+}
+
+/* ডুপ্লিকেট — শেষ পাঠানো মেসেজ আবার ফর্মে */
+function bc2Duplicate() {
+  try {
+    const last = JSON.parse(localStorage.getItem('bc2_last') || 'null');
+    if (!last) return toast('আগের কোনো মেসেজ নেই', true);
+    $('bc2-title').value = last.title || '';
+    $('bc2-body').value = last.body || '';
+    $('bc2-image').value = last.image || '';
+    $('bc2-link').value = last.link || '';
+    $('bc2-buttons').value = last.buttonsText || '';
+    $('bc2-body').dispatchEvent(new Event('input'));
+    toast('📋 শেষ মেসেজ লোড হয়েছে');
+  } catch (e) { toast('❌ লোড ব্যর্থ', true); }
+}
+
+async function bc2Run(isTest) {
+  const p = bc2Payload();
+  if (!p.body.trim()) return toast('বার্তা লিখুন', true);
+  if (!p.channels.tg && !p.channels.app) return toast('অন্তত একটি চ্যানেল বাছুন', true);
+  const btn = isTest ? $('bc2-test') : $('bc2-send');
+  btn.disabled = true;
+  $('bc2-progress').style.display = 'block';
+  $('bc2-log').innerHTML = '';
+  let offset = 0, total = 0, sent = 0, tg = 0, app = 0, failed = 0, guard = 0;
+  try {
+    while (guard++ < 200) {
+      const r = await gas('broadcastV2', Object.assign({}, p, { offset: offset, chunk: 20, onlyAdmin: isTest }));
+      if (!r.ok) { $('bc2-log').innerHTML += '<div style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</div>'; break; }
+      window.__lastAbRun = r.abRunId || window.__lastAbRun;
+      total = r.total || total; sent += (r.sent || 0); tg += (r.sentTg || 0); app += (r.sentApp || 0); failed += (r.failed || 0);
+      const pct = total ? Math.min(100, Math.round((sent / total) * 100)) : 100;
+      $('bc2-bar').style.width = pct + '%';
+      $('bc2-progress-text').textContent = 'পাঠানো ' + sent + ' / ' + total + ' · TG ' + tg + ' · অ্যাপ ' + app + (failed ? ' · ব্যর্থ ' + failed : '');
+      if (isTest || r.done) break;
+      offset = r.nextOffset || (offset + 20);
+    }
+    if (!isTest) {
+      if (p.ab) { $('bc2-ab-box').open = true; loadAbResults(window.__lastAbRun || ''); }
+      localStorage.setItem('bc2_last', JSON.stringify(Object.assign({}, p, { buttonsText: $('bc2-buttons').value })));
+      audit('broadcast_v2', p.target + ' · sent ' + sent);
+      toast('✅ ' + sent + ' জনকে পাঠানো হয়েছে');
+    } else {
+      toast('🧪 টেস্ট পাঠানো হয়েছে (নিজের কাছে)');
+    }
+  } catch (e) {
+    $('bc2-log').innerHTML += '<div style="color:#FCA5A5;">❌ ' + esc(e.message || e) + '</div>';
+  }
+  btn.disabled = false;
+  setTimeout(() => { $('bc2-progress').style.display = 'none'; $('bc2-bar').style.width = '0%'; }, 2500);
+}
+
+$('bc2-send').addEventListener('click', () => bc2Run(false));
+$('bc2-test').addEventListener('click', () => bc2Run(true));
+
+/* শিডিউল */
+$('bc2-schedule-btn').addEventListener('click', async () => {
+  const p = bc2Payload();
+  const when = $('bc2-schedule').value;
+  if (!when) return toast('শিডিউলের সময় দিন', true);
+  if (!p.body.trim()) return toast('বার্তা লিখুন', true);
+  try {
+    const r = await gas('scheduleBroadcast', Object.assign({}, p, { sendAt: new Date(when).getTime() }));
+    if (r.ok) { toast('⏰ শিডিউল হয়েছে'); loadBroadcastQueue(); }
+    else toast('❌ ' + (r.error || ''), true);
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+});
+
+async function loadBroadcastQueue() {
+  try {
+    const r = await gas('listBroadcastQueue', {});
+    const rows = (r && r.rows) || [];
+    $('bc2-queue').innerHTML = rows.length ? rows.map(q =>
+      '<div style="display:flex;justify-content:space-between;gap:8px;background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:6px;font-size:.74rem;">'
+      + '<div style="min-width:0;"><div style="font-weight:700;color:#E2E8F0;">' + esc((q.title || q.body || '').slice(0, 40)) + '</div>'
+      + '<div style="color:var(--muted);font-size:.68rem;">' + fmtDate(q.sendAt) + ' · ' + esc(q.target) + ' · '
+      + (q.status === 'sent' ? '✅ পাঠানো (' + (q.sentTg || 0) + ' TG / ' + (q.sentApp || 0) + ' অ্যাপ)' : q.status === 'failed' ? '❌ ব্যর্থ' : '⏳ অপেক্ষায়') + '</div></div>'
+      + (q.status === 'pending' ? '<button class="btn btn-ghost btn-sm bc2-del" data-key="' + q.__key + '"><i class="fas fa-trash"></i></button>' : '')
+      + '</div>').join('') : '<div class="empty" style="padding:10px;">কোনো শিডিউল নেই</div>';
+    document.querySelectorAll('.bc2-del').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('শিডিউল মুছবেন?')) return;
+      await gas('scheduleBroadcast', { delete: b.dataset.key });
+      toast('🗑 মুছে ফেলা হয়েছে'); loadBroadcastQueue();
+    }));
+  } catch (e) {}
+}
+$('bc2-queue-refresh').addEventListener('click', loadBroadcastQueue);
+$('bc2-preview-btn').addEventListener('click', bc2Preview);
+$('bc2-dup-btn').addEventListener('click', bc2Duplicate);
+
+/* ছবি আপলোড → ImgBB proxy (GAS) → URL ফিল্ডে বসে */
+$('bc2-img-btn').addEventListener('click', () => $('bc2-img-file').click());
+$('bc2-img-file').addEventListener('change', async (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (f.size > 4 * 1024 * 1024) return toast('ছবি ৪MB-এর ছোট হতে হবে', true);
+  const btn = $('bc2-img-btn'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  try {
+    const b64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result).split(',')[1]);
+      r.onerror = rej; r.readAsDataURL(f);
+    });
+    const r = await gas('uploadImage', { image: b64, name: f.name });
+    if (r.ok && (r.url || r.data)) $('bc2-image').value = r.url || (r.data && r.data.url) || '';
+    else toast('❌ ' + (r.error || 'আপলোড ব্যর্থ'), true);
+  } catch (err) { toast('❌ ' + (err.message || err), true); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-image"></i> ছবি আপলোড';
+});
+
+/* ═══════════ BULK ORDERS (একসাথে অনেক অর্ডার) ═══════════ */
+let bulkMode = false;
+const bulkSelected = new Set();
+
+function bulkRenderBar() {
+  const bar = $('bulk-bar'); if (!bar) return;
+  $('bulk-deliver').style.display = bulkMode && bulkSelected.size ? 'inline-flex' : 'none';
+  $('bulk-reject').style.display = bulkMode && bulkSelected.size ? 'inline-flex' : 'none';
+  $('bulk-toggle').innerHTML = bulkMode ? '<i class="fas fa-times"></i> বন্ধ (' + bulkSelected.size + ')' : '<i class="fas fa-check-square"></i> Bulk';
+}
+
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.id === 'bulk-toggle') {
+    bulkMode = !bulkMode; bulkSelected.clear();
+    document.querySelectorAll('.order-bulk-cb').forEach(cb => { cb.style.display = bulkMode ? 'inline-block' : 'none'; cb.checked = false; });
+    bulkRenderBar();
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const cb = e.target;
+  if (!cb || !cb.matches('.order-bulk-cb')) return;
+  if (cb.checked) bulkSelected.add(cb.dataset.oid); else bulkSelected.delete(cb.dataset.oid);
+  bulkRenderBar();
+});
+
+$('bulk-deliver').addEventListener('click', async () => {
+  const link = prompt('সব অর্ডারের জন্য ডেলিভারি লিংক/কোড (একই হবে):');
+  if (!link) return;
+  if (!confirm(bulkSelected.size + 'টি অর্ডার ডেলিভার করবেন?')) return;
+  const btn = $('bulk-deliver'); btn.disabled = true;
+  try {
+    const r = await gas('adminBulkOrders', { bulkAction: 'deliver', orderIds: Array.from(bulkSelected), deliveryLink: link });
+    toast(r.ok ? '✅ ' + r.done + 'টি ডেলিভার হয়েছে' + (r.failed.length ? ' · ' + r.failed.length + ' ব্যর্থ' : '') : '❌ ' + (r.error || ''), !r.ok);
+    bulkSelected.clear(); bulkMode = false; bulkRenderBar(); loadOrdersPage();
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+  btn.disabled = false;
+});
+
+$('bulk-reject').addEventListener('click', async () => {
+  const note = prompt('রিজেক্টের কারণ (ঐচ্ছিক):') || 'Bulk reject';
+  if (!confirm(bulkSelected.size + 'টি অর্ডার রিজেক্ট করবেন?')) return;
+  const btn = $('bulk-reject'); btn.disabled = true;
+  try {
+    const r = await gas('adminBulkOrders', { bulkAction: 'reject', orderIds: Array.from(bulkSelected), note: note });
+    toast(r.ok ? '✅ ' + r.done + 'টি রিজেক্ট' : '❌ ' + (r.error || ''), !r.ok);
+    bulkSelected.clear(); bulkMode = false; bulkRenderBar(); loadOrdersPage();
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+  btn.disabled = false;
+});
+
+/* ═══════════ RBAC (Team & Roles) ═══════════ */
+const ROLE_LABELS = { owner: '👑 Owner', moderator: '🛡️ Moderator', support: '🎧 Support' };
+const PERM_LABELS = { money: 'টাকা (ডিপোজিট/উইথড্র)', deliver: 'অর্ডার ডেলিভার', products: 'প্রোডাক্ট',
+  users: 'ইউজার', settings: 'সেটিংস', broadcast: 'ব্রডকাস্ট', support: 'সাপোর্ট টিকিট', delete: 'ডিলিট' };
+
+async function loadRbac() {
+  try {
+    const r = await gas('adminRoles', {});
+    if (!r.ok) { $('rbac-list').innerHTML = '<div style="color:#FCA5A5;font-size:.78rem;">' + esc(r.error || '') + '</div>'; return; }
+    $('rbac-me').textContent = ROLE_LABELS[r.myRole] || r.myRole || '—';
+    $('rbac-list').innerHTML = (r.admins || []).map(a =>
+      '<div style="display:flex;justify-content:space-between;gap:8px;background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:.76rem;">'
+      + '<span class="mono" style="color:#93C5FD;">' + esc(String(a.uid).slice(0, 14)) + '…</span>'
+      + '<span style="color:#CBD5E1;font-weight:700;">' + (ROLE_LABELS[a.role] || a.role) + '</span></div>').join('')
+      || '<div class="empty" style="padding:10px;">শুধু আপনি আছেন</div>';
+
+    // ম্যাট্রিক্স — প্রতিটি রোলের ক্ষমতা টগল
+    const m = r.matrix || {};
+    $('rbac-matrix').innerHTML = Object.keys(m).map(role =>
+      '<details style="margin-bottom:8px;background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:8px;">'
+      + '<summary style="cursor:pointer;font-size:.78rem;font-weight:700;">' + (ROLE_LABELS[role] || role) + '</summary>'
+      + '<div style="margin-top:8px;">' + Object.keys(PERM_LABELS).map(perm =>
+        '<label style="display:flex;justify-content:space-between;align-items:center;font-size:.72rem;padding:3px 0;">'
+        + '<span>' + PERM_LABELS[perm] + '</span>'
+        + '<input type="checkbox" data-role="' + role + '" data-perm="' + perm + '" ' + (m[role][perm] !== false ? 'checked' : '') + ' style="width:16px;height:16px;"></label>'
+      ).join('') + '</div></details>').join('');
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+}
+
+$('rbac-refresh').addEventListener('click', loadRbac);
+$('rbac-set').addEventListener('click', async () => {
+  const uid = $('rbac-uid').value.trim();
+  const role = $('rbac-role').value;
+  if (!uid && role !== 'none') return toast('UID দিন', true);
+  try {
+    const r = await gas('adminRoles', { set: { uid: uid, role: role } });
+    if (r.ok) { toast('✅ রোল সেভ হয়েছে'); $('rbac-uid').value = ''; loadRbac(); }
+    else toast('❌ ' + (r.error || ''), true);
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+});
+
+async function saveRbacMatrix() {
+  const perms = {};
+  document.querySelectorAll('#rbac-matrix input[data-role]').forEach(inp => {
+    const role = inp.dataset.role;
+    perms[role] = perms[role] || {};
+    perms[role][inp.dataset.perm] = inp.checked;
+  });
+  try {
+    const r = await gas('adminRoles', { permissions: perms });
+    if (r.ok) toast('✅ ম্যাট্রিক্স সেভ হয়েছে'); else toast('❌ ' + (r.error || ''), true);
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+}
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.matches('#rbac-matrix input[data-role]')) saveRbacMatrix();
+});
+
+/* ═══════════ FLASH SALE ═══════════ */
+async function loadFlashSale() {
+  const cfg = await loadConfig(true);
+  const f = cfg.flashSale || {};
+  $('flash-percent').value = f.percent || '';
+  $('flash-active').classList.toggle('on', f.active === true);
+  $('flash-active').setAttribute('aria-checked', f.active === true);
+  if (f.endsAt) {
+    const d = new Date(parseFloat(f.endsAt) - new Date().getTimezoneOffset() * 60000);
+    $('flash-ends').value = d.toISOString().slice(0, 16);
+  }
+  const products = (await getOnce('products')) || {};
+  const picked = Array.isArray(f.productIds) ? f.productIds.map(String) : Object.values(f.productIds || {}).map(String);
+  $('flash-products').innerHTML = Object.entries(products).map(([id, p]) =>
+    '<label style="display:flex;gap:8px;align-items:center;padding:3px 0;"><input type="checkbox" data-fpid="' + id + '" '
+    + (picked.indexOf(String(id)) !== -1 ? 'checked' : '') + ' style="width:15px;height:15px;"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+    + esc(p.title || id) + '</span></label>').join('') || '<div class="empty" style="padding:8px;">প্রোডাক্ট নেই</div>';
+  $('flash-active').onclick = function () {
+    this.classList.toggle('on');
+    this.setAttribute('aria-checked', this.classList.contains('on'));
+  };
+}
+
+$('flash-save').addEventListener('click', async () => {
+  const btn = $('flash-save'); btn.disabled = true;
+  try {
+    const endsVal = $('flash-ends').value;
+    const endsAt = endsVal ? new Date(endsVal).getTime() : 0;
+    const ids = Array.from(document.querySelectorAll('#flash-products input[data-fpid]:checked')).map(i => i.dataset.fpid);
+    const r = await gas('adminFlashSale', {
+      active: $('flash-active').classList.contains('on'),
+      percent: parseFloat($('flash-percent').value || 0),
+      endsAt: endsAt, productIds: ids
+    });
+    $('flash-msg').innerHTML = r.ok ? '<span style="color:#6EE7B7;">✅ সেভ হয়েছে</span>' : '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>';
+    if (r.ok) audit('flash_sale', 'percent ' + r.flashSale.percent);
+  } catch (e) { $('flash-msg').textContent = '❌ ' + (e.message || e); }
+  btn.disabled = false;
+});
+
+$('flash-stop').addEventListener('click', async () => {
+  if (!confirm('ফ্ল্যাশ সেল বন্ধ করবেন?')) return;
+  try { await gas('adminFlashSale', { clear: true }); toast('⏹ বন্ধ হয়েছে'); loadFlashSale(); }
+  catch (e) { toast('❌ ' + (e.message || e), true); }
+});
+
 /* ═══════════ SCHEDULED CHANNEL POSTS + SELLER TERMS ═══════════ */
 const DEFAULT_TERMS_EN = [
   '<h4>Seller Agreement</h4>',
@@ -1761,6 +2540,236 @@ $('sterms-save').addEventListener('click', async () => {
     audit('seller_terms', 'EN ' + en.length + 'B / BN ' + bn.length + 'B');
     $('sterms-status').textContent = '✅ সেভ হয়েছে ' + fmtDate(Date.now());
     toast('✅ Seller Terms সেভ হয়েছে');
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+  btn.disabled = false;
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   CONTROL CENTER — সব ফিচার টগল + সংখ্যা/টেক্সট সেটিংস (config.features)
+   ═══════════════════════════════════════════════════════════════ */
+const FEATURE_MAP = [
+  { g: '🤖 বট ও কমান্ড', icon: 'fa-robot', items: [
+    ['botWebhook', 'Telegram Webhook', 'বট মেসেজ/কমান্ড শুনবে (/start, /orders…)'],
+    ['cmd.start', '/start কমান্ড', 'স্বাগত মেসেজ + শপ বাটন'],
+    ['cmd.orders', '/orders কমান্ড', 'চ্যাটে শেষ ৫টি অর্ডার'],
+    ['cmd.wallet', '/wallet কমান্ড', 'চ্যাটে ব্যালেন্স'],
+    ['cmd.help', '/help কমান্ড', 'সব কমান্ডের তালিকা'],
+    ['cmd.referral', '/referral কমান্ড', 'রেফারেল লিংক + শেয়ার'],
+    ['inlineSearch', 'Inline Search (@bot কীওয়ার্ড)', 'যেকোনো চ্যাটে প্রোডাক্ট খোঁজা'],
+    ['refShareBtn', 'রেফারেল শেয়ার বাটন', 'বট থেকে বন্ধুকে পাঠানো'],
+    ['gateNewUsers', 'নতুন ইউজার গেট', 'বটে /start না দিলে শপ বন্ধ'],
+    ['forceSubscribe', 'Force-Subscribe', 'চ্যানেলে জয়েন না করলে ঢুকতে পারবে না']
+  ]},
+  { g: '🛒 স্টোরফ্রন্ট', icon: 'fa-store', items: [
+    ['search', 'সার্চ বার', 'নাম দিয়ে প্রোডাক্ট খোঁজা'],
+    ['filters', 'ফিল্টার ও সর্ট', 'দাম / জনপ্রিয় / নতুন'],
+    ['cart', 'কার্ট', 'একসাথে একাধিক পণ্য'],
+    ['reviewPhotos', 'রিভিউতে ছবি', 'ক্রেতা ছবি দিয়ে রিভিউ দিতে পারবে'],
+    ['pwa', 'PWA / Install', 'ফোনে আইকন হিসেবে ইনস্টল'],
+    ['lightTheme', 'Light Theme', 'Telegram light mode'],
+    ['ogImage', 'OG Image / Favicon', 'শেয়ার করলে সুন্দর প্রিভিউ']
+  ]},
+  { g: '💰 পেমেন্ট ও ওয়ালেট', icon: 'fa-wallet', items: [
+    ['depositInstructions', 'প্রতি মেথডে ইনস্ট্রাকশন', 'bKash/Nagad নম্বর + ধাপ'],
+    ['depositBonus', 'ডিপোজিট বোনাস', 'নির্দিষ্ট অঙ্কের বেশি হলে % বোনাস'],
+    ['pendingBalance', 'পেন্ডিং / অ্যাভেইলেবল ব্যালেন্স', 'সেলার আয় আলাদা দেখাবে'],
+    ['statement', 'স্টেটমেন্ট (CSV)', 'লেনদেন ডাউনলোড'],
+    ['trxDupCheck', 'TrxID ডুপ্লিকেট চেক', 'একই TrxID দুইবার আটকাবে'],
+    ['withdrawFee', 'উইথড্র ফি', 'প্রতি উইথড্রতে কাটা হবে'],
+    ['withdrawMinExtra', 'উইথড্র মিনিমাম', 'সর্বনিম্ন উইথড্র অঙ্ক']
+  ], nums: [['withdrawFee', 'উইথড্র ফি', 'percent'], ['withdrawMinExtra', 'মিনিমাম উইথড্র (৳)', 'money'],
+            ['depositBonusPercent', 'বোনাস %', 'percent'], ['depositBonusMin', 'বোনাস মিনিমাম (৳)', 'money']] },
+  { g: '🏪 সেলার', icon: 'fa-store-user', items: [
+    ['sellerGraphs', 'সেলার গ্রাফ', 'দৈনিক সেল/আয়ের চার্ট'],
+    ['bulkUpload', 'CSV Bulk Upload', 'একসাথে অনেক প্রোডাক্ট'],
+    ['payoutRequest', 'পেআউট রিকোয়েস্ট', 'সেলার নিজেই আয় তুলতে পারবে'],
+    ['sellerTiers', 'সেলার টিয়ার', 'Bronze/Silver/Gold — কম ফি'],
+    ['trustBreakdown', 'Trust Score ব্রেকডাউন', 'স্কোর কীভাবে হলো দেখাবে']
+  ]},
+  { g: '📣 গ্রোথ / মার্কেটিং', icon: 'fa-bullhorn', items: [
+    ['leaderboard', 'রেফারেল লিডারবোর্ড', 'টপ ২০ রেফারার'],
+    ['spinWheel', 'স্পিন হুইল', 'লটারি/রিওয়ার্ড'],
+    ['flashSale', 'ফ্ল্যাশ সেল টাইমার', 'সীমিত সময়ের অফার'],
+    ['cartReminder', 'কার্ট রিমাইন্ডার', '২ ঘণ্টা পর Telegram-এ মনে করিয়ে দেবে'],
+    ['autoBroadcast', 'অটো ব্রডকাস্ট', 'সাপ্তাহিক অফার নিজে থেকে']
+  ]},
+  { g: '🛡️ অ্যাডমিন ও নিরাপত্তা', icon: 'fa-shield-halved', items: [
+    ['rbac', 'রোল-বেইজড অ্যাডমিন', 'Owner / Moderator আলাদা ক্ষমতা'],
+    ['bulkActions', 'Bulk Action', 'একসাথে অনেক অর্ডার/ইউজার'],
+    ['multiAccount', 'মাল্টি-অ্যাকাউন্ট ডিটেকশন', 'একই Telegram-এ ২ অ্যাকাউন্ট'],
+    ['csvExport', 'CSV Export', 'অর্ডার/ইউজার/লেনদেন'],
+    ['appCheck', 'Firebase App Check', 'API abuse আটকায়'],
+    ['autoBackup', 'অটো ব্যাকআপ', 'সপ্তাহে একবার JSON (Drive-এ)'],
+    ['errorLog', 'এরর লগ', 'ইউজারের এরর প্যানেলে দেখা যাবে']
+  ]},
+  { g: '⚙️ রিলায়েবিলিটি', icon: 'fa-gauge-high', items: [
+    ['warmup', 'GAS Warm-up', 'cold start দূর করতে'],
+    ['notifyRetry', 'নোটিফিকেশন রিট্রাই', 'ব্যর্থ মেসেজ আবার পাঠাবে'],
+    ['serviceWorker', 'Service Worker', 'দ্রুত লোড + অফলাইন শেল']
+  ]}
+];
+
+const TASKS = [
+  ['setWebhook', 'Webhook সেট করুন', 'fa-plug'],
+  ['webhookInfo', 'Webhook স্টেটাস', 'fa-circle-info'],
+  ['leaderboard', 'লিডারবোর্ড রিফ্রেশ', 'fa-ranking-star'],
+  ['cartReminder', 'কার্ট রিমাইন্ডার চালান', 'fa-cart-shopping'],
+  ['retryNotifies', 'ব্যর্থ নোটিফিকেশন রিট্রাই', 'fa-rotate-right'],
+  ['backup', 'এখনই ব্যাকআপ', 'fa-database'],
+  ['warmup', 'Warm-up পিং', 'fa-bolt'],
+  ['deleteWebhook', 'Webhook মুছুন', 'fa-link-slash']
+];
+
+let _features = {};
+
+async function loadControlPage() {
+  const cfg = await loadConfig(true);
+  _features = cfg.features || {};
+  renderControlGroups();
+  renderTasks();
+  loadErrorLog();
+  $('policy-terms').value = (cfg.policies || {}).terms || '';
+  $('policy-privacy').value = (cfg.policies || {}).privacy || '';
+  $('policy-refund').value = (cfg.policies || {}).refund || '';
+  $('ctl-force-channel').value = cfg.forceChannel || '';
+  $('ctl-support-channel').value = cfg.supportChannel || (cfg.supportHandle || '');
+  try { await loadRbac(); } catch (e) {}
+  try { await loadFlashSale(); } catch (e) {}
+}
+
+function ctlVal(key) {
+  const v = _features[key];
+  return (v === undefined || v === null) ? (DEFAULT_FEATURES[key] !== undefined ? DEFAULT_FEATURES[key] : true) : v;
+}
+
+const DEFAULT_FEATURES = {
+  botWebhook: true, cmd: true, 'cmd.start': true, 'cmd.orders': true, 'cmd.wallet': true, 'cmd.help': true,
+  'cmd.referral': true, inlineSearch: true, refShareBtn: true, gateNewUsers: false, forceSubscribe: false,
+  search: true, filters: true, cart: true, reviewPhotos: true, pwa: true, lightTheme: true, ogImage: true,
+  depositInstructions: true, depositBonus: true, depositBonusPercent: 5, depositBonusMin: 1000,
+  pendingBalance: true, statement: true, trxDupCheck: true, withdrawFee: 0, withdrawMinExtra: 0,
+  sellerGraphs: true, bulkUpload: true, payoutRequest: true, sellerTiers: true, trustBreakdown: true,
+  leaderboard: true, spinWheel: false, flashSale: true, cartReminder: true, autoBroadcast: false,
+  rbac: true, bulkActions: true, multiAccount: true, csvExport: true, appCheck: false, autoBackup: true, errorLog: true,
+  warmup: false, notifyRetry: true, serviceWorker: true
+};
+
+function renderControlGroups() {
+  $('ctl-groups').innerHTML = FEATURE_MAP.map((grp, gi) => {
+    const rows = grp.items.map(([key, label, desc]) => {
+      const on = ctlVal(key) === true || ctlVal(key) === 'true';
+      return '<div class="toggle-row" style="align-items:center;">'
+        + '<div style="flex:1;min-width:0;"><strong style="font-size:.82rem;">' + esc(label) + '</strong>'
+        + '<br><span style="color:var(--muted);font-size:.68rem;">' + esc(desc) + '</span>'
+        + '<br><span class="mono" style="font-size:.6rem;color:var(--faint);">' + key + '</span></div>'
+        + '<button class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-feat="' + key + '"></button></div>';
+    }).join('');
+    const nums = (grp.nums || []).map(([key, label, unit]) => {
+      return '<div class="field"><label class="f-label">' + esc(label) + '</label>'
+        + '<input type="number" class="inp" data-featnum="' + key + '" value="' + (ctlVal(key) || 0) + '" min="0" step="' + (unit === 'percent' ? '0.5' : '1') + '"></div>';
+    }).join('');
+    return '<details class="ctl-group" ' + (gi < 3 ? 'open' : '') + ' style="margin-bottom:12px;background:var(--panel3);border:1px solid var(--line);border-radius:12px;padding:12px;">'
+      + '<summary style="cursor:pointer;font-weight:700;font-size:.85rem;color:#CBD5E1;"><i class="fas ' + grp.icon + '" style="margin-right:6px;color:var(--indigo2);"></i>' + esc(grp.g)
+      + ' <span style="font-size:.66rem;color:var(--muted);font-weight:400;">(' + grp.items.length + 'টি)</span></summary>'
+      + '<div style="margin-top:10px;">' + rows + '</div>'
+      + (nums ? '<div class="grid-2" style="margin-top:8px;">' + nums + '</div>' : '')
+      + '</details>';
+  }).join('');
+
+  document.querySelectorAll('#ctl-groups [data-feat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('on');
+      const on = btn.classList.contains('on');
+      btn.setAttribute('aria-checked', on);
+      _features[btn.dataset.feat] = on;
+    });
+  });
+  document.querySelectorAll('#ctl-groups [data-featnum]').forEach(inp => {
+    inp.addEventListener('input', () => { _features[inp.dataset.featnum] = parseFloat(inp.value || 0); });
+  });
+}
+
+function renderTasks() {
+  $('ctl-tasks').innerHTML = TASKS.map(([task, label, icon]) =>
+    '<button class="btn btn-ghost btn-block" data-task="' + task + '" style="justify-content:flex-start;font-size:.8rem;">'
+    + '<i class="fas ' + icon + '"></i> ' + esc(label) + '</button>').join('');
+  document.querySelectorAll('#ctl-tasks [data-task]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const out = $('ctl-task-out');
+      btn.disabled = true;
+      out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> চলছে…';
+      try {
+        const r = await gas('adminRunTask', { task: btn.dataset.task });
+        out.textContent = (r.ok ? '✅ ' : '❌ ') + JSON.stringify(r).slice(0, 400);
+        if (btn.dataset.task === 'leaderboard' || btn.dataset.task === 'backup') loadControlPage();
+      } catch (e) { out.textContent = '❌ ' + (e.message || e); }
+      btn.disabled = false;
+    });
+  });
+}
+
+$('ctl-save').addEventListener('click', async () => {
+  const btn = $('ctl-save'); btn.disabled = true;
+  const msg = $('ctl-msg');
+  msg.innerHTML = '<i class="fas fa-spinner fa-spin"></i> সেভ হচ্ছে…';
+  try {
+    const r = await gas('adminSetFeatures', { features: _features });
+    if (r.ok) {
+      _features = r.features || _features;
+      msg.innerHTML = '<span style="color:#6EE7B7;">✅ সব ফিচার সেটিং সেভ হয়েছে (' + fmtDate(Date.now()) + ')</span>';
+      audit('features_update', Object.keys(_features).length + ' flags');
+    } else msg.innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || 'Failed') + '</span>';
+  } catch (e) { msg.innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(e.message || e) + '</span>'; }
+  btn.disabled = false;
+});
+
+$('ctl-reload').addEventListener('click', loadControlPage);
+$('ctl-expand-all').addEventListener('click', () => {
+  const all = document.querySelectorAll('.ctl-group');
+  const anyClosed = Array.from(all).some(d => !d.open);
+  all.forEach(d => d.open = anyClosed);
+});
+
+/* Error log */
+async function loadErrorLog() {
+  const log = (await getOnce('error_log')) || {};
+  const rows = Object.entries(log).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 40);
+  $('errlog-list').innerHTML = rows.length ? rows.map(([k, e]) =>
+    '<div style="background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;">'
+    + '<div style="color:#FCA5A5;font-weight:700;">' + esc(e.where || '') + '</div>'
+    + '<div style="color:#CBD5E1;">' + esc((e.msg || '').slice(0, 160)) + '</div>'
+    + '<div style="color:var(--faint);font-size:.64rem;">' + fmtDate(e.at) + '</div></div>').join('')
+    : '<div class="empty" style="padding:14px;">কোনো এরর নেই ✅</div>';
+}
+$('errlog-refresh').addEventListener('click', loadErrorLog);
+
+/* Policy pages */
+const DEFAULT_POLICIES = {
+  terms: '<h4>শর্তাবলী</h4><p>এই সাইট ব্যবহার করে আপনি আমাদের শর্তাবলী মেনে নিচ্ছেন। ডিজিটাল পণ্য বিক্রি একবার সম্পন্ন হলে সাধারণত ফেরতযোগ্য নয়।</p>',
+  privacy: '<h4>প্রাইভেসি</h4><p>আমরা শুধু অর্ডার ও অ্যাকাউন্ট চালানোর জন্য প্রয়োজনীয় তথ্য রাখি (নাম, Telegram id, অর্ডার). আপনার তথ্য তৃতীয় পক্ষের কাছে বিক্রি করা হয় না।</p>',
+  refund: '<h4>রিফান্ড পলিসি</h4><p>পণ্য ভুল/অকার্যকর হলে ২৪ ঘণ্টার মধ্যে জানালে রিফান্ড বা রিপ্লেসমেন্ট দেওয়া হবে। অ্যাডমিনের সিদ্ধান্তই চূড়ান্ত।</p>'
+};
+
+$('policy-load-default').addEventListener('click', () => {
+  if (!confirm('খালি ঘরগুলোতে ডিফল্ট লেখা বসাবেন?')) return;
+  if (!$('policy-terms').value.trim()) $('policy-terms').value = DEFAULT_POLICIES.terms;
+  if (!$('policy-privacy').value.trim()) $('policy-privacy').value = DEFAULT_POLICIES.privacy;
+  if (!$('policy-refund').value.trim()) $('policy-refund').value = DEFAULT_POLICIES.refund;
+});
+
+$('policy-save').addEventListener('click', async () => {
+  const btn = $('policy-save'); btn.disabled = true;
+  try {
+    await db.ref('config/policies').set({
+      terms: $('policy-terms').value, privacy: $('policy-privacy').value, refund: $('policy-refund').value,
+      updatedAt: Date.now()
+    });
+    await db.ref('config').update({
+      forceChannel: $('ctl-force-channel').value.trim(),
+      supportChannel: $('ctl-support-channel').value.trim()
+    });
+    toast('✅ Policy + চ্যানেল সেভ হয়েছে');
+    audit('policy_update', 'terms/privacy/refund');
   } catch (e) { toast('❌ ' + (e.message || e), true); }
   btn.disabled = false;
 });
@@ -2107,6 +3116,10 @@ $('bc-stats-refresh').addEventListener('click', bcStats);
 async function loadNoticesPage() {
   try {
     bcStats();
+    try { bc2Stats(); } catch (e) {}
+    try { loadBroadcastQueue(); } catch (e) {}
+    try { loadSuggestions(); } catch (e) {}
+    try { loadFeedCfg(); } catch (e) {}
     await loadUsers();
     const val = await getOnce('notices_global') || {};
     const list = Object.values(val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 30);

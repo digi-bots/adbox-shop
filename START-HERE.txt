@@ -1,0 +1,7 @@
+
+--- AUTH_EMAIL_DOMAIN মনে রাখবেন ---
+index.html-এ:  const AUTH_EMAIL_DOMAIN = "adbox-shop.app";
+এখানে BACKEND EMAIL দেবেন না! এটা শুধু username -> username@domain বানানোর জন্য।
+GAS Script Properties-এ AUTH_EMAIL_DOMAIN (একই ডোমেইন) দিতে হবে, নাহলে
+Telegram লগইন আর ব্রাউজার লগইন আলাদা অ্যাকাউন্টে চলে যাবে।
+my-adminpanel.html-এ কিন্তু আসল ইমেইল দিয়েই লগইন (যেমন you@gmail.com)।

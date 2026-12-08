@@ -255,6 +255,38 @@
     "audit_logs": {
       ".read": "root.child('admins/' + auth.uid).exists()",
       ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "carts": {
+      "$uid": {
+        ".read": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()",
+        ".write": "auth.uid === $uid || root.child('admins/' + auth.uid).exists()"
+      }
+    },
+    "leaderboard": {
+      ".read": "auth != null",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "error_log": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "notify_queue": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
+    },
+    "payout_requests": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".indexOn": [
+        "status",
+        "uid"
+      ],
+      "$id": {
+        ".write": "auth != null || root.child('admins/' + auth.uid).exists()"
+      }
+    },
+    "system": {
+      ".read": "root.child('admins/' + auth.uid).exists()",
+      ".write": "root.child('admins/' + auth.uid).exists()"
     }
   }
 }

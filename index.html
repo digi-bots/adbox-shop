@@ -15,13 +15,14 @@
     --success:#10B981; --danger:#EF4444; --warning:#F59E0B; --purple:#8B5CF6;
 }
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali','Baloo Da 2',system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 #app{max-width:500px;margin:0 auto;padding-bottom:90px}
 .page{display:none;padding:15px;animation:fadeUp .3s ease-out forwards}
 .page.active{display:block}
 @keyframes fadeUp{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:translateY(0)}}
 
 /* Loader */
+#admin-bar{padding-top:calc(9px + var(--tg-safe-top,0px)) !important}
 #app-loader{position:fixed;inset:0;z-index:99999;display:flex;justify-content:center;align-items:center;background:radial-gradient(circle at 50% 40%,#1E293B 0%,#0B0F19 100%)}
 .loader-box{text-align:center;display:flex;flex-direction:column;align-items:center}
 .loader-icon{width:84px;height:84px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);border-radius:24px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;box-shadow:0 10px 34px rgba(59,130,246,.45);animation:floatPulse 2s infinite ease-in-out}
@@ -76,6 +77,18 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 .ultra-deposit-pill{background:linear-gradient(135deg,#10B981,#3B82F6);color:#fff;font-size:.65rem;font-weight:700;padding:3px 8px;border-radius:50px}
 
 /* Marquee */
+/* 🛒 LIVE PROOF TICKER */
+.live-feed{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:7px 10px;background:linear-gradient(90deg,rgba(16,185,129,.10),rgba(16,185,129,.03));border:1px solid rgba(16,185,129,.28);border-radius:10px;overflow:hidden;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#10B981;box-shadow:0 0 0 0 rgba(16,185,129,.7);animation:livePulse 1.8s infinite;flex:0 0 auto;}
+@keyframes livePulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.6)}70%{box-shadow:0 0 0 7px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.live-feed-title{font-size:.66rem;font-weight:800;color:#6EE7B7;letter-spacing:.06em;text-transform:uppercase;flex:0 0 auto;}
+.live-feed-track{flex:1;min-width:0;overflow:hidden;}
+.live-feed-rows{display:flex;gap:22px;white-space:nowrap;will-change:transform;animation:liveScroll 42s linear infinite;}
+.live-feed:hover .live-feed-rows{animation-play-state:paused;}
+@keyframes liveScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.live-feed-item{font-size:.74rem;color:#D1D5DB;display:inline-flex;align-items:center;gap:5px;}
+.live-feed-item b{color:#F9FAFB;font-weight:700;}
+.live-feed-item .lf-i{font-size:.78rem;}
 .marquee-container{width:100%;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:10px;overflow:hidden;padding:10px 0;margin-bottom:14px;cursor:pointer}
 .marquee-text{white-space:nowrap;color:#FCD34D;font-size:.85rem;font-weight:600;display:inline-block;animation:scrollText 40s linear infinite}
 @keyframes scrollText{0%{transform:translateX(100%)}100%{transform:translateX(-150%)}}
@@ -173,6 +186,13 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0B0F19">
+<meta property="og:title" content="AdBox Shop — প্রিমিয়াম ডিজিটাল স্ক্রিপ্ট ও মিনি অ্যাপ">
+<meta property="og:description" content="প্রিমিয়াম ডিজিটাল প্রোডাক্টের দোকান · তাৎক্ষণিক ডেলিভারি · ওয়ালেট ও রেফারেল আয়">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://adbox-shop.vercel.app/og-cover.svg">
+<meta name="twitter:card" content="summary_large_image">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
@@ -265,6 +285,12 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 
     <p class="auth-note" style="margin-top:16px;">
       <a id="auth-support-link" href="#" style="color:#60A5FA; text-decoration:none; font-weight:600;"><i class="fas fa-headset"></i> Contact Support</a><br>
+      <span style="font-size:.68rem;color:#64748B;">
+        <a href="#" onclick="openPolicyModal('terms');return false;" style="color:#94A3B8;text-decoration:none;">শর্তাবলী</a> ·
+        <a href="#" onclick="openPolicyModal('privacy');return false;" style="color:#94A3B8;text-decoration:none;">প্রাইভেসি</a> ·
+        <a href="#" onclick="openPolicyModal('refund');return false;" style="color:#94A3B8;text-decoration:none;">রিফান্ড</a>
+      </span><br>
+      <span id="diag-line" style="display:inline-block;margin-top:6px;font-size:.62rem;color:#475569;letter-spacing:.2px;"></span><br>
       By creating an account you agree to our Terms &amp; Conditions.
     </p>
   </div>
@@ -311,8 +337,39 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
       <div class="marquee-container" onclick="openTermsModal()">
         <div class="marquee-text">🏷️ Important: অর্ডারের আগে Terms &amp; Conditions পড়ুন / Please read our Terms & Conditions before ordering!</div>
       </div>
+      <!-- 🛒 LIVE PROOF TICKER — আসল অর্ডার/ডিপোজিট/স্পিন -->
+      <div id="live-feed" class="live-feed" style="display:none;">
+        <div class="live-feed-head">
+          <span class="live-dot"></span> <span class="live-feed-title">লাইভ</span>
+        </div>
+        <div class="live-feed-track"><div id="live-feed-rows" class="live-feed-rows"></div></div>
+      </div>
       <div class="category-slider-container"><ul id="category-list" style="list-style:none;white-space:nowrap;display:flex;"></ul></div>
-      <div class="search-container"><i class="fas fa-search search-icon"></i><input type="text" id="product-search" placeholder="Search scripts, mini apps..."></div>
+      <div class="search-container" id="search-container"><i class="fas fa-search search-icon"></i><input type="text" id="product-search" placeholder="Search scripts, mini apps..."></div>
+      <div class="filter-row" id="ctl-sort-row" style="display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;">
+        <button class="lang-btn active" data-sort="latest" onclick="setSort('latest')">🆕 নতুন</button>
+        <button class="lang-btn" data-sort="popular" onclick="setSort('popular')">🔥 জনপ্রিয়</button>
+        <button class="lang-btn" data-sort="priceLow" onclick="setSort('priceLow')">৳ কম→বেশি</button>
+        <button class="lang-btn" data-sort="priceHigh" onclick="setSort('priceHigh')">৳ বেশি→কম</button>
+        <button class="lang-btn" onclick="openCartModal()"><i class="fas fa-cart-shopping"></i> কার্ট</button>
+      </div>
+      <div id="ctl-flash-card" style="display:none;margin:0 16px 12px;background:linear-gradient(135deg,rgba(239,68,68,.22),rgba(245,158,11,.16));border:1px solid rgba(239,68,68,.45);border-radius:14px;padding:12px;text-align:center;">
+        <strong style="font-size:.9rem;color:#FCA5A5;">⚡ ফ্ল্যাশ সেল চলছে — <span id="flash-percent">0</span>% ছাড়!</strong>
+        <div style="font-size:.78rem;color:#FCD34D;margin-top:6px;">শেষ হবে: <b id="flash-timer">--:--:--</b></div>
+      </div>
+      <div id="ctl-leaderboard-card" style="margin:0 16px 12px;background:rgba(30,41,59,.55);border:1px solid var(--border);border-radius:14px;padding:12px;">
+        <div class="flex-between" style="margin-bottom:6px;">
+          <strong style="font-size:.84rem;">🏆 রেফারেল লিডারবোর্ড</strong>
+          <button class="icon-btn" style="width:28px;height:28px;" onclick="loadLeaderboard()"><i class="fas fa-rotate" style="font-size:.72rem;"></i></button>
+        </div>
+        <div id="leaderboard-list"><div class="text-muted" style="font-size:.76rem;">লোড হচ্ছে…</div></div>
+        <button class="btn btn-ghost btn-block" style="margin-top:8px;font-size:.76rem;" onclick="openReferralModal && openReferralModal()"><i class="fas fa-user-plus"></i> বন্ধু ইনভাইট করে উপরে উঠুন</button>
+      </div>
+      <div id="ctl-spin-card" style="margin:0 16px 12px;background:linear-gradient(135deg,rgba(139,92,246,.18),rgba(236,72,153,.12));border:1px solid rgba(139,92,246,.4);border-radius:14px;padding:12px;text-align:center;">
+        <strong style="font-size:.84rem;">🎡 লাকি স্পিন</strong>
+        <div id="spin-result" style="font-size:1.05rem;font-weight:800;color:#FCD34D;margin:6px 0;">দিনে একবার ঘুরান</div>
+        <button class="btn btn-primary btn-block" style="font-size:.8rem;padding:10px;" onclick="spinWheel()"><i class="fas fa-rotate"></i> স্পিন করুন</button>
+      </div>
       <div class="section-header">
         <h3 class="section-title">Latest Products <i class="fas fa-check-circle text-success" style="font-size:.85rem;"></i></h3>
         <div style="display:flex;gap:6px;">
@@ -407,6 +464,18 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
           </select>
         </div>
         <button class="settings-item" id="open-saved-methods-btn"><i class="fas fa-wallet text-primary"></i><span style="flex:1;">Saved Payment Methods</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" id="pwa-install-btn" onclick="installPWA()" style="display:none;border-color:rgba(79,70,229,.45);">
+          <i class="fas fa-mobile-screen text-primary"></i><span style="flex:1;">অ্যাপ ইনস্টল করুন</span><i class="fas fa-download text-primary"></i>
+        </button>
+        <div class="settings-item" style="flex-direction:column;align-items:stretch;cursor:default;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;"><i class="fas fa-bell text-warning"></i><span style="flex:1;font-weight:600;">নোটিফিকেশন</span></div>
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#CBD5E1;">
+            <span>Telegram-এ পাব</span><input type="checkbox" id="pref-notify-tg" checked onchange="saveNotifyPrefs()" style="width:18px;height:18px;">
+          </label>
+          <label style="display:flex;justify-content:space-between;align-items:center;font-size:.82rem;color:#CBD5E1;">
+            <span>অ্যাপে পাব</span><input type="checkbox" id="pref-notify-app" checked onchange="saveNotifyPrefs()" style="width:18px;height:18px;">
+          </label>
+        </div>
         <button class="settings-item" id="contact-support-btn"><i class="fas fa-headset text-success"></i><span style="flex:1;">Contact Support</span><i class="fas fa-chevron-right text-muted"></i></button>
         <button class="settings-item" id="logout-btn" style="border-color:rgba(239,68,68,.4);"><i class="fas fa-sign-out-alt text-danger"></i><span style="flex:1;color:#FCA5A5;">Logout</span><i class="fas fa-chevron-right text-muted"></i></button>
       </div>
@@ -466,6 +535,61 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
       <p style="font-size:.72rem;color:#94A3B8;margin-top:6px;">আপনি অ্যাডমিন হিসেবে চিহ্নিত। লগইন লাগলে একই ইমেইল/পাসওয়ার্ড দিন (Web Access-এ দেখানো)।</p>
     </div>
   </div>
+</div>
+
+<!-- ═══════════ FLOATING CART ═══════════ -->
+<button id="ctl-cart-btn" onclick="openCartModal()" style="display:none;position:fixed;right:16px;bottom:86px;z-index:9500;align-items:center;gap:8px;background:linear-gradient(135deg,#4F46E5,#8B5CF6);color:#fff;border:none;border-radius:16px;padding:11px 15px;font-family:inherit;font-weight:800;font-size:.82rem;box-shadow:0 10px 24px rgba(79,70,229,.45);cursor:pointer;">
+  <i class="fas fa-cart-shopping"></i>
+  <span id="cart-total-text">৳0</span>
+  <span id="cart-badge" style="background:#fff;color:#4F46E5;border-radius:99px;padding:1px 7px;font-size:.7rem;">0</span>
+</button>
+
+<!-- ═══════════ CART MODAL ═══════════ -->
+<div id="cart-modal" class="popup-overlay" style="display:none;z-index:100030;align-items:center;">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3><i class="fas fa-cart-shopping text-primary"></i> কার্ট</h3>
+      <span class="close-x" onclick="document.getElementById('cart-modal').style.display='none'">&times;</span>
+    </div>
+    <div id="cart-list"></div>
+    <div class="flex-between" style="margin:12px 0;padding-top:10px;border-top:1px dashed rgba(148,163,184,.3);">
+      <span style="font-size:.8rem;color:#94A3B8;"><span id="cart-item-count">0টি পণ্য</span></span>
+      <strong id="cart-total" style="color:#6EE7B7;font-size:1rem;">৳0</strong>
+    </div>
+    <button class="btn btn-primary btn-block" id="cart-checkout-btn" onclick="checkoutCart()" style="padding:13px;"><i class="fas fa-bolt"></i> সব অর্ডার করুন</button>
+    <p style="font-size:.68rem;color:#64748B;margin-top:8px;text-align:center;">ওয়ালেট দিয়ে অর্ডার হবে · ব্যালেন্স যথেষ্ট না হলে ব্যর্থ হবে</p>
+  </div>
+</div>
+
+<!-- ═══════════ POLICY MODAL ═══════════ -->
+<div id="policy-modal" class="popup-overlay" style="display:none;z-index:100030;align-items:center;">
+  <div class="popup-content" style="max-height:80vh;overflow-y:auto;">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 id="policy-title">Policy</h3>
+      <span class="close-x" onclick="document.getElementById('policy-modal').style.display='none'">&times;</span>
+    </div>
+    <div id="policy-body" style="font-size:.82rem;line-height:1.7;color:#CBD5E1;"></div>
+  </div>
+</div>
+
+<!-- ═══════════ FORCE-SUBSCRIBE GATE ═══════════ -->
+<div id="subgate-modal" class="popup-overlay" style="display:none;z-index:100040;align-items:center;">
+  <div class="popup-content" style="text-align:center;">
+    <i class="fab fa-telegram" style="font-size:2.4rem;color:#229ED9;margin-bottom:10px;"></i>
+    <h3 style="margin-bottom:8px;">আগে চ্যানেলে জয়েন করুন</h3>
+    <p style="font-size:.82rem;color:#94A3B8;margin-bottom:14px;">শপ ব্যবহার করতে আমাদের আপডেট চ্যানেলে জয়েন করা লাগবে।</p>
+    <a id="subgate-link" href="#" target="_blank" class="btn btn-primary btn-block" style="padding:12px;text-decoration:none;"><i class="fab fa-telegram"></i> চ্যানেলে জয়েন করুন</a>
+    <button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="location.reload()"><i class="fas fa-rotate"></i> জয়েন করেছি — চেক করুন</button>
+  </div>
+</div>
+
+<!-- ═══════════ ADMIN QUICK BAR (শুধু অ্যাডমিন দেখে) ═══════════ -->
+<div id="admin-bar" style="display:none;position:sticky;top:0;z-index:9000;align-items:center;gap:8px;padding:9px 14px;background:linear-gradient(90deg,rgba(99,102,241,.22),rgba(139,92,246,.16));border-bottom:1px solid rgba(99,102,241,.45);">
+  <i class="fas fa-shield-halved" style="color:#A5B4FC;"></i>
+  <span style="font-size:.78rem;font-weight:700;color:#C7D2FE;flex:1;">আপনি অ্যাডমিন হিসেবে ঢুকেছেন</span>
+  <button onclick="openAdminPanel()" style="background:#4F46E5;color:#fff;border:none;border-radius:9px;padding:7px 12px;font-size:.76rem;font-weight:700;font-family:inherit;cursor:pointer;">
+    <i class="fas fa-gauge-high"></i> Admin Panel
+  </button>
 </div>
 
 <!-- ═══════════ SUPPORT / TICKETS MODAL ═══════════ -->
@@ -730,6 +854,8 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
       <strong id="deposit-target-number" style="font-size:1.05rem;color:#10B981;display:block;margin-bottom:6px;word-break:break-all;">…</strong>
       <button type="button" class="btn btn-secondary" style="padding:5px 12px;font-size:.75rem;" onclick="copyDepositTarget()"><i class="fas fa-copy"></i> Copy</button>
       <div id="deposit-method-desc" style="font-size:.78rem;color:#FCD34D;background:rgba(245,158,11,.1);padding:8px;border-radius:6px;margin-top:8px;display:none;text-align:left;"></div>
+    <div id="deposit-instruction" style="display:none;margin-bottom:10px;"></div>
+    <div id="deposit-bonus-banner" style="display:none;font-size:.76rem;color:#FCD34D;background:rgba(245,158,11,.1);border:1px dashed rgba(245,158,11,.4);border-radius:8px;padding:8px;margin-bottom:10px;text-align:left;"></div>
     </div>
     <div class="form-group"><label>Sender Number / Account ID <span class="text-danger">*</span></label><input type="text" id="deposit-sender-input" class="clean-input" placeholder="Number you sent from"></div>
     <div class="form-group" id="deposit-trx-group"><label>Transaction ID (TrxID) <span class="text-danger">*</span></label><input type="text" id="deposit-trx-input" class="clean-input" placeholder="e.g. 9JA7X8BN2"></div>
@@ -910,7 +1036,7 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_Euy
 const AUTH_EMAIL_DOMAIN = "adbox.pro.bd";
 /* Login Widget-এর জন্য বটের username (@ ছাড়া)। GAS-এ BOT_TOKEN থাকলেই যথেষ্ট,
    এখানে শুধু স্ক্রিপ্ট তৈরি করার জন্য দরকার। বদলালে শুধু এই লাইনটাই বদলাবেন। */
-const BOT_USERNAME = "adboxshopbot";
+const BOT_USERNAME = "PASTE_BOT_USERNAME";
 
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -937,10 +1063,48 @@ const BOT_USERNAME = "adboxshopbot";
 })();
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+
+/**
+ * 🔑 একবার লগইন → ওই ব্রাউজারে থেকে যায় (F5 দিলেও লগআউট হবে না), আর
+ * my-adminpanel.html আলাদা পেজ হলেও একই সেশন পায় (localStorage key শেয়ার্ড)।
+ * লগআউট করলে index + panel দুটোতেই সেশন মুছে যায় — তাই "লগইন থাকে", পাসওয়ার্ড নয়।
+ */
+try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
 const db = firebase.database();
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-try { if (tg) tg.expand(); } catch (e) {}
 const inTelegram = !!(tg && tg.initData && tg.initData.length > 20);
+
+/* ═══════════ TELEGRAM MINI APP HARDENING ═══════════
+   ready() · expand() · হেডার/ব্যাকগ্রাউন্ড রং · theme-change লিসেনার ·
+   Android-এ নিচের সোয়াইপ বন্ধ · safe-area বাফার।
+   সব try/catch-এ মোড়া — পুরনো Telegram ভার্সনেও ভাঙবে না। */
+(function initTelegramChrome() {
+  if (!tg) return;
+  try { if (typeof tg.ready === 'function') tg.ready(); } catch (e) {}
+  try { if (typeof tg.expand === 'function') tg.expand(); } catch (e) {}
+  try { if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#0B0F19'); } catch (e) {}
+  try { if (typeof tg.setBackgroundColor === 'function') tg.setBackgroundColor('#0B0F19'); } catch (e) {}
+  try { if (typeof tg.enableClosingConfirmation === 'function' && inTelegram) tg.enableClosingConfirmation(); } catch (e) {}
+  // Android-এ ফর্ম ভরার সময় নিচের সোয়াইপে অ্যাপ বন্ধ হয়ে যাওয়া আটকায় (7.7+)
+  try { if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes(); } catch (e) {}
+  // নিরাপদ এলাকা (নচ/স্ট্যাটাস বার) — CSS ভেরিয়েবল হিসেবে বসিয়ে দিই
+  function applySafeArea() {
+    try {
+      const top = (tg.contentSafeAreaInset && tg.contentSafeAreaInset.top) || 0;
+      const bottom = (tg.safeAreaInset && tg.safeAreaInset.bottom) || 0;
+      document.documentElement.style.setProperty('--tg-safe-top', top + 'px');
+      document.documentElement.style.setProperty('--tg-safe-bottom', bottom + 'px');
+    } catch (e) {}
+  }
+  applySafeArea();
+  // theme বদলালে (ডার্ক/লাইট) কিছু করতে হলে এখানে
+  try {
+    if (typeof tg.onEvent === 'function') {
+      tg.onEvent('themeChanged', applySafeArea);
+      tg.onEvent('viewportChanged', applySafeArea);
+    }
+  } catch (e) {}
+})();
 
 let currentUser = null;
 let userState = {};
@@ -962,7 +1126,24 @@ const fmtCur = (n) => (appConfig.currencySymbol || '৳') + parseFloat(n || 0).t
 const haptic = (type) => { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(type); } catch (e) {} };
 const showToast = (msg, ms = 3200) => { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), ms); };
 const setLoader = (msg) => { const el = $('loader-text'); if (el) el.textContent = msg; };
-const hideLoader = () => { $('app-loader').style.display = 'none'; };
+function refreshDiag() { try { setDiag(window.__lastErr); } catch (e) {} }
+
+const hideLoader = () => {
+  const l = $('app-loader');
+  if (l) { l.style.transition = 'opacity .25s'; l.style.opacity = '0'; setTimeout(() => { l.style.display = 'none'; }, 250); }
+  if (window.__loaderWatchdog) { clearTimeout(window.__loaderWatchdog); window.__loaderWatchdog = null; }
+};
+/* লোডার চিরকাল আটকে থাকলে (নেট/সেশন সমস্যা) ১০ সেকেন্ড পর নিজেই সরে গিয়ে
+   অথেন্টিকেশন গেট দেখাবে — ব্যবহারকারী ফাঁকা কালো পর্দায় আটকে থাকবে না। */
+window.__loaderWatchdog = setTimeout(() => {
+  const l = $('app-loader');
+  if (!l || getComputedStyle(l).display === 'none') return;
+  try { console.warn('[AdBox] loader watchdog fired — showing auth gate'); } catch (e) {}
+  l.style.transition = 'opacity .3s'; l.style.opacity = '0';
+  setTimeout(() => { l.style.display = 'none'; }, 300);
+  const gate = $('auth-gate');
+  if (gate) { gate.style.display = 'flex'; }
+}, 10000);
 
 async function gas(action, payload) {
   const idToken = currentUser ? await currentUser.getIdToken() : null;
@@ -1027,6 +1208,7 @@ function showAuthGate(opts) {
   hideLoader();
   $('app').style.display = 'none';
   $('auth-gate').style.display = 'flex';
+  try { refreshDiag(); } catch (e) {}
   const box = $('tg-auto-box');
   // TG continue বাটন শুধু Telegram-এর ভেতরেই দেখাবে
   box.style.display = (inTelegram && tgCreds) ? 'block' : 'none';
@@ -1048,6 +1230,19 @@ function normalizeUsername(raw) {
   v = v.replace(/[^a-z0-9_.]/g, '');
   return v.slice(0, 20);
 }
+
+/* সার্চ (debounce) — অ্যাডমিন ফিচার-ফ্ল্যাগ 'search' মেনে চলে */
+(function bindSearch() {
+  const el = $('product-search');
+  if (!el) return;
+  let t = null;
+  el.addEventListener('input', () => {
+    if (!featOn('search')) return;
+    searchTerm = el.value.trim();
+    clearTimeout(t);
+    t = setTimeout(() => { try { applyCatalogView(); } catch (e) {} }, 220);
+  });
+})();
 
 $('form-signin').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1197,24 +1392,34 @@ $('tg-retry-btn').addEventListener('click', async () => {
 
 $('auth-support-link').addEventListener('click', (e) => { if (!appConfig.supportLink) { e.preventDefault(); alert('Support link এখনো set করা হয়নি।'); } });
 
-$('logout-btn').addEventListener('click', async () => { await auth.signOut(); location.reload(); });
+$('logout-btn').addEventListener('click', async () => {
+  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('firebase:') === 0) localStorage.removeItem(k); }); } catch (e) {}
+  await auth.signOut();
+  location.reload();
+});
 
 /* ═══════════ 3. APP BOOT ═══════════ */
 document.addEventListener('DOMContentLoaded', async () => {
   parseRefParams();
   $('user-currency-pref').value = userPrefCurrency;
 
-  // config আগে লোড করি (loader screen-এই দরকার)
-  try {
-    const cfgSnap = await db.ref('config').once('value');
-    appConfig = cfgSnap.val() || {};
-  } catch (e) { console.warn('config load', e); }
-
-  // Auth state listener সবসময় চালু থাকবে
+  /* ⚠️ অগ্রাধিকার: Auth listener সবার আগে রেজিস্টার হবে।
+     আগে config `await` করা হতো — RTDB ধীর/ব্লকড হলে ওই await কখনো শেষ হতো না,
+     listener-ই বসত না → লোডার স্ক্রিনে চিরকাল কালো পর্দা (Telegram webview-এ এটাই ঘটছিল)। */
   auth.onAuthStateChanged(async (u) => {
     if (u) { currentUser = u; await enterApp(); }
-    else showAuthGate();
+    else { hideLoader(); showAuthGate(); }
   });
+
+  // config পাশাপাশি লোড — সর্বোচ্চ ৪ সেকেন্ড অপেক্ষা, না এলে ডিফল্ট দিয়ে এগোবে
+  try {
+    const cfg = await Promise.race([
+      db.ref('config').once('value').then(s => s.val() || {}),
+      new Promise(res => setTimeout(() => res(null), 4000))
+    ]);
+    if (cfg) appConfig = cfg;
+    else console.warn('[AdBox] config load timeout — defaults দিয়ে এগোচ্ছি');
+  } catch (e) { console.warn('config load', e); }
 
   // Telegram inside → GAS verify
   if (inTelegram) {
@@ -1224,6 +1429,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (r.ok) {
         tgCreds = { email: r.email, password: r.password };
         tgIsAdmin = r.isAdmin === true;
+        try { renderAdminBar(); } catch (e) {}
         if (r.mode === 'created') {
           // একদম নতুন TG user → auto sign-in
           await auth.signInWithEmailAndPassword(r.email, r.password);
@@ -1243,13 +1449,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2025-12-04-a';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2025-12-05-d';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[AdBox] build', APP_BUILD); } catch (e) {}
+
+/* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
+window.__lastErr = '';
+function setDiag(msg) {
+  window.__lastErr = String(msg || '').slice(0, 90);
+  const el = document.getElementById('diag-line');
+  if (el) el.textContent = 'build ' + APP_BUILD + (window.__lastErr ? ' · ' + window.__lastErr : '');
+}
+window.addEventListener('error', function (ev) { setDiag((ev && ev.message) || 'script error'); });
+window.addEventListener('unhandledrejection', function (ev) {
+  var r = ev && ev.reason;
+  setDiag((r && (r.code || r.message)) || 'promise rejection');
+});
 
 async function enterApp() {
   if (!currentUser) return;
   try {
     setLoader('Loading profile...');
+    window.__inApp = true;
     const uid = currentUser.uid;
     const ref = db.ref('users/' + uid);
     const snap = await ref.once('value');
@@ -1305,8 +1525,12 @@ async function enterApp() {
     hideLoader();
     $('auth-gate').style.display = 'none';
     $('app').style.display = 'block';
+    // ফিচার-গেট: অ্যাডমিন যা বন্ধ করেছে তা লুকাও
+    try { applyFeatureGates(); renderCartButton(); } catch (e) {}
+    try { if (!(await checkForceSubscribe())) return; } catch (e) {}
     setTimeout(startNoticeListener, 2500);
     fetchProducts();
+    setTimeout(() => { try { loadStoreMeta(); } catch (e) {} }, 800);
 
     // product deep link?
     if (window._targetProductId) {
@@ -1434,7 +1658,9 @@ function createProductCard(product) {
     + (product.sellerId ? '<div style="font-size:.68rem;color:var(--muted);margin-bottom:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">by ' + escHtml(product.sellerName || 'Seller') + badgeFor(product.sellerId, 13) + '</div>' : '')
     + '<div class="flex-between" style="align-items:flex-end;"><div>' + priceHTML + '</div>'
     + '<div style="font-size:.72rem;color:var(--muted);background:rgba(255,255,255,.05);padding:4px 6px;border-radius:6px;"><i class="fas fa-shopping-cart"></i> ' + (product.soldCount || 0) + '</div>'
-    + '</div></div></div>';
+    + '</div>'
+    + (featOn('cart') ? '<button onclick="event.stopPropagation();toggleCart(\'' + product.id + '\',' + (hasDiscount ? parseFloat(product.discountPrice || 0) : parseFloat(product.regularPrice || 0)) + ',\'' + String(product.title || '').replace(/'/g, '') + '\');renderCartButton();" style="margin-top:8px;width:100%;background:rgba(79,70,229,.16);border:1px solid rgba(79,70,229,.4);color:#A5B4FC;border-radius:9px;padding:7px;font-size:.72rem;font-weight:700;font-family:inherit;cursor:pointer;"><i class="fas fa-plus"></i> কার্টে</button>' : '')
+    + '</div></div>';
 }
 
 function renderProducts(products, containerId) {
@@ -2075,12 +2301,33 @@ function openWebAccessModal() {
 window.openWebAccessModal = openWebAccessModal;
 
 /* ─────────── Telegram account link / merge ─────────── */
+/**
+ * Mini App-এর ভেতরে window.open() কাজ করে না (Telegram blocks popups)।
+ * তাই: Telegram webApp.openLink() → নতুন ইন-অ্যাপ ব্রাউজার; fallback location.href।
+ */
+function openAdminPanel() {
+  const url = new URL('/my-adminpanel.html', location.origin).href;
+  if (inTelegram && tg && tg.openLink) {
+    try { tg.openLink(url); return; } catch (e) {}
+  }
+  window.location.href = url;
+}
+window.openAdminPanel = openAdminPanel;
+
+/* ═══════════ ADMIN QUICK BAR (Telegram/ওয়েব অ্যাডমিন হলে) ═══════════ */
+function renderAdminBar() {
+  const bar = $('admin-bar');
+  if (!bar) return;
+  bar.style.display = tgIsAdmin ? 'flex' : 'none';
+}
+
 function renderLinkStatus() {
   const box = $('link-status'), act = $('link-actions');
   if (!box || !act) return;
-  // টেলিগ্রাম অ্যাডমিন হলে সোজা প্যানেলের বাটন দেখাও
+  // টেলিগ্রাম/ওয়েব অ্যাডমিন হলে সোজা প্যানেলের বাটন দেখাও (Profile-এ না গিয়েও)
   const adminEntry = $('admin-entry');
   if (adminEntry) adminEntry.style.display = tgIsAdmin ? 'block' : 'none';
+  renderAdminBar();
   const tgId = userState && userState.telegramId;
   const insideTg = inTelegram && tg && tg.initData;
 
@@ -2209,6 +2456,352 @@ async function submitWebAccess() {
   btn.disabled = false;
 }
 window.submitWebAccess = submitWebAccess;
+
+/* ═══════════════════════════════════════════════════════════════
+   FEATURE FLAGS (অ্যাডমিন প্যানেল → Control Center থেকে নিয়ন্ত্রিত)
+   config/features/<key> — না থাকলে ডিফল্ট true
+   ═══════════════════════════════════════════════════════════════ */
+const FEATURE_DEFAULTS = {
+  botWebhook: true, 'cmd.start': true, 'cmd.orders': true, 'cmd.wallet': true, 'cmd.help': true,
+  'cmd.referral': true, inlineSearch: true, refShareBtn: true, gateNewUsers: false, forceSubscribe: false,
+  search: true, filters: true, cart: true, reviewPhotos: true, pwa: true, lightTheme: true, ogImage: true,
+  depositInstructions: true, depositBonus: true, depositBonusPercent: 5, depositBonusMin: 1000,
+  pendingBalance: true, statement: true, trxDupCheck: true, withdrawFee: 0, withdrawMinExtra: 0,
+  sellerGraphs: true, bulkUpload: true, payoutRequest: true, sellerTiers: true, trustBreakdown: true,
+  leaderboard: true, spinWheel: false, flashSale: true, cartReminder: true, autoBroadcast: false,
+  rbac: true, bulkActions: true, multiAccount: true, csvExport: true, appCheck: false, autoBackup: true, errorLog: true,
+  warmup: false, notifyRetry: true, serviceWorker: true
+};
+
+function feat(key) {
+  const f = (appConfig && appConfig.features) || {};
+  const v = f[key];
+  if (v === undefined || v === null) return FEATURE_DEFAULTS[key] === undefined ? true : FEATURE_DEFAULTS[key];
+  return v;
+}
+function featOn(key) {
+  const v = feat(key);
+  return v === true || (typeof v === 'number' && v !== 0) || v === 'true';
+}
+function featNum(key) {
+  const n = parseFloat(feat(key));
+  return isNaN(n) ? parseFloat(FEATURE_DEFAULTS[key] || 0) : n;
+}
+/** ফিচার বন্ধ থাকলে DOM থেকে সরিয়ে দাও (display:none) */
+function gateHide(id, key) {
+  const el = $(id);
+  if (el) el.style.display = featOn(key) ? '' : 'none';
+}
+function applyFeatureGates() {
+  const map = {
+    'search-container': 'search',
+    'ctl-sort-row': 'filters',
+    'ctl-cart-btn': 'cart',
+    'ctl-leaderboard-card': 'leaderboard',
+    'ctl-spin-card': 'spinWheel',
+    'ctl-flash-card': 'flashSale'
+  };
+  Object.keys(map).forEach(function (id) { gateHide(id, map[id]); });
+  // সর্ট/ফিল্টার বার
+  const sortRow = document.querySelector('.search-container + .filter-row');
+  if (sortRow) sortRow.style.display = featOn('filters') ? '' : 'none';
+}
+
+/* ═══════════════ PWA (ফোনে ইনস্টল) ═══════════════ */
+(function initPWA() {
+  if (!featOn('pwa')) return;
+  const cfg = { name: appConfig.storeName || 'AdBox Shop', start_url: location.pathname, display: 'standalone',
+    background_color: '#0B0F19', theme_color: '#0B0F19' };
+  try {
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(cfg));
+    document.head.appendChild(link);
+  } catch (e) {}
+  try {
+    if ('serviceWorker' in navigator && featOn('serviceWorker')) {
+      const sw = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>self.clients.claim());self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;});";
+      const url = URL.createObjectURL(new Blob([sw], { type: 'text/javascript' }));
+      navigator.serviceWorker.register(url).catch(() => {});
+    }
+  } catch (e) {}
+})();
+
+/* ═══════════════ PWA INSTALL + NOTIFY PREFS ═══════════════ */
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.__installPrompt = e;
+  const btn = $('pwa-install-btn');
+  if (btn) btn.style.display = 'flex';
+});
+async function installPWA() {
+  const e = window.__installPrompt;
+  if (!e) return showToast('ℹ️ ব্রাউজার মেনু → "Add to Home screen" ব্যবহার করুন');
+  e.prompt();
+  const res = await e.userChoice;
+  if (res && res.outcome === 'accepted') {
+    showToast('📲 অ্যাপ ইনস্টল হচ্ছে…');
+    setTimeout(() => {
+      gas('registerPwa', { platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' }).catch(() => {});
+    }, 1500);
+  }
+}
+window.installPWA = installPWA;
+// ইতিমধ্যে ইনস্টল করা অবস্থায় খুললে
+if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+  setTimeout(() => { if (currentUser) gas('registerPwa', { platform: 'standalone' }).catch(() => {}); }, 3000);
+}
+
+/* নোটিফিকেশন প্রেফারেন্স — কোন চ্যানেলে পেতে চায় */
+async function saveNotifyPrefs() {
+  const tg = $('pref-notify-tg') ? $('pref-notify-tg').checked : true;
+  const app = $('pref-notify-app') ? $('pref-notify-app').checked : true;
+  const optOut = !tg && !app;
+  try {
+    await gas('setNotifyPrefs', { tg: tg, app: app, optOut: optOut });
+    showToast(optOut ? '🔕 সব নোটিফিকেশন বন্ধ' : '🔔 নোটিফিকেশন সেভ হয়েছে');
+  } catch (e) { showToast('⚠️ সেভ ব্যর্থ'); }
+}
+window.saveNotifyPrefs = saveNotifyPrefs;
+
+/* ═══════════════ CART (একসাথে একাধিক পণ্য) ═══════════════ */
+let cartItems = {};
+try { cartItems = JSON.parse(localStorage.getItem('cart_items') || '{}') || {}; } catch (e) { cartItems = {}; }
+
+function cartCount() { return Object.keys(cartItems).length; }
+function cartTotal() { return Object.keys(cartItems).reduce((a, k) => a + parseFloat((cartItems[k] || {}).price || 0), 0); }
+function saveCart() {
+  try { localStorage.setItem('cart_items', JSON.stringify(cartItems)); } catch (e) {}
+  const el = $('cart-badge');
+  if (el) { el.textContent = cartCount(); el.style.display = cartCount() ? 'inline-block' : 'none'; }
+  if (currentUser) gas('userCart', { items: cartItems }).catch(() => {});
+}
+function toggleCart(productId, price, title) {
+  if (!featOn('cart')) return showToast('⚠️ কার্ট বন্ধ আছে');
+  if (cartItems[productId]) { delete cartItems[productId]; showToast('🗑 কার্ট থেকে বাদ'); }
+  else { cartItems[productId] = { price: parseFloat(price || 0), title: title || '', at: Date.now() }; showToast('🛒 কার্টে যোগ হয়েছে'); }
+  saveCart(); renderCartButton();
+}
+window.toggleCart = toggleCart;
+
+function renderCartButton() {
+  const btn = $('ctl-cart-btn');
+  if (!btn) return;
+  btn.style.display = (featOn('cart') && cartCount() > 0) ? 'flex' : 'none';
+  const t = $('cart-total-text'); if (t) t.textContent = fmtCur(cartTotal());
+  const b = $('cart-badge'); if (b) b.textContent = cartCount();
+}
+
+function openCartModal() {
+  if (!featOn('cart')) return;
+  $('cart-modal').style.display = 'flex';
+  renderCartList();
+}
+window.openCartModal = openCartModal;
+
+function renderCartList() {
+  const box = $('cart-list');
+  const keys = Object.keys(cartItems);
+  box.innerHTML = keys.length ? keys.map(id => {
+    const it = cartItems[id];
+    return '<div style="display:flex;align-items:center;gap:10px;background:var(--surface3);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:8px;">'
+      + '<div style="flex:1;min-width:0;"><div style="font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escHtml(it.title || id) + '</div>'
+      + '<div style="font-size:.78rem;color:#6EE7B7;font-weight:800;">' + fmtCur(it.price) + '</div></div>'
+      + '<button class="icon-btn" onclick="toggleCart(\'' + id + '\');renderCartList();renderCartButton();" style="color:#FCA5A5;"><i class="fas fa-trash"></i></button></div>';
+  }).join('') : '<div class="text-center text-muted" style="padding:16px;">কার্ট খালি</div>';
+  $('cart-total').textContent = fmtCur(cartTotal());
+  $('cart-item-count').textContent = keys.length + 'টি পণ্য';
+}
+
+async function checkoutCart() {
+  const keys = Object.keys(cartItems);
+  if (!keys.length) return showToast('কার্ট খালি');
+  const btn = $('cart-checkout-btn'); btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> অর্ডার হচ্ছে…';
+  let ok = 0, fail = 0;
+  for (const id of keys) {
+    try {
+      const p = allProducts.find(x => String(x.id) === String(id));
+      if (!p) { fail++; continue; }
+      const r = await gas('createOrder', { productId: id, paymentMethod: 'Wallet' });
+      if (r.ok) { ok++; delete cartItems[id]; } else fail++;
+    } catch (e) { fail++; }
+  }
+  saveCart(); renderCartList(); renderCartButton();
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-bolt"></i> সব অর্ডার করুন';
+  $('cart-modal').style.display = 'none';
+  showToast('✅ ' + ok + 'টি অর্ডার হয়েছে' + (fail ? ' · ' + fail + 'টি ব্যর্থ' : ''));
+  if (ok) fetchProducts();
+}
+window.checkoutCart = checkoutCart;
+
+/* ═══════════════ সর্চ · ফিল্টার · সর্ট ═══════════════ */
+let currentSort = 'latest', currentFilter = 'all', searchTerm = '';
+function applyCatalogView() {
+  let list = allProducts.slice();
+  if (searchTerm) {
+    const q = searchTerm.toLowerCase();
+    list = list.filter(p => String(p.title || '').toLowerCase().includes(q) || String(p.description || '').toLowerCase().includes(q));
+  }
+  if (currentFilter !== 'all') list = list.filter(p => String(p.category || 'all') === currentFilter);
+  if (currentSort === 'priceLow') list.sort((a, b) => parseFloat(a.discountPrice || a.regularPrice || 0) - parseFloat(b.discountPrice || b.regularPrice || 0));
+  else if (currentSort === 'priceHigh') list.sort((a, b) => parseFloat(b.discountPrice || b.regularPrice || 0) - parseFloat(a.discountPrice || a.regularPrice || 0));
+  else if (currentSort === 'popular') list.sort((a, b) => parseInt(b.soldCount || 0) - parseInt(a.soldCount || 0));
+  renderProducts(list, 'product-list');
+}
+window.applyCatalogView = applyCatalogView;
+function setSort(v) { currentSort = v; applyCatalogView(); if (featOn('filters') && currentUser) {} }
+window.setSort = setSort;
+
+/* ═══════════════ ফ্ল্যাশ সেল ═══════════════ */
+let _flash = { active: false };
+function renderFlashSale() {
+  const card = $('ctl-flash-card');
+  if (!card) return;
+  const on = featOn('flashSale') && _flash.active && _flash.endsAt > Date.now();
+  card.style.display = on ? 'block' : 'none';
+  if (!on) return;
+  $('flash-percent').textContent = _flash.percent;
+  const tick = () => {
+    const left = _flash.endsAt - Date.now();
+    if (left <= 0) { card.style.display = 'none'; clearInterval(window.__flashTimer); return; }
+    const h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000), s2 = Math.floor(left % 60000 / 1000);
+    $('flash-timer').textContent = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s2).padStart(2, '0');
+  };
+  clearInterval(window.__flashTimer);
+  tick();
+  window.__flashTimer = setInterval(tick, 1000);
+}
+
+async function loadStoreMeta() {
+  try {
+    const r = await gas('storeMeta', {});
+    if (!r || !r.ok) return;
+    if (r.features) appConfig.features = r.features;      // সব ফিচার-ফ্ল্যাগ সিঙ্ক
+    _flash = r.flashSale || { active: false };
+    if (r.policies) appConfig.policies = r.policies;
+    if (r.forceChannel) appConfig.forceChannel = r.forceChannel;
+    renderFlashSale();
+    applyFeatureGates();
+    renderCartButton();
+    if (featOn('leaderboard')) loadLeaderboard();
+  } catch (e) {}
+}
+window.loadStoreMeta = loadStoreMeta;
+
+/* ═══════════════ লিডারবোর্ড ═══════════════ */
+async function loadLeaderboard() {
+  if (!featOn('leaderboard')) return;
+  try {
+    const r = await gas('leaderboard', {});
+    const rows = (r && r.rows) || [];
+    const box = $('leaderboard-list');
+    if (!box) return;
+    box.innerHTML = rows.length ? rows.map((row, i) => {
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
+      return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(148,163,184,.15);">'
+        + '<span style="width:26px;font-weight:800;color:' + (i < 3 ? '#FCD34D' : '#94A3B8') + ';">' + medal + '</span>'
+        + '<span style="flex:1;font-size:.82rem;font-weight:600;">' + escHtml(row.name || 'User') + '</span>'
+        + '<span style="font-size:.78rem;color:#6EE7B7;font-weight:800;">' + (row.refers || 0) + ' রেফার</span></div>';
+    }).join('') : '<div class="text-center text-muted" style="padding:12px;font-size:.8rem;">এখনো কেউ রেফার করেনি</div>';
+  } catch (e) {}
+}
+window.loadLeaderboard = loadLeaderboard;
+
+/* ═══════════════ স্পিন হুইল (সিম্পল) ═══════════════ */
+let spinning = false;
+async function spinWheel() {
+  if (!featOn('spinWheel')) return showToast('⚠️ স্পিন বন্ধ আছে');
+  if (spinning) return;
+  spinning = true;
+  const el = $('spin-result');
+  const btns = document.querySelectorAll('[onclick="spinWheel()"]');
+  btns.forEach(b => { b.disabled = true; });
+  try {
+    // 🎯 রিওয়ার্ড সার্ভারে ঠিক হয় (ক্লায়েন্টে ফেক করা যায় না)
+    const r = await gas('spinPlay', {});
+    if (!r.ok) {
+      if (el) el.textContent = r.error === 'দিনে একবার' ? '⏰ দিনে একবার খেলতে পারবেন' : '❌ ' + (r.error || 'সমস্যা');
+      spinning = false; btns.forEach(b => { b.disabled = false; });
+      return;
+    }
+    // অ্যানিমেশন
+    let n = 0;
+    const prizes = [0, 5, 0, 10, 0, 20, 0, 50];
+    const t = setInterval(() => {
+      n++;
+      if (el) el.textContent = '🎡 ' + prizes[Math.floor(Math.random() * prizes.length)] + '৳';
+      if (n > 14) {
+        clearInterval(t);
+        if (el) el.textContent = r.amount > 0 ? '🎉 আপনি পেয়েছেন ' + r.amount + '৳' : '😅 এবার কিছু হলো না — কাল আবার!';
+        if (r.amount > 0) { showToast('🎉 ' + r.amount + '৳ ওয়ালেটে যোগ হয়েছে'); if (typeof refreshBalance === 'function') refreshBalance(); }
+        spinning = false;
+        btns.forEach(b => { b.disabled = false; });
+      }
+    }, 90);
+  } catch (e) {
+    if (el) el.textContent = '❌ নেটওয়ার্ক সমস্যা';
+    spinning = false; btns.forEach(b => { b.disabled = false; });
+  }
+}
+window.spinWheel = spinWheel;
+
+/* ═══════════════ পলিসি পেজ ═══════════════ */
+/* ডিপোজিট ইনস্ট্রাকশন — অ্যাডমিন সেট করা মেথড নম্বর/ধাপ দেখায় */
+async function loadDepositInstruction(methodName) {
+  if (!featOn('depositInstructions')) return;
+  try {
+    const r = await gas('depositInstruction', { method: methodName });
+    if (!r || !r.ok) return;
+    const box = $('deposit-instruction');
+    if (!box) return;
+    box.style.display = 'block';
+    const m = r.method || {};
+    box.innerHTML = '<div style="background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.5);border-radius:12px;padding:10px;font-size:.78rem;line-height:1.7;">'
+      + '<strong style="color:#6EE7B7;">📌 ' + escHtml(m.name || methodName) + '</strong><br>'
+      + (m.number ? 'নম্বর: <b style="letter-spacing:.5px;">' + escHtml(m.number) + '</b> (' + escHtml(m.type || '') + ')<br>' : '')
+      + (m.steps ? escHtml(m.steps).replace(/\n/g, '<br>') : '')
+      + (r.bonus ? '<div style="margin-top:6px;color:#FCD34D;">🎁 ' + r.bonus.min + '+' + r.currency + ' ডিপোজিটে ' + r.bonus.percent + '% বোনাস</div>' : '')
+      + '</div>';
+  } catch (e) {}
+}
+window.loadDepositInstruction = loadDepositInstruction;
+
+/* ডিপোজিট মেথড বাছাই করলে বোনাস দেখাও */
+(function patchDepositBanner() {
+  const sel = $('deposit-method-select');
+  if (!sel) return;
+  sel.addEventListener('change', function () {
+    const banner = $('deposit-bonus-banner');
+    if (!banner) return;
+    if (featOn('depositBonus')) {
+      const pct = featNum('depositBonusPercent'), min = featNum('depositBonusMin');
+      banner.style.display = 'block';
+      banner.innerHTML = '🎁 <b>' + fmtCur(min).replace('.00', '') + '</b> বা তার বেশি ডিপোজিটে <b>' + pct + '%</b> বোনাস পাবেন';
+    } else banner.style.display = 'none';
+    if (sel.value) loadDepositInstruction(sel.value);
+  });
+})();
+
+function openPolicyModal(kind) {
+  const p = (appConfig.policies || {})[kind] || '<p class="text-muted">এখনো লেখা হয়নি (Admin → Control Center)।</p>';
+  $('policy-title').textContent = kind === 'terms' ? 'Terms & Conditions' : kind === 'privacy' ? 'Privacy Policy' : 'Refund Policy';
+  $('policy-body').innerHTML = p;
+  $('policy-modal').style.display = 'flex';
+}
+window.openPolicyModal = openPolicyModal;
+
+async function checkForceSubscribe() {
+  if (!featOn('forceSubscribe')) return true;
+  try {
+    const r = await gas('checkSubGate', {});
+    if (r && r.ok && r.pass === false) {
+      $('subgate-link').href = r.link || '#';
+      $('subgate-modal').style.display = 'flex';
+      return false;
+    }
+    return true;
+  } catch (e) { return true; }
+}
 
 /* ═══════════ 10.4 SAFE USER PROFILE BOOTSTRAP ═══════════ */
 /**
@@ -3051,6 +3644,7 @@ function noticeCardHTML(n, isRead) {
   return '<div class="notice-card" onclick="openNotice(\'' + n.id + '\')" style="border-left-color:' + color + ';opacity:' + (isRead ? '.55' : '1') + ';">'
     + '<div class="flex-between mb-1" style="gap:8px;align-items:flex-start;"><strong style="color:' + (isRead ? '#CBD5E1' : color) + ';font-size:.88rem;line-height:1.3;"><i class="fas ' + icon + '" style="margin-right:6px;"></i>' + escHtml(n.title) + '</strong>'
     + (!isRead ? '<span style="width:9px;height:9px;background:' + color + ';border-radius:50%;flex-shrink:0;margin-top:4px;"></span>' : '') + '</div>'
+    + (n.image ? '<img src="' + escHtml(n.image) + '" alt="" loading="lazy" style="width:100%;max-height:150px;object-fit:cover;border-radius:9px;margin-bottom:7px;" onerror="this.style.display=\'none\'">' : '')
     + '<div style="font-size:.8rem;color:var(--muted);line-height:1.5;margin-bottom:5px;word-wrap:break-word;">' + n.message + '</div>'
     + '<small class="text-muted" style="font-size:.65rem;">' + d + (n.link ? ' • <span style="color:#60A5FA;">দেখতে ক্লিক করুন →</span>' : '') + '</small></div>';
 }
@@ -3086,7 +3680,33 @@ window.markAllNoticesRead = function () {
   localStorage.setItem('read_notices_' + currentUser.uid, JSON.stringify(readIds));
   refreshNoticeBadge(); renderNoticeList();
 };
+/* ═══ 🛒 LIVE PROOF TICKER ═══ */
+async function loadLiveFeed() {
+  const box = document.getElementById('live-feed');
+  const rows = document.getElementById('live-feed-rows');
+  if (!box || !rows) return;
+  try {
+    const res = await fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getLiveFeed' }) });
+    const r = await res.json();
+    if (!r || r.on === false || !r.rows || !r.rows.length) { box.style.display = 'none'; return; }
+    const icon = { order: '🛒', deposit: '💰', spin: '🎡', join: '🎉', custom: '📣', info: '📣' };
+    const one = (x) => '<span class="live-feed-item"><span class="lf-i">' + (icon[x.kind] || '📣') + '</span>' + esc(x.text || '') + '</span>';
+    const html = r.rows.map(one).join('');
+    rows.innerHTML = html + html;  /* seamless loop */
+    rows.style.animationDuration = Math.max(18, (parseFloat(r.speed) || 32)) + 's';
+    box.style.display = 'flex';
+  } catch (e) { box.style.display = 'none'; }
+}
+window.loadLiveFeed = loadLiveFeed;
+setTimeout(loadLiveFeed, 1200);
+setInterval(loadLiveFeed, 90000);
+
 window.openNotice = function (id) {
+  /* 🧪 A/B টেস্ট: কোন ভ্যারিয়েন্ট খোলা হলো তা সার্ভারে জানাই */
+  try {
+    const _n = (allUserNotices || []).find(x => String(x.id) === String(id));
+    if (_n && _n.abRun) gas('trackNoticeOpen', { abRun: _n.abRun, variant: _n.variant || 'A' }).catch(() => {});
+  } catch (e) {}
   const n = allUserNotices.find(x => x.id === id); if (!n) return;
   markNoticeRead(id); refreshNoticeBadge();
   if (!n.link) { renderNoticeList(); return; }

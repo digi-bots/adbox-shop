@@ -316,12 +316,19 @@ function isAdminUid_(uid) {
 
 /* ============================ BOT MESSAGES ============================ */
 
-function sendBotMessage_(chatId, text) {
+function sendBotMessage_(chatId, text, replyMarkup) {
   const token = getProp_('BOT_TOKEN', '');
   if (!token || !chatId) return false;
-  const res = httpPost_('https://api.telegram.org/bot' + token + '/sendMessage', {
-    chat_id: chatId, text: text, parse_mode: 'Markdown', disable_web_page_preview: true
-  });
+  const payload = { chat_id: chatId, text: text, parse_mode: 'Markdown', disable_web_page_preview: true };
+  if (replyMarkup) payload.reply_markup = JSON.stringify(replyMarkup);
+  const res = httpPost_('https://api.telegram.org/bot' + token + '/sendMessage', payload);
+  if (!res.ok) {
+    try {
+      if (featureOn_('notifyRetry')) {
+        dbPush_('notify_queue', { chatId: chatId, text: text, status: 'failed', tries: 0, at: Date.now() });
+      }
+    } catch (e) {}
+  }
   return !!(res.ok);
 }
 
@@ -584,11 +591,1488 @@ function esc_(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+
+/* ══════════════════════════════════════════════════════════════════
+   FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
+   config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
+   ══════════════════════════════════════════════════════════════════ */
+var FEATURE_DEFAULTS_ = {
+  botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
+  'cmd.start': true, 'cmd.orders': true, 'cmd.wallet': true, 'cmd.help': true, 'cmd.referral': true,
+  inlineSearch: true, refShareBtn: true, forceSubscribe: false,
+  search: true, filters: true, cart: true, reviewPhotos: true, pwa: true,
+  depositInstructions: true, depositBonus: true, depositBonusPercent: 5, depositBonusMin: 1000,
+  pendingBalance: true, withdrawFee: 0, withdrawMinExtra: 0, statement: true, trxDupCheck: true,
+  sellerGraphs: true, bulkUpload: true, payoutRequest: true, sellerTiers: true, trustBreakdown: true,
+  leaderboard: true, spinWheel: false, flashSale: true, cartReminder: true, autoBroadcast: false,
+  rbac: true, bulkActions: true, multiAccount: true, csvExport: true, appCheck: false, autoBackup: true, errorLog: true,
+  warmup: false, notifyRetry: true, serviceWorker: true,
+  policyPages: true, ogImage: true, lightTheme: true
+};
+
+function features_() {
+  var cfg = {};
+  try { cfg = (dbGet_('config') || {}).features || {}; } catch (e) {}
+  var out = {};
+  Object.keys(FEATURE_DEFAULTS_).forEach(function (k) {
+    out[k] = (cfg[k] === undefined || cfg[k] === null) ? FEATURE_DEFAULTS_[k] : cfg[k];
+  });
+  return out;
+}
+/** স্পিন হুইলের রিওয়ার্ড সার্ভারে ঠিক হয় — ক্লায়েন্ট শুধু ফলাফল দেখায় */
+function spinResult_() {
+  var prizes = [0, 0, 5, 0, 0, 10, 0, 0, 20, 0, 0, 0, 50, 0, 0, 0];   // ১৫% হারে কিছু
+  var win = prizes[Math.floor(Math.random() * prizes.length)];
+  return { amount: win };
+}
+
+function featureOn_(key) {
+  var f = features_();
+  var v = f[key];
+  return v === true || (typeof v === 'number' && v !== 0) || (typeof v === 'string' && v !== '0' && v !== 'false');
+}
+function featureNum_(key) {
+  var v = features_()[key];
+  var n = parseFloat(v);
+  return isNaN(n) ? parseFloat(FEATURE_DEFAULTS_[key] || 0) : n;
+}
+function requireFeature_(key) {
+  if (!featureOn_(key)) throw new Error('FEATURE_OFF:' + key);
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   RBAC — অ্যাডমিন রোল ও ক্ষমতা
+   কনফিগ: config/adminRoles = { "<uid>": "owner" | "moderator" | "support" }
+   ক্ষমতা ম্যাট্রিক্স: config/rbacPermissions = { moderator: {"money": false, ...} }
+   ══════════════════════════════════════════════════════════════════ */
+var DEFAULT_RBAC_ = {
+  owner:     { money: true,  deliver: true, products: true, users: true, settings: true, broadcast: true, support: true, delete: true },
+  moderator: { money: false, deliver: true, products: true, users: true, settings: false, broadcast: false, support: true, delete: false },
+  support:   { money: false, deliver: false, products: false, users: false, settings: false, broadcast: false, support: true, delete: false }
+};
+
+function rbacMatrix_() {
+  var cfg = {};
+  try { cfg = dbGet_('config') || {}; } catch (e) {}
+  var saved = cfg.rbacPermissions || {};
+  var out = {};
+  Object.keys(DEFAULT_RBAC_).forEach(function (role) {
+    out[role] = Object.assign({}, DEFAULT_RBAC_[role], saved[role] || {});
+  });
+  return out;
+}
+
+function adminRole_(uid) {
+  if (!uid) return '';
+  try {
+    var cfg = dbGet_('config') || {};
+    var roles = cfg.adminRoles || {};
+    var role = String(roles[uid] || '');
+    if (role) return role;
+  } catch (e) {}
+  return 'owner';   // admins/<uid> আছে কিন্তু রোল লেখা নেই → পুরনো অ্যাডমিন = owner
+}
+
+/** action = money | deliver | products | users | settings | broadcast | support | delete */
+function canDo_(uid, action) {
+  if (!isAdminUid_(uid)) return false;
+  if (!featureOn_('rbac')) return true;                 // ফ্ল্যাগ বন্ধ → সব অ্যাডমিন সমান
+  var role = adminRole_(uid);
+  var m = rbacMatrix_()[role] || {};
+  return m[action] !== false;
+}
+
+function canDoOrFail_(uid, action) {
+  if (canDo_(uid, action)) return null;
+  var role = adminRole_(uid) || 'unknown';
+  return { ok: false, error: 'PERMISSION: আপনার রোল (' + role + ') এই কাজ করতে পারে না — ' + action };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ERROR LOG — অ্যাডমিন প্যানেলে দেখা যাবে
+   ══════════════════════════════════════════════════════════════════ */
+function logErr_(where, err, extra) {
+  try {
+    if (!featureOn_('errorLog')) return;
+    dbPush_('error_log', {
+      where: String(where || '').slice(0, 60),
+      msg: String((err && (err.message || err)) || 'unknown').slice(0, 300),
+      extra: String(extra || '').slice(0, 200),
+      at: Date.now()
+    });
+  } catch (e) {}
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   BOT WEBHOOK — /start, কমান্ড, inline search, force-subscribe
+   ══════════════════════════════════════════════════════════════════ */
+function doPostTelegram_(e) {
+  var token = getProp_('BOT_TOKEN', '');
+  if (!token) return okJson_();
+  var update = {};
+  try { update = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { return okJson_(); }
+
+  // webhook সিক্রেট (ঐচ্ছিক কিন্তু সুপারিশকৃত)
+  try {
+    var secret = getProp_('WEBHOOK_SECRET', '');
+    if (secret) {
+      var got = (e && e.parameter && e.parameter.s) || (e && e.parameter && e.parameter.secret) || '';
+      if (String(got) !== String(secret)) return okJson_();
+    }
+  } catch (err) {}
+
+  try {
+    if (update.inline_query) { handleInlineQuery_(update.inline_query, token); return okJson_(); }
+    var msg = update.message || update.edited_message;
+    if (msg && msg.text) handleBotMessage_(msg, token);
+  } catch (err) { logErr_('webhook', err); }
+  return okJson_();
+}
+
+function okJson_() {
+  return ContentService.createTextOutput('ok').setMimeType(ContentService.MimeType.TEXT);
+}
+
+function tgSend_(token, chatId, text, keyboard) {
+  var payload = { chat_id: chatId, text: text, parse_mode: 'HTML', disable_web_page_preview: true };
+  if (keyboard) payload.reply_markup = JSON.stringify(keyboard);
+  return httpPost_('https://api.telegram.org/bot' + token + '/sendMessage', payload);
+}
+
+function webAppUrl_() {
+  return getProp_('WEBAPP_URL', 'https://adbox-shop.vercel.app/');
+}
+
+function handleBotMessage_(msg, token) {
+  var chatId = msg.chat.id;
+  var uid = msg.from && msg.from.id;
+  var text = String(msg.text || '').trim();
+  var cmd = text.split(/\s+/)[0].toLowerCase().replace(/@.*$/, '');
+  var cfg = dbGet_('config') || {};
+  var currency = cfg.currencySymbol || '৳';
+
+  // /start — রেফারেল প্যারামিটার সহ
+  if (cmd === '/start') {
+    var payload = text.split(/\s+/)[1] || '';
+    var user = findUserByTelegramId_(uid);
+    var name = (msg.from && (msg.from.first_name || msg.from.username)) || 'বন্ধু';
+    var lines = ['👋 <b>স্বাগতম ' + esc_(String(name)) + '!</b>', '',
+      '<b>' + esc_(cfg.storeName || 'AdBox Shop') + '</b> — প্রিমিয়াম ডিজিটাল প্রোডাক্টের দোকান।'];
+    if (!user) lines.push('', '🆕 নিচের বাটনে চাপ দিলে অ্যাকাউন্ট নিজে থেকেই তৈরি হয়ে যাবে।');
+    if (payload && payload.indexOf('ref') === 0) lines.push('', '🎁 রেফারেল কোড প্রয়োগ হবে: <code>' + esc_(payload.slice(4, 24)) + '</code>');
+    tgSend_(token, chatId, lines.join('\n'), {
+      inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }],
+      [featureOn_('cmd.wallet') ? { text: '💰 ওয়ালেট', callback_data: 'wallet' } : { text: '📞 সাপোর্ট', url: 'https://t.me/' + (cfg.supportHandle || '').replace('@', '') }]]
+    });
+    return;
+  }
+
+  if (!featureOn_('gateNewUsers') && cmd !== '/help' && !findUserByTelegramId_(uid)) {
+    tgSend_(token, chatId, 'প্রথমে নিচের বাটনে চাপ দিয়ে শপ খুলুন 👇', { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }]] });
+    return;
+  }
+
+  var user = findUserByTelegramId_(uid) || {};
+
+  if (cmd === '/orders' && featureOn_('cmd.orders')) {
+    var orders = dbGet_('orders') || {};
+    var mine = Object.keys(orders).map(function (k) { return orders[k]; })
+      .filter(function (o) { return o && String(o.userId) === String(user.__uid); })
+      .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 5);
+    if (!mine.length) { tgSend_(token, chatId, '📦 এখনো কোনো অর্ডার নেই।\n\nশপে গিয়ে প্রথম অর্ডার করুন!', { inline_keyboard: [[{ text: '🛍 শপ', web_app: { url: webAppUrl_() } }]] }); return; }
+    var icon = { pending: '⏳', completed: '✅', rejected: '❌' };
+    tgSend_(token, chatId, '📦 <b>আপনার শেষ ৫টি অর্ডার</b>\n\n' + mine.map(function (o) {
+      return (icon[o.status] || '•') + ' ' + esc_(o.productTitle || '') + '\n   ' + currency + parseFloat(o.exactPriceNum || o.price || 0).toFixed(0) + ' · ' + (o.status || 'pending');
+    }).join('\n\n'), { inline_keyboard: [[{ text: '📋 সব অর্ডার', web_app: { url: webAppUrl_() + '?nav=orders' } }]] });
+    return;
+  }
+
+  if (cmd === '/wallet' && featureOn_('cmd.wallet')) {
+    var bal = parseFloat(user.walletBalance || 0);
+    var pend = parseFloat(user.pendingBalance || 0);
+    tgSend_(token, chatId, '💰 <b>আপনার ওয়ালেট</b>\n\nব্যালেন্স: <b>' + currency + bal.toFixed(2) + '</b>'
+      + (pend > 0 ? '\nপেন্ডিং: ' + currency + pend.toFixed(2) : '')
+      + '\n\nডিপোজিট বা উইথড্র করতে নিচের বাটনে চাপ দিন।',
+      { inline_keyboard: [[{ text: '➕ ডিপোজিট', web_app: { url: webAppUrl_() + '?nav=wallet' } }, { text: '💸 উইথড্র', web_app: { url: webAppUrl_() + '?nav=wallet' } }]] });
+    return;
+  }
+
+  if (cmd === '/referral' && featureOn_('cmd.referral')) {
+    var bot = (cfg.botUsername || '').replace('@', '');
+    var link = 'https://t.me/' + bot + '/app?startapp=ref' + (user.__uid || '');
+    var total = parseInt(user.totalRefers || 0, 10);
+    tgSend_(token, chatId, '👥 <b>রেফারেল</b>\n\nআপনার লিংক:\n<code>' + esc_(link) + '</code>\n\nমোট রেফার: <b>' + total + '</b>',
+      { inline_keyboard: [[{ text: '📤 শেয়ার করুন', url: 'https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('AdBox Shop — প্রিমিয়াম ডিজিটাল প্রোডাক্ট') }]] });
+    return;
+  }
+
+  if (cmd === '/help' && featureOn_('cmd.help')) {
+    tgSend_(token, chatId, '🤖 <b>কমান্ড</b>\n\n/start — শপ খুলুন\n/orders — অর্ডার স্টেটাস\n/wallet — ব্যালেন্স\n/referral — রেফারেল লিংক'
+      + (featureOn_('inlineSearch') ? '\n\n🔎 যেকোনো চ্যাটে <code>@' + esc_((cfg.botUsername || '').replace('@', '')) + ' কীওয়ার্ড</code> — প্রোডাক্ট খুঁজুন' : '')
+      + '\n\nসাহায্য: ' + esc_(cfg.supportHandle || '@support'));
+    return;
+  }
+
+  // অজানা টেক্সট → শপ
+  tgSend_(token, chatId, 'বোঝা যায়নি 🙂\n\n/help লিখে সব কমান্ড দেখুন, বা শপ খুলুন 👇', { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }]] });
+}
+
+function findUserByTelegramId_(tgId) {
+  try {
+    var users = dbGet_('users') || {};
+    var keys = Object.keys(users);
+    for (var i = 0; i < keys.length; i++) {
+      var u = users[keys[i]] || {};
+      if (String(u.telegramId || '') === String(tgId)) { u.__uid = keys[i]; return u; }
+    }
+  } catch (e) {}
+  return null;
+}
+
+/* ---------- Inline search (@bot keyword) ---------- */
+function handleInlineQuery_(q, token) {
+  if (!featureOn_('inlineSearch')) return;
+  var cfg = dbGet_('config') || {};
+  var currency = cfg.currencySymbol || '৳';
+  var query = String(q.query || '').toLowerCase().trim();
+  var products = dbGet_('products') || {};
+  var results = [];
+  Object.keys(products).forEach(function (id) {
+    if (results.length >= 20) return;
+    var p = products[id] || {};
+    if (p.status === 'hidden' || p.status === 'draft') return;
+    if (query && String(p.title || '').toLowerCase().indexOf(query) === -1) return;
+    var price = parseFloat(p.discountPrice || p.regularPrice || 0);
+    results.push({
+      type: 'article', id: id,
+      title: String(p.title || 'Product').slice(0, 60),
+      description: currency + price.toFixed(0) + ' · ' + String(p.description || '').replace(/<[^>]+>/g, ' ').slice(0, 80),
+      thumb_url: p.thumbnail || undefined,
+      input_message_content: {
+        message_text: '🛍 <b>' + esc_(p.title || '') + '</b>\n\n💰 ' + currency + price.toFixed(0) + '\n\n' + esc_(String(p.description || '').replace(/<[^>]+>/g, ' ').slice(0, 200)),
+        parse_mode: 'HTML'
+      },
+      reply_markup: { inline_keyboard: [[{ text: '🛍 কিনুন', url: 'https://t.me/' + (cfg.botUsername || '').replace('@', '') + '/app?startapp=' + id }]] }
+    });
+  });
+  httpPost_('https://api.telegram.org/bot' + token + '/answerInlineQuery', {
+    inline_query_id: q.id, results: results, cache_time: 30
+  });
+}
+
+/* ---------- Force subscribe চেক ---------- */
+function checkMembership_(tgId, channel) {
+  var token = getProp_('BOT_TOKEN', '');
+  if (!token || !channel) return true;
+  var res = httpPost_('https://api.telegram.org/bot' + token + '/getChatMember', { chat_id: channel, user_id: tgId });
+  var st = (res.result && res.result.status) || '';
+  return ['creator', 'administrator', 'member'].indexOf(st) !== -1;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   PAYMENT HELPERS — ইনস্ট্রাকশন, ডিপোজিট বোনাস, TrxID ডুপ্লিকেট, পেন্ডিং ব্যালেন্স
+   ══════════════════════════════════════════════════════════════════ */
+function methodInstruction_(cfg, methodName) {
+  var methods = cfg.paymentMethods || {};
+  var arr = Array.isArray(methods) ? methods : Object.values(methods);
+  var m = arr.filter(function (x) { return x && (String(x.name || x.id || '').toLowerCase() === String(methodName || '').toLowerCase()); })[0];
+  if (!m) return null;
+  return {
+    name: m.name || methodName, number: m.number || m.account || '', type: m.type || 'Personal',
+    steps: m.instructions || '', note: m.note || ''
+  };
+}
+
+function trxAlreadyUsed_(trxId, excludeUid) {
+  if (!trxId) return false;
+  var users = dbGet_('users') || {};
+  var found = false;
+  Object.keys(users).forEach(function (uid) {
+    if (found) return;
+    var deps = (users[uid] || {}).deposit_requests || {};
+    Object.keys(deps).forEach(function (k) {
+      var d = deps[k] || {};
+      if (String(d.trxId || '').toLowerCase() === String(trxId).toLowerCase() && String(uid) !== String(excludeUid || '')) found = true;
+    });
+  });
+  return found;
+}
+
+function depositBonusFor_(amount) {
+  if (!featureOn_('depositBonus')) return 0;
+  var pct = featureNum_('depositBonusPercent');
+  var min = featureNum_('depositBonusMin');
+  if (!pct || amount < min) return 0;
+  return parseFloat((amount * pct / 100).toFixed(2));
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LEADERBOARD / CART REMINDER / BACKUP / WARMUP
+   ══════════════════════════════════════════════════════════════════ */
+function refreshLeaderboard_() {
+  if (!featureOn_('leaderboard')) return { ok: true, skipped: true };
+  var users = dbGet_('users') || {};
+  var rows = Object.keys(users).map(function (uid) {
+    var u = users[uid] || {};
+    return {
+      uid: uid, name: (u.firstName || u.username || 'User').slice(0, 24),
+      photo: u.photoUrl || '', refers: parseInt(u.totalRefers || 0, 10),
+      earned: parseFloat(u.totalEarned || 0)
+    };
+  }).filter(function (r) { return r.refers > 0; })
+    .sort(function (a, b) { return b.refers - a.refers; }).slice(0, 20);
+  dbPut_('leaderboard', { updatedAt: Date.now(), rows: rows });
+  return { ok: true, count: rows.length };
+}
+
+function cartReminder_() {
+  if (!featureOn_('cartReminder')) return { ok: true, skipped: true };
+  var carts = dbGet_('carts') || {};
+  var cfg = dbGet_('config') || {};
+  var currency = cfg.currencySymbol || '৳';
+  var sent = 0;
+  Object.keys(carts).forEach(function (uid) {
+    var c = carts[uid] || {};
+    var items = c.items || {};
+    var keys = Object.keys(items);
+    if (!keys.length) return;
+    var last = parseFloat(c.updatedAt || 0);
+    if (Date.now() - last < 2 * 3600000) return;      // ২ ঘণ্টার কম হলে বিরক্ত করব না
+    if (c.remindedAt && Date.now() - c.remindedAt < 24 * 3600000) return;  // দিনে একবার
+    var u = getUserRecord_(uid);
+    if (!u.telegramId) return;
+    var total = keys.reduce(function (a, k) { return a + parseFloat((items[k] || {}).price || 0); }, 0);
+    sendBotMessage_(u.telegramId, '🛒 <b>আপনার কার্টে ' + keys.length + 'টি পণ্য অপেক্ষা করছে!</b>\n\nমোট: ' + currency + total.toFixed(0)
+      + '\n\n_স্টক শেষ হওয়ার আগেই অর্ডার করে ফেলুন._',
+      { inline_keyboard: [[{ text: '🛍 কার্টে ফিরুন', web_app: { url: webAppUrl_() + '?nav=cart' } }]] });
+    dbPatch_('carts/' + uid, { remindedAt: Date.now() });
+    sent++;
+  });
+  return { ok: true, sent: sent };
+}
+
+function backupDb_() {
+  if (!featureOn_('autoBackup')) return { ok: true, skipped: true };
+  var keys = ['config', 'products', 'users', 'orders', 'notices_global'];
+  var out = { at: Date.now() };
+  keys.forEach(function (k) { try { out[k] = dbGet_(k); } catch (e) {} });
+  try {
+    var file = DriveApp.createFile('adbox-backup-' + new Date().toISOString().slice(0, 10) + '.json',
+      JSON.stringify(out).slice(0, 50 * 1024 * 1024), 'application/json');
+    dbPatch_('system/backups', { last: Date.now(), fileId: file.getId(), url: file.getUrl() });
+    return { ok: true, fileId: file.getId() };
+  } catch (e) { logErr_('backup', e); return { ok: false, error: String(e.message || e) }; }
+}
+
+function warmup_() {
+  try { dbGet_('config'); } catch (e) {}
+  return { ok: true, at: Date.now() };
+}
+
+function retryFailedNotifies_() {
+  if (!featureOn_('notifyRetry')) return { ok: true, skipped: true };
+  var q = dbGet_('notify_queue') || {};
+  var done = 0;
+  Object.keys(q).forEach(function (k) {
+    var item = q[k] || {};
+    if (item.status !== 'failed') return;
+    if (parseInt(item.tries || 0) >= 3) return;
+    var ok = sendBotMessage_(item.chatId, item.text);
+    dbPatch_('notify_queue/' + k, { status: ok ? 'sent' : 'failed', tries: parseInt(item.tries || 0) + 1, lastTry: Date.now() });
+    if (ok) done++;
+  });
+  return { ok: true, retried: done };
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   UNIVERSAL BROADCAST — TG · PWA · ওয়েব · সেলার · অ্যাডমিন
+   টার্গেট + ছবি + ইনলাইন বাটন + অ্যাডভান্স + শিডিউল + টেস্ট
+   ══════════════════════════════════════════════════════════════════ */
+
+/** সব অডিয়েন্স আলাদা করে গোনা — প্যানেলে এক নজরে দেখাবে */
+function audienceStats_() {
+  var users = dbGet_('users') || {};
+  var st = {
+    all: 0, tg: 0, pwa: 0, web: 0, buyers: 0, sellers: 0, admins: 0, banned: 0, optout: 0
+  };
+  Object.keys(users).forEach(function (uid) {
+    var u = users[uid] || {};
+    if (u.status === 'merged') return;
+    st.all++;
+    if (u.status === 'banned') { st.banned++; return; }
+    var tid = String(u.telegramId || '');
+    if (/^-?[0-9]{5,}$/.test(tid)) st.tg++;
+    if (u.pwaInstalled === true) st.pwa++;
+    else if (!tid) st.web++;
+    if (u.notifyOptOut === true) st.optout++;
+    if (parseInt(u.orderCount || 0, 10) > 0 || u.lastOrderAt) st.buyers++;
+    if ((u.seller_logs && Object.keys(u.seller_logs).length) || u.isSeller === true) st.sellers++;
+    if (u.isAdmin === true) st.admins++;
+  });
+  var admins = dbGet_('admins') || {};
+  st.admins = Math.max(st.admins, Object.keys(admins).length);
+  return st;
+}
+
+function audienceUids_(target) {
+  var users = dbGet_('users') || {};
+  var out = [];
+  Object.keys(users).forEach(function (uid) {
+    var u = users[uid] || {};
+    if (u.status === 'merged') return;
+    if (u.status === 'banned' && target !== 'banned') return;
+    var tid = String(u.telegramId || '');
+    var hasTg = /^-?[0-9]{5,}$/.test(tid);
+    switch (target) {
+      case 'tg': if (!hasTg) return; break;
+      case 'pwa': if (u.pwaInstalled !== true) return; break;
+      case 'web': if (hasTg) return; break;
+      case 'buyers': if (!(parseInt(u.orderCount || 0, 10) > 0 || u.lastOrderAt)) return; break;
+      case 'sellers': if (!((u.seller_logs && Object.keys(u.seller_logs).length) || u.isSeller === true)) return; break;
+      case 'admins': {
+        var admins = dbGet_('admins') || {};
+        if (!admins[uid]) return; break;
+      }
+      case 'banned': if (u.status !== 'banned') return; break;
+      case 'new': if (!(parseFloat(u.joinDate || 0) > Date.now() - 7 * 86400000)) return; break;
+      case 'cart': {
+        var carts = dbGet_('carts') || {};
+        var hasCart = false;
+        Object.keys(carts).forEach(function (ck) {
+          var c = carts[ck] || {};
+          if (String(c.uid || c.userId || ck) === String(uid) && c.items && Object.keys(c.items).length) hasCart = true;
+        });
+        if (!hasCart) return; break;
+      }
+      case 'all': default: break;
+    }
+    if (target !== 'admins' && u.notifyOptOut === true) return;
+    out.push(uid);
+  });
+  return out;
+}
+
+/** ইনলাইন বাটন নরমালাইজ — [ {text, url|webapp|callback} ] */
+function normButtons_(rows) {
+  if (!rows) return null;
+  var arr = Array.isArray(rows) ? rows : Object.values(rows);
+  var clean = arr.map(function (row) {
+    var btns = Array.isArray(row) ? row : Object.values(row || {});
+    return btns.map(function (b) {
+      var o = {};
+      if (!b || !b.text) return null;
+      o.text = String(b.text).slice(0, 64);
+      if (b.url) o.url = String(b.url).slice(0, 400);
+      else if (b.webapp) o.web_app = { url: String(b.webapp).slice(0, 400) };
+      else if (b.callback) o.callback_data = String(b.callback).slice(0, 64);
+      return (o.url || o.web_app || o.callback_data) ? o : null;
+    }).filter(Boolean);
+  }).filter(function (r) { return r.length; });
+  return clean.length ? { inline_keyboard: clean } : null;
+}
+
+/** এক রিসিপিয়েন্টকে পাঠানোর একক ফাংশন */
+function personalize_(str, u) {
+  var cfg = {};
+  try { cfg = dbGet_('config') || {}; } catch (e) {}
+  var cur = cfg.currencySymbol || '৳';
+  var name = String(u.firstName || u.username || 'বন্ধু');
+  return String(str || '')
+    .replace(/\{\{name\}\}/g, esc_(name))
+    .replace(/\{\{username\}\}/g, esc_(u.username || ''))
+    .replace(/\{\{balance\}\}/g, cur + parseFloat(u.walletBalance || 0).toFixed(2))
+    .replace(/\{\{uid\}\}/g, String(u.__uid || u.id || '').slice(0, 10))
+    .replace(/\{\{tgid\}\}/g, String(u.telegramId || ''));
+}
+
+function deliverOne_(u, msg) {
+  var tgId = String(u.telegramId || '');
+  var pTitle = personalize_(msg.title || '', u);
+  var pBody = personalize_(msg.body || '', u);
+  var text = (pTitle ? '<b>' + pTitle + '</b>\n\n' : '') + pBody;
+  var kb = normButtons_(msg.buttons);
+  if (tgId && msg.channels && msg.channels.tg !== false) {
+    var ok = msg.image
+      ? sendBotPhoto_(tgId, msg.image, text, kb)
+      : tgSend_(getProp_('BOT_TOKEN', ''), tgId, text, kb);
+    if (ok) return 'tg';
+  }
+  // অ্যাপের ভেতরের নোটিশ (PWA/ওয়েব সবাই পায়)
+  if (msg.channels && msg.channels.app !== false) {
+    try {
+      dbPush_('users/' + u.__uid + '/notices', {
+        id: 'bc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: String(personalize_(msg.title || 'নোটিশ', u)).slice(0, 120),
+        message: String(personalize_(msg.body || '', u)).slice(0, 1200),
+        image: msg.image || '',
+        link: msg.link || '',
+        type: msg.type || 'admin', level: msg.level || 'info',
+        targetType: 'personal', method: 'app',
+        abRun: msg.abRun || '', variant: msg.variant || '',
+        createdAt: Date.now(), expiryTime: Date.now() + 30 * 86400000
+      });
+      return 'app';
+    } catch (e) { return 'fail'; }
+  }
+  return 'none';
+}
+
+/**
+ * ACTION: broadcastV2 — ধাপে ধাপে পাঠায় (chunk) যাতে ৬ মিনিটের সীমায় না পড়ে
+ * body: { idToken, title, body, image, link, buttons, target, channels:{tg,app},
+ *         level, type, offset, chunk, dryRun, onlyAdmin }
+ */
+function broadcastV2_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  var fail = canDoOrFail_(uid, 'broadcast');
+  if (fail) return fail;
+  if (!featureOn_('botWebhook') && body.channels && body.channels.tg) {
+    // bot বন্ধ থাকলেও অ্যাপ-নোটিশ যাবে; শুধু TG বাদ
+    body.channels = Object.assign({}, body.channels, { tg: false });
+  }
+
+  var msg = {
+    title: String(body.title || '').slice(0, 120),
+    body: String(body.body || '').slice(0, 3200),
+    image: String(body.image || '').slice(0, 600),
+    link: String(body.link || '').slice(0, 300),
+    buttons: body.buttons || null,
+    channels: body.channels || { tg: true, app: true },
+    level: body.level || 'info', type: body.type || 'admin'
+  };
+  if (!msg.body.trim()) return { ok: false, error: 'মেসেজ খালি' };
+
+  // টেস্ট — শুধু নিজেকে
+  if (body.onlyAdmin === true) {
+    var me = getUserRecord_(uid);
+    me.__uid = uid;
+    var via = deliverOne_(me, msg);
+    return { ok: via !== 'fail' && via !== 'none', total: 1, sent: via !== 'fail' ? 1 : 0, failed: 0, done: true, via: via };
+  }
+
+  // 🔹 অ্যাডভান্সড সেগমেন্ট ফিল্টার
+  var uids = segmentAudience_(String(body.target || 'tg'), body.segments || null);
+
+  // 🧪 A/B টেস্ট — দুই রকম লেখা, অর্ধেক-অর্ধেক
+  var abVariants = null, abRunId = '';
+  if (body.ab && Array.isArray(body.ab.variants) && body.ab.variants.length >= 2) {
+    abVariants = body.ab.variants.slice(0, 2).map(function (v) {
+      return {
+        title: String(v.title || '').slice(0, 120),
+        body: String(v.body || '').slice(0, 3200),
+        image: String(v.image || '').slice(0, 600),
+        buttons: v.buttons || null
+      };
+    });
+    abRunId = String(body.ab.runId || abRunId_());
+    if (!dbGet_('broadcast_ab/' + abRunId)) {
+      dbPut_('broadcast_ab/' + abRunId, {
+        runId: abRunId, startedAt: Date.now(), variants: abVariants,
+        target: body.target || 'tg', channels: msg.channels, link: msg.link,
+        buttons: msg.buttons, level: msg.level, type: msg.type,
+        sentTo: {}, totals: { opens_A: 0, opens_B: 0 }, winner: ''
+      });
+    }
+  }
+
+  var total = uids.length;
+  if (body.dryRun === true) return { ok: true, dryRun: true, total: total, ab: !!abVariants, abRunId: abRunId };
+
+  var chunk = Math.min(Math.max(parseInt(body.chunk || 20, 10), 1), 40);
+  var offset = Math.max(parseInt(body.offset || 0, 10), 0);
+  var slice = uids.slice(offset, offset + chunk);
+  var users = dbGet_('users') || {};
+  var sentTg = 0, sentApp = 0, failed = 0;
+
+  slice.forEach(function (u2, i) {
+    var u = users[u2] || {};
+    u.__uid = u2;
+    try {
+      var useMsg = msg;
+      if (abVariants) {
+        var idx = pickVariant_(u2, abVariants);
+        var v = abVariants[idx];
+        useMsg = Object.assign({}, msg, {
+          title: v.title, body: v.body, image: v.image || msg.image,
+          buttons: v.buttons || msg.buttons, abRun: abRunId, variant: idx === 0 ? 'A' : 'B'
+        });
+        dbPut_('broadcast_ab/' + abRunId + '/sentTo/' + u2, idx);
+      }
+      var via = deliverOne_(u, useMsg);
+      if (via === 'tg') sentTg++;
+      else if (via === 'app') sentApp++;
+      else if (via === 'fail') failed++;
+    } catch (e) { failed++; }
+    if (i < slice.length - 1) Utilities.sleep(45);
+  });
+
+  var nextOffset = offset + slice.length;
+  return {
+    ok: true, total: total, sent: sentTg + sentApp, sentTg: sentTg, sentApp: sentApp,
+    failed: failed, nextOffset: nextOffset, done: nextOffset >= total,
+    abRunId: abRunId, ab: !!abVariants
+  };
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   ADVANCED SEGMENTS — ফিল্টার দিয়ে নির্দিষ্ট দল বাছা
+   seg = { minBalance, maxBalance, inactiveDays, joinedWithinDays,
+           hasOrders:'yes'|'no', isSeller, isPwa, hasTg, minRefers,
+           minSpend, lang, onlyActive }
+   ══════════════════════════════════════════════════════════════════ */
+function segmentMatch_(u, seg, stats) {
+  seg = seg || {};
+  var bal = parseFloat(u.walletBalance || 0);
+  if (seg.minBalance !== undefined && seg.minBalance !== '' && bal < parseFloat(seg.minBalance)) return false;
+  if (seg.maxBalance !== undefined && seg.maxBalance !== '' && bal > parseFloat(seg.maxBalance)) return false;
+
+  var joined = parseFloat(u.joinDate || 0);
+  if (seg.joinedWithinDays) {
+    var since = Date.now() - parseFloat(seg.joinedWithinDays) * 86400000;
+    if (!joined || joined < since) return false;
+  }
+  if (seg.minRefers && parseInt(u.totalRefers || 0, 10) < parseInt(seg.minRefers, 10)) return false;
+  if (seg.minSpend && parseFloat((stats && stats.spend) || 0) < parseFloat(seg.minSpend)) return false;
+
+  var lastOrder = parseFloat(u.lastOrderAt || 0);
+  var orderCount = parseInt(u.orderCount || 0, 10);
+  if (seg.hasOrders === 'yes' && !lastOrder && !orderCount) return false;
+  if (seg.hasOrders === 'no' && (lastOrder || orderCount)) return false;
+  if (seg.inactiveDays) {
+    var cutoff = Date.now() - parseFloat(seg.inactiveDays) * 86400000;
+    if (lastOrder && lastOrder > cutoff) return false;         // সম্প্রতি কিনেছে → বাদ
+    var lastActive = parseFloat(u.lastActive || 0);
+    if (!lastOrder && lastActive && lastActive > cutoff) return false;
+  }
+  if (seg.isSeller === true && !((u.seller_logs && Object.keys(u.seller_logs).length) || u.isSeller === true)) return false;
+  if (seg.isPwa === true && u.pwaInstalled !== true) return false;
+  if (seg.hasTg === true && !/^-?[0-9]{5,}$/.test(String(u.telegramId || ''))) return false;
+  if (seg.hasTg === false && /^-?[0-9]{5,}$/.test(String(u.telegramId || ''))) return false;
+  if (seg.lang && String(u.languageCode || '').toLowerCase().indexOf(String(seg.lang).toLowerCase()) === -1) return false;
+  if (seg.onlyActive === true && u.status === 'banned') return false;
+  return true;
+}
+
+/** প্রতি ইউজারের মোট খরচ বের করা (একবার স্ক্যান) */
+function spendMap_() {
+  var orders = dbGet_('orders') || {};
+  var map = {};
+  Object.keys(orders).forEach(function (k) {
+    var o = orders[k] || {};
+    if (o.status === 'rejected') return;
+    var uid = String(o.userId || '');
+    if (!uid) return;
+    map[uid] = (map[uid] || 0) + parseFloat(o.exactPriceNum || o.price || 0);
+  });
+  return map;
+}
+
+function segmentAudience_(target, seg) {
+  var uids = audienceUids_(target || 'all');
+  if (!seg) return uids;
+  var users = dbGet_('users') || {};
+  var spends = spendMap_();
+  return uids.filter(function (uid) {
+    var u = users[uid] || {};
+    u.__uid = uid;
+    return segmentMatch_(u, seg, { spend: spends[uid] || 0 });
+  });
+}
+
+/** ACTION: segmentPreview — কতজন মিলল + ৫টি নমুনা */
+function segmentPreview_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var seg = body.segments || {};
+  var list = segmentAudience_(body.target || 'all', seg);
+  var users = dbGet_('users') || {};
+  var spends = spendMap_();
+  var sample = list.slice(0, 5).map(function (u2) {
+    var u = users[u2] || {};
+    return {
+      name: u.firstName || u.username || 'User',
+      balance: parseFloat(u.walletBalance || 0),
+      spend: parseFloat((spends[u2] || 0).toFixed(0)),
+      orders: parseInt(u.orderCount || 0, 10),
+      tg: !!u.telegramId, pwa: u.pwaInstalled === true
+    };
+  });
+  var total = audienceUids_(body.target || 'all').length;
+  return { ok: true, matched: list.length, total: total, sample: sample };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   A/B টেস্ট — দুই রকম লেখা, অর্ধেক-অর্ধেক, ফলাফল মেপে বিজয়ী বাছা
+   ══════════════════════════════════════════════════════════════════ */
+function hashStr_(s) {
+  var h = 0;
+  s = String(s || '');
+  for (var i = 0; i < s.length; i++) { h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; }
+  return Math.abs(h);
+}
+
+/** একজন ইউজার কোন ভ্যারিয়েন্ট পাবে — সবসময় একই (স্থির) */
+function pickVariant_(uid, variants) {
+  if (!variants || variants.length < 2) return 0;
+  return hashStr_(uid) % variants.length;
+}
+
+function abRunId_() { return 'ab_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+/** ACTION: broadcastAbStats */
+function broadcastAbStats_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var runId = String(body.runId || '');
+  if (runId) {
+    var run = dbGet_('broadcast_ab/' + runId);
+    return { ok: true, run: run || null };
+  }
+  var all = dbGet_('broadcast_ab') || {};
+  var rows = Object.keys(all).map(function (k) { var o = all[k] || {}; o.__key = k; return o; })
+    .sort(function (a, b) { return (b.startedAt || 0) - (a.startedAt || 0); }).slice(0, 15);
+  return { ok: true, rows: rows };
+}
+
+/** ACTION: trackNoticeOpen — A/B খোলার হিসাব */
+function trackNoticeOpen_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  var runId = String(body.abRun || '');
+  var variant = String(body.variant || '');
+  if (!runId) return { ok: true, skipped: true };
+  try {
+    var key = 'broadcast_ab/' + runId + '/opens/' + variant + '/' + uid;
+    dbPut_(key, Date.now());
+    dbPatch_('broadcast_ab/' + runId + '/totals', (function () {
+      var o = {}; o['opens_' + variant] = (parseFloat(dbGet_('broadcast_ab/' + runId + '/totals/opens_' + variant) || 0) + 1); return o;
+    })());
+  } catch (e) {}
+  return { ok: true };
+}
+
+/** ACTION: broadcastAbFinish — বিজয়ী ভ্যারিয়েন্ট বাকিদের কাছে পাঠাও */
+function broadcastAbFinish_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  var fail = canDoOrFail_(uid, 'broadcast');
+  if (fail) return fail;
+  var runId = String(body.runId || '');
+  var winner = String(body.winner || 'A');
+  var run = dbGet_('broadcast_ab/' + runId);
+  if (!run) return { ok: false, error: 'রান পাওয়া যায়নি' };
+  var variants = run.variants || [];
+  var winIdx = winner === 'B' ? 1 : 0;
+  var variant = variants[winIdx];
+  if (!variant) return { ok: false, error: 'ভ্যারিয়েন্ট নেই' };
+
+  // যারা ভিন্ন ভ্যারিয়েন্ট পেয়েছিল তাদের কাছে বিজয়ী লেখাটা পাঠাও
+  var users = dbGet_('users') || {};
+  var targets = [];
+  Object.keys(run.sentTo || {}).forEach(function (u2) {
+    if (String(run.sentTo[u2]) !== String(winIdx)) targets.push(u2);
+  });
+  if (!targets.length) return { ok: false, error: 'পাঠানোর মতো কেউ নেই' };
+
+  var msg = {
+    title: variant.title || '', body: variant.body || '', image: variant.image || '',
+    link: run.link || '', buttons: variant.buttons || run.buttons || null,
+    channels: run.channels || { tg: true, app: true },
+    level: run.level || 'info', type: run.type || 'admin', abRun: runId, variant: winner
+  };
+  var sent = 0, failed = 0;
+  var offset = Math.max(parseInt(body.offset || 0, 10), 0);
+  var chunk = Math.min(Math.max(parseInt(body.chunk || 20, 10), 1), 40);
+  var slice = targets.slice(offset, offset + chunk);
+  slice.forEach(function (u2, i) {
+    var u = users[u2] || {}; u.__uid = u2;
+    try { var via = deliverOne_(u, msg); if (via !== 'fail' && via !== 'none') sent++; else failed++; }
+    catch (e) { failed++; }
+    if (i < slice.length - 1) Utilities.sleep(45);
+  });
+  var nextOffset = offset + slice.length;
+  dbPatch_('broadcast_ab/' + runId, {
+    winner: winner, finishedAt: nextOffset >= targets.length ? Date.now() : null,
+    finishOffset: nextOffset
+  });
+  return { ok: true, total: targets.length, sent: sent, failed: failed, nextOffset: nextOffset, done: nextOffset >= targets.length };
+}
+
+/** ACTION: broadcastStatsV2 — অডিয়েন্স অনুযায়ী সংখ্যা */
+function broadcastStatsV2_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  return { ok: true, stats: audienceStats_(), features: features_() };
+}
+
+/* ---------- শিডিউলড ব্রডকাস্ট ---------- */
+function scheduleBroadcast_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  var fail = canDoOrFail_(uid, 'broadcast');
+  if (fail) return fail;
+  if (body.delete) { dbDelete_('broadcast_queue/' + String(body.delete)); return { ok: true, deleted: body.delete }; }
+  var at = parseFloat(body.sendAt || 0);
+  if (!at) return { ok: false, error: 'সময় দিন' };
+  var key = 'bc_' + at + '_' + Math.random().toString(36).slice(2, 6);
+  var item = {
+    title: String(body.title || '').slice(0, 120),
+    body: String(body.body || '').slice(0, 3200),
+    image: String(body.image || '').slice(0, 600),
+    link: String(body.link || '').slice(0, 300),
+    buttons: body.buttons || null,
+    target: String(body.target || 'tg'),
+    channels: body.channels || { tg: true, app: true },
+    level: body.level || 'info', type: body.type || 'admin',
+    sendAt: at, status: 'pending', createdBy: uid, createdAt: Date.now(),
+    offset: 0, sentTg: 0, sentApp: 0, failed: 0
+  };
+  dbPut_('broadcast_queue/' + key, item);
+  return { ok: true, key: key, sendAt: at };
+}
+
+function listBroadcastQueue_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var q = dbGet_('broadcast_queue') || {};
+  var rows = Object.keys(q).map(function (k) { var o = q[k] || {}; o.__key = k; return o; })
+    .sort(function (a, b) { return (a.sendAt || 0) - (b.sendAt || 0); });
+  return { ok: true, rows: rows };
+}
+
+/** ট্রিগার: প্রতি ৫ মিনিটে — সময় হওয়া শিডিউল ধাপে ধাপে পাঠায় */
+function runBroadcastQueue_() {
+  var q = dbGet_('broadcast_queue') || {};
+  var now = Date.now();
+  var processed = 0, sent = 0;
+  Object.keys(q).forEach(function (key) {
+    var item = q[key] || {};
+    if (item.status !== 'pending') return;
+    if (parseFloat(item.sendAt || 0) > now) return;
+    processed++;
+    // চাঙ্ক করে পাঠানো
+    var r = broadcastV2_({
+      idToken: backendIdToken_(), title: item.title, body: item.body, image: item.image,
+      link: item.link, buttons: item.buttons, target: item.target, channels: item.channels,
+      level: item.level, type: item.type, offset: parseInt(item.offset || 0, 10), chunk: 20
+    });
+    if (r && r.ok) {
+      sent += (r.sent || 0);
+      dbPatch_('broadcast_queue/' + key, {
+        offset: r.nextOffset || 0, sentTg: parseInt(item.sentTg || 0) + (r.sentTg || 0),
+        sentApp: parseInt(item.sentApp || 0) + (r.sentApp || 0),
+        failed: parseInt(item.failed || 0) + (r.failed || 0),
+        status: r.done ? 'sent' : 'pending', sentAt: r.done ? Date.now() : null
+      });
+    } else {
+      dbPatch_('broadcast_queue/' + key, { status: 'failed', error: String((r && r.error) || '').slice(0, 200) });
+    }
+  });
+  return { ok: true, processed: processed, sent: sent };
+}
+
+/* ---------- PWA ইনস্টল ট্র্যাকিং ---------- */
+function registerPwa_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  dbPatch_('users/' + uid, { pwaInstalled: true, pwaAt: Date.now(), pwaPlatform: String(body.platform || '').slice(0, 20) });
+  return { ok: true };
+}
+
+/** নোটিফিকেশন প্রেফারেন্স (কোন চ্যানেলে পেতে চায়) */
+function setNotifyPrefs_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  dbPatch_('users/' + uid, {
+    notifyOptOut: body.optOut === true,
+    notifyTg: body.tg !== false,
+    notifyApp: body.app !== false
+  });
+  return { ok: true };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   ADMIN API — features, error log, backups, leaderboard
+   ══════════════════════════════════════════════════════════════════ */
+function spinPlay_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  if (!featureOn_('spinWheel')) return { ok: false, error: 'FEATURE_OFF:spinWheel' };
+  var key = 'users/' + uid + '/lastSpin';
+  var last = parseFloat(dbGet_(key) || 0);
+  var cooldown = 24 * 3600000;
+  if (last && Date.now() - last < cooldown) {
+    return { ok: false, error: 'দিনে একবার', nextAt: last + cooldown };
+  }
+  var res = spinResult_();
+  dbPut_(key, Date.now());
+  if (res.amount > 0) {
+    var u = getUserRecord_(uid);
+    var bal = parseFloat(u.walletBalance || 0);
+    var nb = parseFloat((bal + res.amount).toFixed(2));
+    dbPatch_('users/' + uid, { walletBalance: nb });
+    ledger_(uid, 'spin_win', res.amount, 'spin_' + Date.now(), 'Lucky spin reward', nb);
+    pushUserNotice_(uid, 'wallet', 'success', '🎉 স্পিন পুরস্কার', 'আপনি জিতেছেন ' + res.amount + '৳ — ওয়ালেটে যোগ হয়েছে।', 'wallet');
+    var spUser = getUserRecord_(uid);
+    feedPush_({ kind: 'spin', name: spUser.firstName || spUser.username || 'একজন', text: (spUser.firstName || spUser.username || 'একজন') + ' লাকি স্পিনে জিতেছেন ' + res.amount + '৳' });
+  }
+  return { ok: true, amount: res.amount, newBalance: res.amount > 0 ? parseFloat((parseFloat(getUserRecord_(uid).walletBalance || 0)).toFixed(2)) : null };
+}
+
+function adminRoles_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  var fail = canDoOrFail_(uid, 'settings');
+  if (fail) return fail;
+  if (body.set) {
+    var targetUid = String(body.set.uid || '');
+    var role = String(body.set.role || '');
+    if (!targetUid) return { ok: false, error: 'uid প্রয়োজন' };
+    if (['owner', 'moderator', 'support', 'none'].indexOf(role) === -1) return { ok: false, error: 'রোল ভুল' };
+    if (role === 'none') dbDelete_('config/adminRoles/' + targetUid);
+    else dbPut_('config/adminRoles/' + targetUid, role);
+    adminAudit_(uid, 'admin_role', targetUid + ' → ' + role);
+  }
+  if (body.permissions) {
+    var perms = body.permissions;
+    var cur = (dbGet_('config') || {}).rbacPermissions || {};
+    var merged = Object.assign({}, cur);
+    Object.keys(perms).forEach(function (role) { merged[role] = Object.assign({}, cur[role] || {}, perms[role]); });
+    dbPut_('config/rbacPermissions', merged);
+    adminAudit_(uid, 'rbac_perms', JSON.stringify(perms).slice(0, 300));
+  }
+  var roles = (dbGet_('config') || {}).adminRoles || {};
+  var admins = dbGet_('admins') || {};
+  return {
+    ok: true, roles: roles, matrix: rbacMatrix_(),
+    admins: Object.keys(admins).map(function (a) { return { uid: a, role: roles[a] || 'owner' }; }),
+    myRole: adminRole_(uid)
+  };
+}
+
+function adminFlashSale_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  var fail = canDoOrFail_(uid, 'settings');
+  if (fail) return fail;
+  if (body.clear) { dbDelete_('config/flashSale'); return { ok: true, cleared: true }; }
+  var cur = (dbGet_('config') || {}).flashSale || {};
+  var next = {
+    active: body.active !== undefined ? !!body.active : (cur.active === true),
+    percent: body.percent !== undefined ? Math.min(90, Math.max(1, parseFloat(body.percent || 0))) : parseFloat(cur.percent || 0),
+    endsAt: body.endsAt !== undefined ? parseFloat(body.endsAt || 0) : parseFloat(cur.endsAt || 0),
+    productIds: body.productIds !== undefined ? body.productIds : (cur.productIds || []),
+    updatedAt: Date.now()
+  };
+  dbPut_('config/flashSale', next);
+  adminAudit_(uid, 'flash_sale', JSON.stringify(next).slice(0, 300));
+  return { ok: true, flashSale: next };
+}
+
+/** বাল্ক অ্যাকশন — একসাথে অনেক অর্ডার ডেলিভার/রিজেক্ট */
+function adminBulkOrders_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  var action = String(body.bulkAction || '');
+  var fail = canDoOrFail_(uid, action === 'reject' ? 'money' : 'deliver');
+  if (fail) return fail;
+  var ids = Array.isArray(body.orderIds) ? body.orderIds : [];
+  if (!ids.length) return { ok: false, error: 'কোনো অর্ডার বাছা হয়নি' };
+  var done = 0, failed = [];
+  ids.forEach(function (oid) {
+    try {
+      var r = action === 'reject'
+        ? adminOrderStatus_({ idToken: body.idToken, orderId: oid, status: 'rejected', adminNote: body.note || 'Bulk reject' })
+        : adminDeliverOrder_({ idToken: body.idToken, orderId: oid, deliveryLink: body.deliveryLink || '' });
+      if (r && r.ok) done++; else failed.push(oid);
+    } catch (e) { failed.push(oid); }
+  });
+  adminAudit_(uid, 'bulk_' + action, done + ' done / ' + failed.length + ' failed');
+  return { ok: true, done: done, failed: failed };
+}
+
+function adminSetFeatures_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var incoming = body.features || {};
+  var clean = {};
+  Object.keys(FEATURE_DEFAULTS_).forEach(function (k) {
+    if (incoming[k] !== undefined) {
+      var def = FEATURE_DEFAULTS_[k];
+      clean[k] = (typeof def === 'boolean') ? !!incoming[k] : incoming[k];
+    }
+  });
+  var cur = (dbGet_('config') || {});
+  dbPut_('config/features', Object.assign({}, cur.features || {}, clean));
+  adminAudit_(uid, 'features_update', JSON.stringify(clean).slice(0, 400));
+  return { ok: true, features: features_() };
+}
+
+function adminRunTask_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var task = String(body.task || '');
+  try {
+    switch (task) {
+      case 'leaderboard': return Object.assign({ ok: true }, refreshLeaderboard_());
+      case 'cartReminder': return Object.assign({ ok: true }, cartReminder_());
+      case 'backup': return backupDb_();
+      case 'warmup': return warmup_();
+      case 'retryNotifies': return retryFailedNotifies_();
+      case 'setWebhook': {
+        var token = getProp_('BOT_TOKEN', '');
+        var secret = getProp_('WEBHOOK_SECRET', '');
+        if (!token) return { ok: false, error: 'BOT_TOKEN সেট করা নেই' };
+        var url = ScriptApp.getService().getUrl() + '?tg=1' + (secret ? '&s=' + encodeURIComponent(secret) : '');
+        var r = httpPost_('https://api.telegram.org/bot' + token + '/setWebhook', { url: url, allowed_updates: ['message', 'inline_query'] });
+        return { ok: !!(r.ok), result: r.description || r };
+      }
+      case 'deleteWebhook': {
+        var t2 = getProp_('BOT_TOKEN', '');
+        var r2 = httpPost_('https://api.telegram.org/bot' + t2 + '/deleteWebhook', {});
+        return { ok: !!(r2.ok), result: r2.description || r2 };
+      }
+      case 'webhookInfo': {
+        var t3 = getProp_('BOT_TOKEN', '');
+        var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + t3 + '/getWebhookInfo', { muteHttpExceptions: true });
+        return { ok: true, info: safeParse_(res.getContentText() || '{}') };
+      }
+      default: return { ok: false, error: 'Unknown task: ' + task };
+    }
+  } catch (e) { logErr_('adminRunTask:' + task, e); return { ok: false, error: String(e.message || e) }; }
+}
+
+function userCart_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  if (body.action === 'remindNow') {
+    return cartReminder_();
+  }
+  var items = body.items;
+  if (items !== undefined) {
+    dbPut_('carts/' + uid, { items: items || {}, updatedAt: Date.now() });
+    return { ok: true };
+  }
+  return { ok: true, cart: (dbGet_('carts/' + uid) || {}) };
+}
+
+function getDepositInstruction_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  if (!featureOn_('depositInstructions')) return { ok: false, error: 'FEATURE_OFF:depositInstructions' };
+  var cfg = dbGet_('config') || {};
+  var info = methodInstruction_(cfg, body.method);
+  var min = parseFloat(cfg.minDeposit || 0);
+  var bonusPct = featureNum_('depositBonusPercent'), bonusMin = featureNum_('depositBonusMin');
+  return {
+    ok: true, method: info, minDeposit: min, currency: cfg.currencySymbol || '৳',
+    bonus: featureOn_('depositBonus') ? { percent: bonusPct, min: bonusMin } : null,
+    trxDupCheck: featureOn_('trxDupCheck')
+  };
+}
+
+function sellerPayoutRequest_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  if (!featureOn_('payoutRequest')) return { ok: false, error: 'FEATURE_OFF:payoutRequest' };
+  var amount = parseFloat(body.amount || 0);
+  if (!(amount > 0)) return { ok: false, error: 'পরিমাণ দিন' };
+  var u = getUserRecord_(uid);
+  var available = parseFloat(u.pendingBalance || 0);
+  if (available <= 0) return { ok: false, error: 'পেন্ডিং আয় নেই' };
+  if (amount > available) return { ok: false, error: 'পেন্ডিং আয়ের চেয়ে বেশি চাওয়া হয়েছে (' + available.toFixed(2) + ')' };
+  dbPush_('payout_requests', { uid: uid, amount: amount, status: 'pending', at: Date.now(), name: u.firstName || u.username || '' });
+  dbPatch_('users/' + uid, { pendingBalance: parseFloat((available - amount).toFixed(2)) });
+  sendAdminNotification_('💸 *Payout রিকোয়েস্ট*\n\n' + (u.firstName || uid) + '\nপরিমাণ: ' + amount.toFixed(2));
+  return { ok: true };
+}
+
+function storeMeta_(body) {
+  var cfg = dbGet_('config') || {};
+  var flash = cfg.flashSale || {};
+  var active = flash.active === true && parseFloat(flash.endsAt || 0) > Date.now();
+  return {
+    ok: true,
+    features: features_(),
+    flashSale: active ? { active: true, percent: parseFloat(flash.percent || 0), endsAt: parseFloat(flash.endsAt || 0), productIds: flash.productIds || [] } : { active: false },
+    policies: cfg.policies || {},
+    forceChannel: cfg.forceChannel || '',
+    supportChannel: cfg.supportChannel || (cfg.supportHandle || ''),
+    storeName: cfg.storeName || 'AdBox Shop'
+  };
+}
+
+function checkSubGate_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!uid) return { ok: false, error: 'Invalid session' };
+  var cfg = dbGet_('config') || {};
+  if (!featureOn_('forceSubscribe') || !cfg.forceChannel) return { ok: true, pass: true };
+  var u = getUserRecord_(uid);
+  var pass = checkMembership_(u.telegramId, cfg.forceChannel);
+  return { ok: true, pass: pass, channel: cfg.forceChannel, link: 'https://t.me/' + String(cfg.forceChannel).replace('@', '') };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   🛒 PROOF TICKER — সাইটের ফাঁকা জায়গায় "আসল" লাইভ প্রুফ
+   feed/<id> = { kind, name, text, at }   (আসল অর্ডার/ডিপোজিট/স্পিন থেকে)
+   config/liveFeed = { on, speed, showOrders, showDeposits, showSpins,
+                       showJoin, demo, custom:[{name,text}] }
+   ══════════════════════════════════════════════════════════════════ */
+var FEED_DEFAULT_ = { on: true, speed: 32, showOrders: true, showDeposits: true, showSpins: true, showJoin: true, demo: true, custom: [] };
+var FEED_MAX_ = 60;
+
+function feedCfg_() {
+  var c = {};
+  try { c = (dbGet_('config') || {}).liveFeed || {}; } catch (e) {}
+  var out = {};
+  Object.keys(FEED_DEFAULT_).forEach(function (k) { out[k] = (c[k] === undefined || c[k] === null) ? FEED_DEFAULT_[k] : c[k]; });
+  out.speed = Math.min(90, Math.max(12, parseFloat(out.speed || 32)));
+  out.custom = Array.isArray(out.custom) ? out.custom : [];
+  return out;
+}
+
+function feedPush_(item) {
+  try {
+    var cfg = feedCfg_();
+    if (!cfg.on) return;
+    var masked = maskName_(item.name);
+    var txt = String(item.text || '').slice(0, 120);
+    if (item.name && String(item.name).length > 2) txt = txt.split(String(item.name)).join(masked);
+    var row = { kind: String(item.kind || 'info'), name: masked, text: txt, at: Date.now() };
+    if (!row.text) return;
+    dbPush_('feed', row);
+    try { dbPatch_('config/liveFeed', { lastAt: Date.now() }); } catch (e) {}
+  } catch (e) {}
+}
+
+/** ACTION: getLiveFeed — সাইট এটা পড়ে (লগইন লাগে না, পাবলিক) */
+function getLiveFeed_(body) {
+  var cfg = feedCfg_();
+  var all = dbGet_('feed') || {};
+  var rows = Object.keys(all).map(function (k) { var o = all[k] || {}; o.__key = k; return o; })
+    .sort(function (a, b) { return (b.at || 0) - (a.at || 0); })
+    .filter(function (r) {
+      if (r.kind === 'order' && !cfg.showOrders) return false;
+      if (r.kind === 'deposit' && !cfg.showDeposits) return false;
+      if (r.kind === 'spin' && !cfg.showSpins) return false;
+      if (r.kind === 'join' && !cfg.showJoin) return false;
+      return !!r.text;
+    })
+    .slice(0, 25);
+  if (cfg.demo && rows.length < 6) {
+    var d = demoFeed_(rows);
+    rows = rows.concat(d);
+  }
+  cfg.custom.forEach(function (c) {
+    if (c && c.text) rows.push({ kind: 'custom', name: maskName_(c.name), text: String(c.text).slice(0, 120), at: Date.now() });
+  });
+  return { ok: true, on: cfg.on !== false, speed: cfg.speed, rows: rows.slice(0, 30), demo: !!cfg.demo };
+}
+
+/** ডেমো লাইন — শুধু ফাঁকা বোর্ড দেখানোর জন্য (admin বন্ধ করতে পারবে) */
+function demoFeed_(existing) {
+  var firsts = ['Arif', 'Hajid', 'Maruf', 'Rakib', 'Sadia', 'Nusrat', 'Tanvir', 'Sabrina', 'Imran', 'Mehedi', 'Rifat', 'Jannat'];
+  var lastI = ['H.', 'A.', 'K.', 'S.', 'R.'];
+  var files = ['Premium Script', 'PHP Boilerplate', 'NFT Template', 'Cyber Panel Script', 'VPS Access', 'SEO Tool'];
+  var out = [];
+  var now = Date.now();
+  for (var i = 0; i < 6; i++) {
+    var nm = firsts[Math.floor(Math.random() * firsts.length)] + ' ' + lastI[Math.floor(Math.random() * lastI.length)];
+    var kind = i % 3 === 0 ? 'deposit' : (i % 3 === 1 ? 'order' : 'spin');
+    var text = kind === 'deposit'
+      ? nm + ' — ' + (200 + Math.floor(Math.random() * 18) * 50) + '৳ ডিপোজিট সফল হয়েছে'
+      : (kind === 'order'
+        ? nm + ' কিনেছেন ' + files[Math.floor(Math.random() * files.length)]
+        : nm + ' লাকি স্পিনে জিতেছেন ' + [5, 10, 20, 50][Math.floor(Math.random() * 4)] + '৳');
+    out.push({ kind: kind, name: nm, text: text, at: now - i * 90000, demo: true });
+  }
+  return out;
+}
+
+/** ACTION: saveFeedCfg — admin থেকে ticker on/off, গতি, কী দেখাবে, নিজের লাইন */
+function saveFeedCfg_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var cur = feedCfg_();
+  var next = Object.assign({}, cur);
+  ['on', 'showOrders', 'showDeposits', 'showSpins', 'showJoin', 'demo'].forEach(function (k) {
+    if (body[k] !== undefined) next[k] = !!body[k];
+  });
+  if (body.speed !== undefined) next.speed = Math.min(90, Math.max(12, parseFloat(body.speed || 32)));
+  if (body.custom !== undefined && Array.isArray(body.custom)) {
+    next.custom = body.custom.slice(0, 10).map(function (c) { return { name: String(c.name || '').slice(0, 30), text: String(c.text || '').slice(0, 120) }; });
+  }
+  if (body.clearFeed === true) { dbDelete_('feed'); next.lastAt = Date.now(); }
+  dbPut_('config/liveFeed', next);
+  adminAudit_(uid, 'live_feed_cfg', JSON.stringify({ on: next.on, speed: next.speed }).slice(0, 200));
+  return { ok: true, cfg: next };
+}
+
 /* ============================ MAIN ROUTER ============================ */
+/* ══════════════════════════════════════════════════════════════════
+   🎁 SUGGESTION ENGINE — অ্যাডমিনের জন্য রেডি অফার / নোটিশ / প্রোমো
+   + 🚀 PUSH STUDIO — সাইটে লাইভ কী দেখাবে (ticker, banner, popup, offer strip)
+   + 🛒 PROOF TICKER — আসল অর্ডার/ডিপোজিট/স্পিন থেকে লাইভ প্রুফ
+   ══════════════════════════════════════════════════════════════════ */
+
+/** ACTIVITY: হয়রানি নয় — ফোন নম্বর/ইমেইল মাস্ক */
+function maskName_(n) {
+  n = String(n || '').trim();
+  if (!n) return 'একজন ইউজার';
+  var parts = n.split(/\s+/);
+  return parts[0] + (parts.length > 1 ? ' ' + parts[1].charAt(0) + '.' : '');
+}
+function firstWord_(botName) {
+  var t = String(botName || '').split('|')[0].trim();
+  var w = t.split(/\s+/)[0] || 'এই প্রোডাক্ট';
+  return w.slice(0, 22);
+}
+
+/** ACTIVITY: গত ৭ দিনের আসল সংখ্যা — সাজেশন ব্যক্তিগত করতে */
+function activityStats_() {
+  var now = Date.now(), day = 86400000;
+  var orders = dbGet_('orders') || {};
+  var users = dbGet_('users') || {};
+  var txns = dbGet_('transactions') || {};
+  var prods = dbGet_('products') || {};
+  var cfg = dbGet_('config') || {};
+  var st = {
+    orders7: 0, revenue7: 0, spends7: 0, spends30: 0,
+    deposits7: 0, depositCount: 0, newUsers7: 0, totalUsers: 0,
+    productCount: 0, flashActive: false, deposits14: 0, depositCount14: 0,
+    topSellerNode: null, topSellerCount: 0
+  };
+  Object.keys(users).forEach(function (k) {
+    var u = users[k] || {};
+    st.totalUsers++;
+    if (parseFloat(u.joinDate || 0) > now - 7 * day) st.newUsers7++;
+  });
+  Object.keys(prods).forEach(function (k) {
+    var pr = prods[k] || {};
+    if (pr.hidden !== true) st.productCount++;
+  });
+  Object.keys(orders).forEach(function (k) {
+    var o = orders[k] || {};
+    var t = parseFloat(o.createdAt || o.timestamp || o.date || 0);
+    var price = parseFloat(o.exactPriceNum || o.price || 0);
+    if (t > now - 7 * day) { st.orders7++; st.revenue7 += price; }
+    if (t > now - 7 * day && o.status !== 'rejected') st.spends7 += price;
+    if (t > now - 30 * day && o.status !== 'rejected') st.spends30 += price;
+    if (o.status !== 'rejected') {
+      var b = String(o.botName || '').split('|')[0].trim();
+      if (b && b.length <= 22) {
+        st.byProduct = st.byProduct || {};
+        st.byProduct[b] = (st.byProduct[b] || 0) + 1;
+        if (st.byProduct[b] > st.topSellerCount) { st.topSellerCount = st.byProduct[b]; st.topSellerNode = b; }
+      }
+    }
+  });
+  Object.keys(txns).forEach(function (k) {
+    var t2 = txns[k] || {};
+    if (String(t2.type || '') !== 'deposit' && String(t2.kind || '') !== 'deposit') return;
+    var ts = parseFloat(t2.timestamp || t2.time || 0);
+    if (!(ts > now - 14 * day)) return;
+    st.deposits14 += parseFloat(t2.amount || 0); st.depositCount14++;
+    if (ts > now - 7 * day) { st.deposits7 += parseFloat(t2.amount || 0); st.depositCount++; }
+  });
+  try {
+    var f = cfg.flashSale || {};
+    st.flashActive = f.active === true && parseFloat(f.endsAt || 0) > now;
+  } catch (e) {}
+  st.productCount = st.productCount || 0;
+  return st;
+}
+
+/** CATALOG: রেডি অফার + নোটিশ + প্রোমো — গত ৭ দিনের আসল ডেটা দিয়ে স্কোর */
+function suggestCatalog_(st, cfg) {
+  var cur = cfg.currencySymbol || '৳';
+  var L = [];
+  function add(o) { o.id = 'sg_' + (L.length + 1); L.push(o); }
+  function sc(v) { return Math.max(1, Math.min(99, Math.round(v))); }
+  var newUsers = st.newUsers7 || 0, orders = st.orders7 || 0, rev = Math.round(st.revenue7 || 0);
+
+  add({
+    cat: 'offer', pri: 'high', when: 'আজ সারাদিন', risk: 'খুব কম', cost: 'বোনাস খরচ',
+    title: '🎁 ডিপোজিটে ৫% বোনাস',
+    score: sc(86 + (newUsers > 0 ? 6 : 0)),
+    why: 'ডিপোজিট → ব্যালেন্স → অর্ডার — এই লুপটাই দোকানের আসল আয়। প্রথম ডিপোজিটে বোনাস থাকলে মানুষ আরও টাকা ঢালে।',
+    match: newUsers + ' জন নতুন ইউজার গত ৭ দিনে · এখন ' + (featureNum_('depositBonusPercent') || 0) + '% বোনাস চালু',
+    apply: { kind: 'features', patch: { depositBonus: true, depositBonusPercent: 5 } },
+    notice: { title: '🎁 ডিপোজিটে ৫% বোনাস', body: '{{name}}, আজ ডিপোজিট করলে ৫% বোনাস পাবেন — সাথে সাথে ওয়ালেটে যোগ হবে।', level: 'success', target: 'buyers' },
+    ab: { titleB: '🎁 আজ ডিপোজিটে ৫% বোনাস', bodyB: '⚡ {{name}}, ৫% বোনাস চলছে — এখনই ডিপোজিট করুন, সুযোগ হাতছাড়া করবেন না!' }
+  });
+  add({
+    cat: 'offer', pri: 'high', when: '৪৮ ঘণ্টা', risk: 'কম', cost: '১০% মার্জিন',
+    title: '⚡ ৪৮ ঘণ্টার ফ্ল্যাশ সেল — ১০%',
+    score: sc(st.flashActive ? 74 : 88),
+    why: 'সময়সীমা থাকলে মানুষ দ্রুত সিদ্ধান্ত নেয়। ২৪–৪৮ ঘণ্টার ফ্ল্যাশ সেলে সাধারণত ২০–৩৫% বেশি অর্ডার আসে।',
+    match: st.productCount + ' প্রোডাক্ট · গত ৭ দিনে ' + orders + ' অর্ডার' + (st.flashActive ? ' · ⚠️ এখনই একটি ফ্ল্যাশ সেল চলছে' : ''),
+    apply: { kind: 'flashSale', patch: { active: true, percent: 10, hours: 48 } },
+    notice: { title: '⚡ ৪৮ ঘণ্টার ফ্ল্যাশ সেল — ১০% ছাড়', body: '{{name}}, সব প্রোডাক্টে ১০% ছাড়। স্টক ও সময় সীমিত!', level: 'warning', target: 'all' },
+    ab: { titleB: '⚡ ১০% ছাড় — মাত্র ৪৮ ঘণ্টা', bodyB: '🔥 {{name}}, দাম কমেছে ১০%! সময় শেষ হওয়ার আগেই অর্ডার করুন।' }
+  });
+  add({
+    cat: 'promo', pri: 'high', when: '৩ দিন', risk: 'নিম্ন', cost: '১০' + cur + '/রেফার',
+    title: '👥 রেফার বোনাস — দুইজনই পাবে',
+    score: sc(83),
+    why: 'রেফার সবচেয়ে সস্তা ইউজার অর্জন। দুইজনেই বোনাস পেলে শেয়ার করার ইচ্ছা বাড়ে।',
+    match: 'মোট ' + st.totalUsers + ' ইউজার · রেফার বাটন ' + (featureOn_('refShareBtn') ? 'চালু' : 'বন্ধ'),
+    apply: { kind: 'features', patch: { refShareBtn: true }, notice: { title: '👥 বন্ধু আনুন, ১০' + cur + ' নিন', body: '{{name}}, আপনার রেফার লিঙ্ক শেয়ার করুন — বন্ধু প্রথম অর্ডার করলে আপনি ১০' + cur + ' পাবেন।', level: 'success', target: 'all' } },
+    ab: { titleB: '👥 ১০' + cur + ' রেফার বোনাস', bodyB: '💸 {{name}}, একজন বন্ধু = ১০' + cur + '। লিঙ্ক পাবেন: প্রোফাইল → রেফার।' }
+  });
+  add({
+    cat: 'notice', pri: 'high', when: 'এখনই', risk: '০', cost: 'খরচ নেই',
+    title: '📦 ডেলিভারি আপডেট নোটিশ',
+    score: sc(79),
+    why: 'কাস্টমার টাকা দিয়ে অপেক্ষা করে। ডেলিভারি হলে সাথে সাথে নোটিশ পেলে বিশ্বাস বাড়ে, রিভিউও বেশি আসে।',
+    match: orders + ' জন গত ৭ দিনে অর্ডার করেছে · আয় ' + cur + rev,
+    apply: { kind: 'features', patch: { notifyRetry: true }, notice: { title: '📦 আপনার অর্ডার আপডেট', body: '{{name}}, আপনার অর্ডারের সর্বশেষ অবস্থা অ্যাপে দেখুন। কোনো সমস্যা হলে সাপোর্টে লিখুন।', level: 'info', target: 'buyers' } }
+  });
+  add({
+    cat: 'offer', pri: 'mid', when: '৩ দিন', risk: 'মাঝারি', cost: 'ডেলিভারি খরচ',
+    title: '🚚 ৩ দিন ফ্রি ডেলিভারি',
+    score: sc(72),
+    why: 'ফ্রি ডেলিভারি "কত খরচ হবে" ভয়টা কমায়। যারা কার্টে রেখে গেছে তাদের কাছেই সবচেয়ে বেশি কাজ করে।',
+    match: 'কার্ট ফেলে রাখা: ' + (st.cartUsers || 0) + ' জন',
+    apply: { kind: 'notice', notice: { title: '🚚 ফ্রি ডেলিভারি — ৩ দিন', body: '{{name}}, ৩ দিনের জন্য ডেলিভারি চার্জ একদম ফ্রি। কার্টে রাখা প্রোডাক্ট এখনই নিন।', level: 'info', target: 'all' } }
+  });
+  add({
+    cat: 'notice', pri: 'mid', when: '২ দিনে একবার', risk: 'কম', cost: 'খরচ নেই',
+    title: '🌙 কার্ট রিমাইন্ডার চালু করুন',
+    score: sc(69),
+    why: 'অনেকেই না কিনে, শুধু ভুলে যায়। সঠিক সময়ে রিমাইন্ডার গেলে ১০–১৮% বেশি অর্ডার আসে।',
+    match: 'বর্তমানে ' + (featureOn_('cartReminder') ? 'চালু ✅' : 'বন্ধ ❌'),
+    apply: { kind: 'features', patch: { cartReminder: true } }
+  });
+  add({
+    cat: 'offer', pri: 'mid', when: '৫ দিন', risk: 'কম', cost: '১০% ছাড়',
+    title: '🎟️ কুপন কোড — ১০%',
+    score: sc(65),
+    why: 'কুপন ব্যবহার করা সহজে ট্র্যাক করা যায় — কত জন নিল সেটাই ক্যাম্পেইনের পরিমাপ।',
+    match: 'চেকআউটে কুপন সাপোর্ট আছে',
+    apply: { kind: 'notice', notice: { title: '🎟️ আপনার জন্য কুপন', body: '{{name}}, চেকআউটে আমাদের কুপন কোড দিন এবং ১০% ছাড় নিন।', level: 'info', target: 'all' } }
+  });
+  add({
+    cat: 'notice', pri: 'mid', when: 'সাপ্তাহিক', risk: '০', cost: 'খরচ নেই',
+    title: '🏆 লিডারবোর্ড চালু',
+    score: sc(61),
+    why: 'লিডারবোর্ড দেখলে মানুষ বারবার ফিরে আসে — দৈনিক সক্রিয়তা ১৫% পর্যন্ত বাড়তে পারে।',
+    match: 'বর্তমানে ' + (featureOn_('leaderboard') ? 'চালু ✅' : 'বন্ধ ❌'),
+    apply: { kind: 'features', patch: { leaderboard: true } }
+  });
+  add({
+    cat: 'promo', pri: 'mid', when: '৪ দিন', risk: 'মাঝারি', cost: 'খরচ নেই',
+    title: '⭐ ছবিসহ রিভিউ চাওয়া',
+    score: sc(58),
+    why: 'আসল ছবি দেখলে নতুন কাস্টমারের ভয় কমে — ছবি রিভিউ থাকলে কনভারেশন বেশি হয়।',
+    match: 'reviewPhotos ফিচার ' + (featureOn_('reviewPhotos') ? 'চালু' : 'বন্ধ'),
+    apply: { kind: 'features', patch: { reviewPhotos: true }, notice: { title: '⭐ রিভিউ দিন — ছবি সহ', body: '{{name}}, ডেলিভারি পাওয়ার পর ছবি সহ রিভিউ দিন — অন্যরা ভালোভাবে বুঝতে পারবে।', level: 'info', target: 'buyers' } }
+  });
+  add({
+    cat: 'notice', pri: 'low', when: '১ সপ্তাহ', risk: '০', cost: 'খরচ নেই',
+    title: '🆕 নতুনদের জন্য গাইড',
+    score: sc(54),
+    why: 'নতুন ইউজার প্রথম ২৪ ঘণ্টায় কিছু না করলে সে আর ফিরে না। গাইড নোটিশ মানুষ ধরে রাখে।',
+    match: newUsers + ' জন নতুন ইউজার (৭ দিনে)',
+    apply: { kind: 'notice', notice: { title: '🆕 কীভাবে শুরু করবেন', body: 'আসসালামু আলাইকুম {{name}}, ৩ ধাপে শুরু করুন: ১) ডিপোজিট ২) প্রোডাক্ট বাছাই ৩) অর্ডার। প্রশ্ন থাকলে সাপোর্ট করুন।', level: 'info', target: 'new' } }
+  });
+  add({
+    cat: 'promo', pri: 'low', when: '২ সপ্তাহ', risk: '০', cost: 'খরচ নেই',
+    title: '🎡 লাকি স্পিন চালু',
+    score: sc(49),
+    why: 'স্পিন মানুষকে প্রতিদিন ফিরিয়ে আনে। তবে পুরস্কারের খরচ হিসাব করে অল্প দিয়ে শুরু করুন।',
+    match: 'spinWheel ' + (featureOn_('spinWheel') ? 'চালু ✅' : 'বন্ধ ❌'),
+    apply: { kind: 'features', patch: { spinWheel: true }, notice: { title: '🎡 লাকি স্পিন — আজ একবার', body: '{{name}}, আজকের ফ্রি স্পিন খেলুন এবং টাকা জিতে নিন!', level: 'success', target: 'all' } }
+  });
+
+  L.forEach(function (x) { x.budgetNote = x.cost || ''; });
+  return L.sort(function (a, b) { return b.score - a.score; });
+}
+
+/** ACTION: suggestOffers — সব সাজেশন + লাইভ সংখ্যা */
+function suggestOffers_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var st = activityStats_();
+  var cfg = dbGet_('config') || {};
+  var carts = dbGet_('carts') || {};
+  var cartUsers = Object.keys(carts).length;
+  st.cartUsers = cartUsers;
+  var list = suggestCatalog_(st, cfg);
+  return { ok: true, stats: st, cartUsers: cartUsers, items: list, features: features_() };
+}
+
+/** ACTION: suggestApply — বাছাই করা সাজেশন সাইটে লাইভ করে */
+function suggestApply_(body) {
+  var uid = verifyIdToken_(body.idToken || body.adminToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var item = body.item || null;
+  if (!item || !item.apply) return { ok: false, error: 'শুধু খালি item' };
+  var done = [];
+  var ap = item.apply;
+
+  if (ap.kind === 'features' && ap.patch) {
+    var cur = dbGet_('config/features') || {};
+    var next = Object.assign({}, cur);
+    Object.keys(ap.patch).forEach(function (k) {
+      if (FEATURE_DEFAULTS_[k] !== undefined) next[k] = ap.patch[k];
+    });
+    dbPut_('config/features', next);
+    done.push('feature: ' + Object.keys(ap.patch).join(','));
+  }
+  if (ap.patch && ap.kind !== 'features') {
+    var cur2 = dbGet_('config/features') || {};
+    var safe = {}, safeKeys = [];
+    Object.keys(ap.patch).forEach(function (k) {
+      if (FEATURE_DEFAULTS_[k] !== undefined) { safe[k] = ap.patch[k]; safeKeys.push(k); }
+    });
+    if (safeKeys.length) {
+      dbPut_('config/features', Object.assign({}, cur2, safe));
+      done.push('feature: ' + safeKeys.join(','));
+    }
+  }
+  if (ap.kind === 'flashSale' && ap.patch) {
+    var hours = parseFloat(ap.patch.hours || 48);
+    var fs = {
+      active: ap.patch.active !== false,
+      percent: Math.min(90, Math.max(1, parseFloat(ap.patch.percent || 10))),
+      endsAt: Date.now() + hours * 3600000,
+      productIds: ap.patch.productIds || [],
+      updatedAt: Date.now()
+    };
+    dbPut_('config/flashSale', fs);
+    done.push('ফ্ল্যাশ সেল ' + fs.percent + '% · ' + hours + ' ঘণ্টা');
+  }
+
+  var noticeRes = null;
+  var n = ap.notice || item.notice || null;
+  if (n && n.title) {
+    var res = broadcastV2_({
+      idToken: body.idToken, title: n.title, body: n.body || '',
+      image: n.image || '', link: n.link || '',
+      target: n.target || 'all', channels: n.channels || { tg: true, app: true },
+      level: n.level || 'info', type: 'promo', offset: 0, chunk: Math.min(parseInt(body.chunk || 20, 10), 20)
+    });
+    noticeRes = res;
+    done.push('নোটিশ শুরু হয়েছে');
+  }
+  adminAudit_(uid, 'suggest_apply', (item.title || '') + ' | ' + done.join(' · '));
+  return { ok: true, done: done, notice: noticeRes, flashSale: dbGet_('config/flashSale') || null, features: features_() };
+}
+
+
 
 function doPost(e) {
   let body = {};
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { body = {}; }
+  // 🛒 লাইভ টিকার পাবলিক — লগইন ছাড়াই পড়া যাবে (শুধু মাস্ক করা নাম, কোনো ব্যক্তিগত ডেটা নেই)
+  try {
+    if (body.action === 'getLiveFeed' || (e && e.parameter && e.parameter.action === 'getLiveFeed')) {
+      return jsonOut_(getLiveFeed_({}));
+    }
+  } catch (err) {}
+
+  // Telegram webhook: {update_id, message|inline_query} অথবা URL-এ ?tg=1
+  const isTg = (e && e.parameter && e.parameter.tg) || (body && (body.update_id !== undefined || body.message || body.inline_query));
+  if (isTg) return doPostTelegram_(e);
+
   const action = body.action || '';
 
   try {
@@ -620,6 +2104,31 @@ function doPost(e) {
       case 'broadcastStats': return jsonOut_(broadcastStats_(body));
       case 'createTicket': return jsonOut_(createTicket_(body));
       case 'syncUser': return jsonOut_(syncUser_(body));
+      case 'adminSetFeatures': return jsonOut_(adminSetFeatures_(body));
+      case 'adminRunTask': return jsonOut_(adminRunTask_(body));
+      case 'userCart': return jsonOut_(userCart_(body));
+      case 'depositInstruction': return jsonOut_(getDepositInstruction_(body));
+      case 'sellerPayoutRequest': return jsonOut_(sellerPayoutRequest_(body));
+      case 'storeMeta': return jsonOut_(storeMeta_(body));
+      case 'checkSubGate': return jsonOut_(checkSubGate_(body));
+      case 'spinPlay': return jsonOut_(spinPlay_(body));
+      case 'broadcastV2': return jsonOut_(broadcastV2_(body));
+      case 'broadcastStatsV2': return jsonOut_(broadcastStatsV2_(body));
+      case 'segmentPreview': return jsonOut_(segmentPreview_(body));
+      case 'broadcastAbStats': return jsonOut_(broadcastAbStats_(body));
+      case 'broadcastAbFinish': return jsonOut_(broadcastAbFinish_(body));
+      case 'trackNoticeOpen': return jsonOut_(trackNoticeOpen_(body));
+      case 'scheduleBroadcast': return jsonOut_(scheduleBroadcast_(body));
+      case 'listBroadcastQueue': return jsonOut_(listBroadcastQueue_(body));
+      case 'registerPwa': return jsonOut_(registerPwa_(body));
+      case 'setNotifyPrefs': return jsonOut_(setNotifyPrefs_(body));
+      case 'adminRoles': return jsonOut_(adminRoles_(body));
+      case 'adminFlashSale': return jsonOut_(adminFlashSale_(body));
+      case 'adminBulkOrders': return jsonOut_(adminBulkOrders_(body));
+      case 'leaderboard': return jsonOut_(function () {
+        var lb = dbGet_('leaderboard') || { rows: [] };
+        return { ok: true, rows: lb.rows || [], updatedAt: lb.updatedAt || 0, enabled: featureOn_('leaderboard') };
+      }());
       case 'replyTicket': return jsonOut_(replyTicket_(body));
       case 'ticketStatus': return jsonOut_(ticketStatus_(body));
       case 'notifySellerSubmission': return jsonOut_(notifySellerSubmission_(body));
@@ -630,6 +2139,10 @@ function doPost(e) {
       case 'adminReviewSellerSubmission': return jsonOut_(adminReviewSellerSubmission_(body));
       case 'adminReleaseSellerEarnings': return jsonOut_(adminReleaseSellerEarnings_(body));
       case 'uploadImage': return jsonOut_(uploadImage_(body));
+      case 'suggestOffers': return jsonOut_(suggestOffers_(body));
+      case 'suggestApply': return jsonOut_(suggestApply_(body));
+      case 'getLiveFeed': return jsonOut_(getLiveFeed_(body));
+      case 'saveFeedCfg': return jsonOut_(saveFeedCfg_(body));
       default: return jsonOut_({ ok: false, error: 'Unknown action: ' + action });
     }
   } catch (err) {
@@ -805,7 +2318,22 @@ function createOrder_(body) {
   const basePrice = computePrice_(product);
   const usdtRate = parseFloat(getProp_('USDT_RATE', '125')) || 125;
 
-  const couponRes = applyCoupon_(String(body.couponCode || '').trim().toUpperCase(), uid, basePrice, productId);
+  // ⚡ ফ্ল্যাশ সেল: config/flashSale = { active, percent, endsAt, productIds[] }
+  var flashInfo = null;
+  try {
+    var flash = (dbGet_('config') || {}).flashSale || {};
+    var endsAt = parseFloat(flash.endsAt || 0);
+    var inScope = !flash.productIds || !flash.productIds.length ||
+      (Array.isArray(flash.productIds) ? flash.productIds : Object.values(flash.productIds)).map(String).indexOf(String(productId)) !== -1;
+    if (flash.active === true && endsAt > Date.now() && inScope && parseFloat(flash.percent || 0) > 0) {
+      flashInfo = { percent: parseFloat(flash.percent), endsAt: endsAt };
+    } else if (flash.active === true && endsAt && endsAt <= Date.now()) {
+      dbPatch_('config/flashSale', { active: false, endedAt: Date.now() });
+    }
+  } catch (e) {}
+  var saleBasePrice = flashInfo ? parseFloat((basePrice * (100 - flashInfo.percent) / 100).toFixed(2)) : basePrice;
+
+  const couponRes = applyCoupon_(String(body.couponCode || '').trim().toUpperCase(), uid, saleBasePrice, productId);
   if (couponRes.ok === false) return { ok: false, error: couponRes.error };
   const finalPrice = parseFloat(couponRes.finalPrice.toFixed(2));
 
@@ -841,6 +2369,8 @@ function createOrder_(body) {
     trxId: paymentType === 'wallet' ? ('WALLET_' + Date.now().toString(36).toUpperCase()) : String(body.trxId || ''),
     message: String(body.message || '').slice(0, 500),
     couponUsed: couponRes.code || '',
+    flashSalePercent: flashInfo ? flashInfo.percent : 0,
+    basePriceBeforeFlash: basePrice,
     directReferrerId: String(body.directReferrerId || ''),
     sellerId: product.sellerId || '',
     status: walletInstant ? 'completed' : 'pending',
@@ -856,6 +2386,7 @@ function createOrder_(body) {
   // coupon used
   if (couponRes.code) {
     dbPut_('coupons/' + couponRes.code + '/usedBy/' + uid, true);
+    feedPush_({ kind: 'order', name: buyerName, text: buyerName + ' কিনেছেন ' + firstWord_(product.botName || product.name) });
   }
 
   // commission / seller logs
@@ -961,6 +2492,7 @@ function claimCoupon_(body) {
 function adminDeliverOrder_(body) {
   const uid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  { const __rb = canDoOrFail_(uid, 'deliver'); if (__rb) return __rb; }
 
   const orderId = String(body.orderId || '');
   const order = dbGet_('orders/' + orderId);
@@ -1020,6 +2552,7 @@ function adminDeliverOrder_(body) {
 function adminOrderStatus_(body) {
   const uid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  { const __rb = canDoOrFail_(uid, 'deliver'); if (__rb) return __rb; }
 
   const orderId = String(body.orderId || '');
   const status = String(body.status || '');
@@ -1074,6 +2607,7 @@ function adminOrderStatus_(body) {
 function adminSendNotice_(body) {
   const uid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  { const __rb = canDoOrFail_(uid, 'broadcast'); if (__rb) return __rb; }
 
   const target = String(body.target || 'global'); // 'global' | userId
   const notice = {
@@ -1683,6 +3217,7 @@ function adminNote_(body) { return String((body && body.adminNote) || '').slice(
 function adminDepositStatus_(body) {
   const adminUid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(adminUid)) return { ok: false, error: 'Admin access required' };
+  { const __rb = canDoOrFail_(adminUid, 'money'); if (__rb) return __rb; }
   const uid = String(body.uid || ''); const reqId = String(body.reqId || '');
   const action = String(body.action || '');
   if (!uid || !reqId) return { ok: false, error: 'uid and reqId required' };
@@ -1700,16 +3235,29 @@ function adminDepositStatus_(body) {
   if (action === 'approve') {
     const user = getUserRecord_(uid);
     const bal = parseFloat(user.walletBalance || 0);
-    const newBal = parseFloat((bal + amount).toFixed(2));
-    dbPatch_('users/' + uid, { walletBalance: newBal });
-    dbPatch_('users/' + uid + '/deposit_requests/' + reqId, { status: 'approved', adminNote: note, processedAt: Date.now(), processedBy: adminUid });
-    ledger_(uid, 'deposit', amount, reqId, note || ('Deposit via ' + (req.method || '')), newBal);
+    const bonus = depositBonusFor_(amount);              // 🎁 ফিচার-ফ্ল্যাগ: depositBonus
+    const credited = parseFloat((amount + bonus).toFixed(2));
+    const newBal = parseFloat((bal + credited).toFixed(2));
+    const patch = { walletBalance: newBal };
+    // pendingBalance (সেলার আয়) থেকে ডিপোজিট হলে সেটা সমন্বয়
+    if (featureOn_('pendingBalance') && req.fromPending) {
+      patch.pendingBalance = Math.max(0, parseFloat((parseFloat(user.pendingBalance || 0) - amount).toFixed(2)));
+    }
+    dbPatch_('users/' + uid, patch);
+    dbPatch_('users/' + uid + '/deposit_requests/' + reqId, {
+      status: 'approved', adminNote: note, processedAt: Date.now(), processedBy: adminUid,
+      bonus: bonus, creditedAmount: credited
+    });
+    ledger_(uid, 'deposit', credited, reqId, (note || ('Deposit via ' + (req.method || ''))) + (bonus ? ' (+bonus ' + bonus + ')' : ''), newBal);
     pushUserNotice_(uid, 'wallet', 'success', '✅ Deposit Approved',
-      'Deposit ' + currency + amount.toFixed(2) + ' approve হয়েছে এবং ওয়ালেটে যোগ হয়েছে।', 'wallet-deposits');
+      'Deposit ' + currency + amount.toFixed(2) + ' approve হয়েছে' + (bonus ? ' + 🎁 বোনাস ' + currency + bonus.toFixed(2) : '') + ' — ওয়ালেটে যোগ হয়েছে।', 'wallet-deposits');
     if (user.telegramId) sendBotMessage_(user.telegramId,
-      '✅ *Deposit Approved!*\n\n*Amount:* ' + currency + amount.toFixed(2) + '\n*New Balance:* ' + currency + newBal.toFixed(2));
-    adminAudit_(adminUid, 'deposit_approve', uid + ' +' + amount + ' (req ' + reqId + ')');
-    return { ok: true, newBalance: newBal };
+      '✅ *Deposit Approved!*\n\n*Amount:* ' + currency + amount.toFixed(2)
+      + (bonus ? '\n*🎁 Bonus:* ' + currency + bonus.toFixed(2) : '')
+      + '\n*New Balance:* ' + currency + newBal.toFixed(2));
+    adminAudit_(adminUid, 'deposit_approve', uid + ' +' + credited + ' (req ' + reqId + (bonus ? ', bonus ' + bonus : '') + ')');
+    feedPush_({ kind: 'deposit', name: user.firstName || user.username || 'একজন', text: (user.firstName || user.username || 'একজন') + ' — ' + currency + credited.toFixed(0) + ' ডিপোজিট সফল হয়েছে' });
+    return { ok: true, newBalance: newBal, bonus: bonus };
   }
   // reject
   dbPatch_('users/' + uid + '/deposit_requests/' + reqId, { status: 'rejected', adminNote: note, processedAt: Date.now(), processedBy: adminUid });
@@ -1904,6 +3452,12 @@ function adminReleaseSellerEarnings_(body) {
 function triggerScheduledPosts() { return scheduledPosts_({ idToken: backendIdToken_() }); }
 function triggerDailyReport() { return dailyReport_({ idToken: backendIdToken_() }); }
 function triggerBoostSales() { return boostSales_({ idToken: backendIdToken_() }); }
+function triggerCartReminder() { return cartReminder_(); }
+function triggerWeeklyBackup() { return backupDb_(); }
+function triggerLeaderboard() { return refreshLeaderboard_(); }
+function triggerWarmup() { return warmup_(); }
+function triggerRetryNotifies() { return retryFailedNotifies_(); }
+function triggerBroadcastQueue() { return runBroadcastQueue_(); }
 
 
 /* ---------- ACTION: uploadImage (authenticated ImgBB proxy — key stays server-side) ---------- */
@@ -2022,6 +3576,10 @@ function syncUser_(body) {
   if (me.banned === true && me.status !== 'banned') patch.status = 'banned';
 
   if (Object.keys(patch).length) dbPatch_('users/' + uid, patch);
+  // 🛒 নতুন ইউজার হলে টিকারে "জয়েন" লাইন
+  if (patch.joinDate) {
+    try { feedPush_({ kind: 'join', name: patch.firstName || 'একজন', text: (patch.firstName || 'একজন') + ' নতুন হিসেবে যোগ দিয়েছেন 🎉' }); } catch (e) {}
+  }
 
   // রেফারেল কোড দিয়ে এসেছে কিন্তু referredBy বসেনি → একবার বসাও
   const ref = String(body.ref || '').trim();
