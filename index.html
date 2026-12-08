@@ -1520,6 +1520,16 @@ async function enterApp() {
     $('user-name').innerHTML = escHtml(userState.firstName || 'User') + badgeFor(uid, 15);
     $('user-tg-id').textContent = userState.telegramId || uid.slice(0, 8).toUpperCase();
     $('user-photo').src = userState.photoUrl || $('user-photo').src;
+
+    // 🔗 Telegram/চ্যানেলের লিংক থেকে এসেছে? (?p=<productId> বা ?startapp=<id>) → সোজা প্রোডাক্ট খুলে দিই
+    try {
+      var qp = new URLSearchParams(location.search || '');
+      var deepPid = qp.get('p') || qp.get('startapp') || qp.get('product') || '';
+      if (deepPid && !sessionStorage.getItem('deep_' + deepPid)) {
+        sessionStorage.setItem('deep_' + deepPid, '1');
+        setTimeout(function () { try { openProductModal(deepPid); } catch (e) {} }, 500);
+      }
+    } catch (e) {}
     $('header-balance').textContent = fmtCur(userState.walletBalance || 0);
 
     // affiliate link

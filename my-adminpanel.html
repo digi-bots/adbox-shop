@@ -426,6 +426,38 @@ tr:hover td{background:var(--panel2)}
           <div id="sg-list" style="display:grid;gap:10px;"></div>
         </div>
 
+        <!-- ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ -->
+        <div class="panel" id="lk-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-link" style="color:#38BDF8"></i> বটের লিংক ও বাটন</h2>
+            <button class="btn btn-ghost btn-sm" id="lk-preview"><i class="fas fa-eye"></i> প্রিভিউ</button>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">বট/চ্যানেলের প্রতিটি পোস্টে এই বাটনগুলো নিজে বসবে — অর্ডার, ব্রডকাস্ট, অটো প্রোমো সবখানে।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">সাইটের URL 🌐</label><input id="lk-site" class="inp" placeholder="https://adbox-shop.vercel.app"></div>
+            <div class="field"><label class="f-label">বটের লিংক 🤖</label><input id="lk-bot" class="inp" placeholder="https://t.me/adboxshopbot"></div>
+            <div class="field"><label class="f-label">চ্যানেল (@name)</label><input id="lk-channel" class="inp" placeholder="@adboxshopchannel"></div>
+            <div class="field"><label class="f-label">স্টোরের নাম</label><input id="lk-store" class="inp" placeholder="অ্যাডবক্স স্টোর"></div>
+            <div class="field"><label class="f-label">বাটনের লেখা — সাইট</label><input id="lk-btn-site" class="inp" placeholder="🌐 সাইটে দেখুন"></div>
+            <div class="field"><label class="f-label">বাটনের লেখা — বট</label><input id="lk-btn-bot" class="inp" placeholder="🤖 বটে কিনুন"></div>
+            <div class="field"><label class="f-label">বাটনের লেখা — চ্যানেল</label><input id="lk-btn-ch" class="inp" placeholder="📢 চ্যানেল"></div>
+            <div class="field"><label class="f-label">ফুটার লাইন (ঐচ্ছিক)</label><input id="lk-footer" class="inp" placeholder="যেমন: ২৪/৭ সাপোর্ট — @adboxshopbot"></div>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin:8px 0;">
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-auto" style="width:15px;height:15px;"> বাটন অটো বসাও</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-price" style="width:15px;height:15px;"> দাম দেখাও</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-sale" style="width:15px;height:15px;"> ছাড়/কাটা দাম</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-stock" style="width:15px;height:15px;"> স্টক দেখাও</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-btns" style="width:15px;height:15px;"> প্রোডাক্ট কার্ডে বাটন</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo btn-sm" id="lk-save"><i class="fas fa-check"></i> সেভ করুন</button>
+            <button class="btn btn-ghost btn-sm" id="lk-test"><i class="fab fa-telegram"></i> আমাকে টেস্ট পাঠান</button>
+            <button class="btn btn-ghost btn-sm" id="lk-promo"><i class="fas fa-bullhorn"></i> এখনই প্রোমো পোস্ট</button>
+          </div>
+          <div id="lk-out" style="margin-top:10px;font-size:.74rem;color:var(--muted);"></div>
+        </div>
+
         <!-- ═══════════ 🛒 LIVE PROOF TICKER ═══════════ -->
         <div class="panel" id="lf-panel">
           <div class="panel-head">
@@ -1961,6 +1993,81 @@ function sgToBroadcast(i) {
 }
 window.sgToBroadcast = sgToBroadcast;
 
+/* ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ */
+async function loadLinkStyle() {
+  try {
+    const r = await gas('getLinkStyle', {});
+    if (!r.ok) return;
+    const L = r.linkStyle || {};
+    if ($('lk-site')) $('lk-site').value = L.siteUrl || '';
+    if ($('lk-bot')) $('lk-bot').value = L.botUrl || ('https://t.me/' + (r.botUsername || ''));
+    if ($('lk-channel')) $('lk-channel').value = L.channel || '';
+    if ($('lk-store')) $('lk-store').value = L.storeName || '';
+    if ($('lk-btn-site')) $('lk-btn-site').value = (L.buttons || {}).site || '';
+    if ($('lk-btn-bot')) $('lk-btn-bot').value = (L.buttons || {}).bot || '';
+    if ($('lk-btn-ch')) $('lk-btn-ch').value = (L.buttons || {}).channel || '';
+    if ($('lk-footer')) $('lk-footer').value = L.footer || '';
+    if ($('lk-auto')) $('lk-auto').checked = L.autoButtons !== false;
+    const t = L.theme || {};
+    if ($('lk-show-price')) $('lk-show-price').checked = t.showPrice !== false;
+    if ($('lk-show-sale')) $('lk-show-sale').checked = t.showSale !== false;
+    if ($('lk-show-stock')) $('lk-show-stock').checked = t.showStock !== false;
+    if ($('lk-show-btns')) $('lk-show-btns').checked = t.showButtons !== false;
+  } catch (e) {}
+}
+window.loadLinkStyle = loadLinkStyle;
+
+function linkStylePayload() {
+  return {
+    siteUrl: $('lk-site').value.trim(),
+    botUrl: $('lk-bot').value.trim(),
+    channel: $('lk-channel').value.trim(),
+    storeName: $('lk-store').value.trim(),
+    footer: $('lk-footer').value.trim(),
+    autoButtons: $('lk-auto').checked,
+    buttons: { site: $('lk-btn-site').value.trim(), bot: $('lk-btn-bot').value.trim(), channel: $('lk-btn-ch').value.trim() },
+    theme: {
+      showPrice: $('lk-show-price').checked, showSale: $('lk-show-sale').checked,
+      showStock: $('lk-show-stock').checked, showButtons: $('lk-show-btns').checked
+    }
+  };
+}
+
+async function saveLinkStyle() {
+  try {
+    const r = await gas('saveLinkStyle', { linkStyle: linkStylePayload() });
+    if (!r.ok) { toast('❌ ' + (r.error || ''), true); return; }
+    toast('✅ সেভ হয়েছে');
+    loadLinkStyle();
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+}
+
+async function previewLinkStyle(sendMe) {
+  try {
+    const r = await gas('previewPromo', sendMe ? { onlyAdmin: true } : {});
+    if (!r.ok) { $('lk-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
+    if (sendMe) { $('lk-out').innerHTML = r.sentToMe ? '✅ টেস্ট মেসেজ পাঠানো হয়েছে (Telegram-এ দেখুন)' : '⚠️ আপনার Telegram ID নেই বা BOT_TOKEN সেট নেই'; return; }
+    $('lk-out').innerHTML = '<div style="background:var(--panel3);border-radius:10px;padding:10px;">'
+      + '<div style="margin-bottom:6px;">🌐 সাইট: ' + (r.haveSite ? '✅' : '❌ সেট করুন') + ' · 🤖 বট: ' + (r.haveBot ? '✅' : '❌') + ' · 📢 চ্যানেল: ' + (r.haveChannel ? '✅' : '❌') + '</div>'
+      + (r.sampleCard ? '<div style="white-space:pre-wrap;font-size:.72rem;border-top:1px solid var(--line);padding-top:8px;">' + esc(r.sampleCard.caption) + '</div>' : '<div>প্রোডাক্ট নেই — আগে প্রোডাক্ট যোগ করুন</div>')
+      + '</div>';
+  } catch (e) { $('lk-out').textContent = '❌ ' + (e.message || e); }
+}
+
+async function postPromoNow() {
+  if (!confirm('এখনই একটি প্রোডাক্ট কার্ড চ্যানেলে/অ্যাডমিন চ্যাটে পাঠাবেন?')) return;
+  try {
+    const r = await gas('autoPromo', { kind: 'featured' });
+    if (r.ok) toast('✅ পাঠানো হয়েছে → ' + (r.chat || 'চ্যানেল'));
+    else toast('❌ ' + (r.error || 'পাঠানো যায়নি'), true);
+  } catch (e) { toast('❌ ' + (e.message || e), true); }
+}
+
+$('lk-save').addEventListener('click', saveLinkStyle);
+$('lk-preview').addEventListener('click', () => previewLinkStyle(false));
+$('lk-test').addEventListener('click', () => previewLinkStyle(true));
+$('lk-promo').addEventListener('click', postPromoNow);
+
 /* ═══════════ 🛒 LIVE TICKER সেটিং ═══════════ */
 async function loadFeedCfg() {
   try {
@@ -3120,6 +3227,7 @@ async function loadNoticesPage() {
     try { loadBroadcastQueue(); } catch (e) {}
     try { loadSuggestions(); } catch (e) {}
     try { loadFeedCfg(); } catch (e) {}
+    try { loadLinkStyle(); } catch (e) {}
     await loadUsers();
     const val = await getOnce('notices_global') || {};
     const list = Object.values(val).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 30);

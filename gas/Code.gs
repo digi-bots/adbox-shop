@@ -1054,6 +1054,200 @@ function audienceUids_(target) {
 }
 
 /** ইনলাইন বাটন নরমালাইজ — [ {text, url|webapp|callback} ] */
+/* ══════════════════════════════════════════════════════════════════
+   🔗 লিংক ও বাটন — সব জায়গায় সাইটের লিংক + বটের লিংক + থিম
+   config.linkStyle = {
+     siteUrl, botUrl, channel, storeName,
+     autoButtons: true,      // নিচের স্ট্যান্ডার্ড বাটন অটো বসাবে
+     buttons: {site:'🌐 সাইটে দেখুন', bot:'🤖 বটে কিনুন', channel:'📢 চ্যানেল'},
+     footer: '',            // প্রতিটি মেসেজের নিচে বসবে
+     theme: { showPrice, showButtons, showSale, showStock }
+   }
+   ══════════════════════════════════════════════════════════════════ */
+function linkStyle_() {
+  var cfg = {};
+  try { cfg = (dbGet_('config') || {}).linkStyle || {}; } catch (e) {}
+  var bot = cfg.botUrl || ('https://t.me/' + (getProp_('BOT_USERNAME', 'adboxshopbot')).replace(/^@/, ''));
+  var site = String(cfg.siteUrl || '').replace(/\/+$/, '');
+  var b = cfg.buttons || {};
+  return {
+    siteUrl: site,
+    botUrl: bot,
+    channel: cfg.channel || '',
+    storeName: cfg.storeName || 'অ্যাডবক্স স্টোর',
+    autoButtons: cfg.autoButtons !== false,
+    buttons: {
+      site: b.site || '🌐 সাইটে দেখুন',
+      bot: b.bot || '🤖 বটে কিনুন',
+      channel: b.channel || '📢 চ্যানেল'
+    },
+    footer: cfg.footer || '',
+    theme: Object.assign({ showPrice: true, showButtons: true, showSale: true, showStock: true }, cfg.theme || {})
+  };
+}
+
+/** স্ট্যান্ডার্ড ২-বাটন সারি: সাইট + বট (যেটা সেট করা আছে সেটাই আসে) */
+function standardButtons_(extraRows) {
+  var L = linkStyle_();
+  var row = [];
+  if (L.siteUrl) row.push({ text: L.buttons.site, url: L.siteUrl });
+  if (L.botUrl) row.push({ text: L.buttons.bot, url: L.botUrl });
+  var rows = [];
+  if (row.length) rows.push(row);
+  if (L.channel) rows.push([{ text: L.buttons.channel, url: 'https://t.me/' + String(L.channel).replace(/^@/, '') }]);
+  (extraRows || []).forEach(function (r) { if (r && r.length) rows.push(r); });
+  return rows.length ? { inline_keyboard: rows } : null;
+}
+
+/** মেসেজের নিচে ফুটার (সাইটের লিংক থাকলে তা যোগ হয়) */
+function withFooter_(text) {
+  var L = linkStyle_();
+  var t = String(text || '');
+  if (L.footer) t += '\n\n' + L.footer;
+  if (L.siteUrl) t += '\n\n🌐 <a href="' + L.siteUrl + '">' + esc_(L.storeName) + '</a>';
+  return t;
+}
+
+/** প্রোডাক্ট কার্ড — ছবি/শিরোনাম/দাম/সেভ/স্টক + সাইট ও বট বাটন */
+function productCard_(productId, opts) {
+  opts = opts || {};
+  var L = linkStyle_(), th = L.theme;
+  var cfg = dbGet_('config') || {};
+  var cur = cfg.currencySymbol || '৳';
+  var p = dbGet_('products/' + productId) || {};
+  if (!p.title) return null;
+
+  var regular = parseFloat(p.regularPrice || p.price || 0);
+  var disc = parseFloat(p.discountPrice || 0);
+  var finalPrice = disc > 0 ? disc : regular;
+  var savePct = (disc > 0 && regular > 0) ? Math.round((1 - disc / regular) * 100) : 0;
+
+  var desc = String(p.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (desc.length > 260) desc = desc.slice(0, 260) + '…';
+
+  var lines = ['🛍 <b>' + esc_(p.title) + '</b>', ''];
+  if (desc) lines.push('📝 ' + esc_(desc), '');
+  if (th.showPrice) {
+    lines.push('💰 <b>দাম:</b> ' + cur + fmtNum_(finalPrice) + (disc > 0 && th.showSale ? '  <s>' + cur + fmtNum_(regular) + '</s>  <b>-' + savePct + '%</b>' : ''));
+  }
+  if (th.showStock && p.stock !== undefined && p.stock !== null && p.stock !== '') {
+    var st = parseInt(p.stock, 10);
+    lines.push(st > 0 ? '📦 স্টক: ' + st + ' টি' : '📦 <i>স্টক শেষ</i>');
+  }
+  if (opts.reason) lines.push('', '🎁 ' + esc_(opts.reason));
+
+  var caption = withFooter_(lines.join('\n'));
+  var deep = opts.deepLink || (L.siteUrl ? L.siteUrl + '/?p=' + encodeURIComponent(productId) : '');
+
+  var rows = [];
+  if (th.showButtons) {
+    var r1 = [];
+    if (deep) r1.push({ text: '🛒 কিনুন', url: deep });
+    if (L.botUrl) r1.push({ text: L.buttons.bot, url: L.botUrl });
+    if (r1.length) rows.push(r1);
+    if (L.siteUrl) rows.push([{ text: L.buttons.site, url: L.siteUrl }]);
+    if (L.channel) rows.push([{ text: L.buttons.channel, url: 'https://t.me/' + String(L.channel).replace(/^@/, '') }]);
+  }
+  return {
+    photo: p.thumbnail || p.image || '',
+    caption: caption,
+    markup: rows.length ? { inline_keyboard: rows } : null,
+    product: p, price: finalPrice
+  };
+}
+
+/** সংখ্যা সুন্দর করে (1250 → 1,250) */
+function fmtNum_(n) {
+  var v = parseFloat(n || 0);
+  return v.toFixed(v % 1 === 0 ? 0 : 2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** অটো ব্রডকাস্ট / ট্রিগার থেকে পাঠানোর মূল ফাংশন
+ *  kind: 'featured' | 'newarrival' | 'best' | 'offer'
+ */
+function autoPromo_(body) {
+  body = body || {};
+  var L = linkStyle_();
+  var kind = String(body.kind || 'featured');
+  var cfg = dbGet_('config') || {};
+  var botUsername = (cfg.botUsername || getProp_('BOT_USERNAME', '')).replace(/^@/, '');
+  var targetChat = body.chatId || L.channel || cfg.notifyChatId || '';
+
+  var prods = dbGet_('products') || {};
+  var list = Object.keys(prods).map(function (k) {
+    var p = prods[k]; p.__id = k;
+    var price = parseFloat(p.discountPrice || p.regularPrice || p.price || 0);
+    return { id: k, p: p, price: price, sold: parseInt(p.soldCount || 0, 10) };
+  }).filter(function (x) { return x.p.title && x.p.hidden !== true && x.price > 0; });
+
+  if (!list.length) return { ok: false, error: 'কোনো প্রোডাক্ট নেই — আগে প্রোডাক্ট যোগ করুন' };
+
+  var pick = list[0];
+  if (kind === 'best') pick = list.sort(function (a, b) { return b.sold - a.sold; })[0];
+  else if (kind === 'offer') pick = list.filter(function (x) { return parseFloat(x.p.discountPrice || 0) > 0; })[0] || pick;
+  else if (kind === 'newarrival') pick = list.sort(function (a, b) { return parseFloat(b.p.createdAt || 0) - parseFloat(a.p.createdAt || 0); })[0];
+
+  var reason = { featured: 'আজকের সেরা পছন্দ', newarrival: 'নতুন এসেছে', best: 'সবচেয়ে বেশি বিক্রি', offer: 'বিশেষ ছাড়' }[kind] || '';
+  var card = productCard_(pick.id, { reason: reason });
+  if (!card) return { ok: false, error: 'কার্ড তৈরি হলো না' };
+
+  var sent = false;
+  if (targetChat) {
+    sent = card.photo ? sendBotPhoto_(targetChat, card.photo, card.caption, card.markup)
+                      : sendBotMessage_(targetChat, card.caption, card.markup);
+  }
+  dbPatch_('config/linkStyle', { lastPromoAt: Date.now(), lastPromoKind: kind, lastPromoId: pick.id });
+  return { ok: sent, kind: kind, productId: pick.id, chat: String(targetChat).slice(0, 40), sent: sent, card: { caption: card.caption } };
+}
+
+/** ACTION: getLinkStyle / saveLinkStyle — অ্যাডমিন থেকে সেটিংস */
+function getLinkStyle_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  return { ok: true, linkStyle: linkStyle_(), botUsername: getProp_('BOT_USERNAME', '') };
+}
+function saveLinkStyle_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var cur = (dbGet_('config') || {}).linkStyle || {};
+  var inc = body.linkStyle || {};
+  var next = Object.assign({}, cur, inc);
+  if (inc.siteUrl !== undefined) next.siteUrl = String(inc.siteUrl || '').trim().replace(/\/+$/, '');
+  if (inc.botUrl !== undefined) next.botUrl = String(inc.botUrl || '').trim();
+  if (inc.buttons) next.buttons = Object.assign({}, cur.buttons || {}, inc.buttons);
+  if (inc.theme) next.theme = Object.assign({}, cur.theme || {}, inc.theme);
+  if (inc.footer !== undefined) next.footer = String(inc.footer || '').slice(0, 120);
+  dbPut_('config/linkStyle', next);
+  adminAudit_(uid, 'link_style', JSON.stringify(next).slice(0, 300));
+  return { ok: true, linkStyle: linkStyle_(), inline_keyboard: standardButtons_() };
+}
+
+/** ACTION: previewPromo — পাঠানোর আগে দেখা + নিজেকে টেস্ট */
+function previewPromo_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var L = linkStyle_();
+  var rows = standardButtons_();
+  var prods = dbGet_('products') || {};
+  var firstId = Object.keys(prods)[0] || '';
+  var sample = firstId ? productCard_(firstId, { reason: 'আজকের সেরা পছন্দ' }) : null;
+
+  if (body.onlyAdmin === true && uid) {
+    var me = getUserRecord_(uid);
+    if (me.telegramId) {
+      var ok = sample ? (sample.photo ? sendBotPhoto_(me.telegramId, sample.photo, sample.caption, sample.markup) : sendBotMessage_(me.telegramId, sample.caption, sample.markup))
+                      : sendBotMessage_(me.telegramId, '🌐 টেস্ট: ' + (L.siteUrl || 'সাইট URL সেট করুন'), rows);
+    }
+    return { ok: true, sentToMe: !!ok };
+  }
+  return {
+    ok: true, linkStyle: L, buttons: rows,
+    sampleCard: sample ? { photo: sample.photo ? 'আছে' : 'নেই', caption: sample.caption } : null,
+    haveSite: !!L.siteUrl, haveBot: !!L.botUrl, haveChannel: !!L.channel
+  };
+}
+
+
 function normButtons_(rows) {
   if (!rows) return null;
   var arr = Array.isArray(rows) ? rows : Object.values(rows);
@@ -1092,6 +1286,10 @@ function deliverOne_(u, msg) {
   var pBody = personalize_(msg.body || '', u);
   var text = (pTitle ? '<b>' + pTitle + '</b>\n\n' : '') + pBody;
   var kb = normButtons_(msg.buttons);
+  // 🔗 বাটন না দিলে সাইট + বটের স্ট্যান্ডার্ড বাটন নিজে বসে যায়
+  if (!kb && linkStyle_().autoButtons) kb = standardButtons_();
+  // 🔗 প্রতিটি মেসেজের নিচে সাইটের লিংক
+  if (msg.channels && msg.channels.tg !== false) text = withFooter_(text);
   if (tgId && msg.channels && msg.channels.tg !== false) {
     var ok = msg.image
       ? sendBotPhoto_(tgId, msg.image, text, kb)
@@ -2143,6 +2341,10 @@ function doPost(e) {
       case 'suggestApply': return jsonOut_(suggestApply_(body));
       case 'getLiveFeed': return jsonOut_(getLiveFeed_(body));
       case 'saveFeedCfg': return jsonOut_(saveFeedCfg_(body));
+      case 'getLinkStyle': return jsonOut_(getLinkStyle_(body));
+      case 'saveLinkStyle': return jsonOut_(saveLinkStyle_(body));
+      case 'previewPromo': return jsonOut_(previewPromo_(body));
+      case 'autoPromo': return jsonOut_(autoPromo_(body));
       default: return jsonOut_({ ok: false, error: 'Unknown action: ' + action });
     }
   } catch (err) {
@@ -2748,20 +2950,22 @@ function dailyReport_(body) {
 function boostSales_(body) {
   const uid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
-
-  const min = parseInt(body.min || 1, 10);
-  const max = parseInt(body.max || 2, 10);
-  const products = dbGet_('products');
-  if (!products) return { ok: true, boosted: 0 };
-
-  let boosted = 0;
-  Object.keys(products).forEach(function (k) {
-    const step = min + Math.floor(Math.random() * (max - min + 1));
-    const sold = parseInt(products[k].soldCount || 0, 10) + step;
-    dbPatch_('products/' + k, { soldCount: sold });
-    boosted++;
-  });
-  return { ok: true, boosted: boosted };
+  // 🎁 এখন সত্যিকারের প্রোডাক্ট কার্ড (ছবি + দাম + সাইট/বট বাটন) যায় চ্যানেলে/অ্যাডমিনকে
+  var kind = String((body && body.kind) || 'featured');
+  var chatId = (body && body.chatId) || '';
+  var r = autoPromo_({ kind: kind, chatId: chatId });
+  // পুরনো soldCount বুস্টও (মার্কেটিং সোশ্যাল প্রুফ) — চাইলে বন্ধ করা যায়
+  try {
+    var cfg = dbGet_('config') || {};
+    if (cfg.linkStyle && cfg.linkStyle.theme && cfg.linkStyle.theme.fakeSold === false) return r;
+    var min = parseInt((body && body.min) || 1, 10), max = parseInt((body && body.max) || 2, 10);
+    var products = dbGet_('products') || {};
+    Object.keys(products).forEach(function (k) {
+      var step = min + Math.floor(Math.random() * (max - min + 1));
+      dbPatch_('products/' + k, { soldCount: parseInt(products[k].soldCount || 0, 10) + step });
+    });
+  } catch (e) {}
+  return r;
 }
 
 /* ---------- ACTION: sendBotNotify (admin only, generic direct DM) ---------- */
@@ -3493,6 +3697,39 @@ function triggerWeeklyBackup() { return backupDb_(); }
 function triggerLeaderboard() { return refreshLeaderboard_(); }
 function triggerWarmup() { return warmup_(); }
 function triggerRetryNotifies() { return retryFailedNotifies_(); }
+
+/* ─────────── 🕐 ট্রিগার এক ক্লিকে বসানোর ফাংশন ───────────
+ * GAS editor-এ একবার Run করলেই ৯টা ট্রিগার বসে যায় (পুরনো ডুপ্লিকেট আগে মুছে)।
+ */
+function installAllTriggers() {
+  var removed = 0;
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); removed++; });
+  var mins  = function (fn, n) { ScriptApp.newTrigger(fn).timeBased().everyMinutes(n).create(); };
+  var hrs   = function (fn, n) { ScriptApp.newTrigger(fn).timeBased().everyHours(n).create(); };
+  var daily = function (fn, h) { ScriptApp.newTrigger(fn).timeBased().atHour(h).everyDays(1).create(); };
+
+  mins('triggerBroadcastQueue', 5);    // শিডিউল ব্রডকাস্ট পাঠায়
+  mins('triggerScheduledPosts', 15);   // শিডিউল পোস্ট
+  mins('triggerWarmup', 5);            // সার্ভার জাগিয়ে রাখে
+  hrs('triggerRetryNotifies', 1);      // ফেল নোটিফাই রিট্রাই
+  hrs('triggerCartReminder', 2);       // কার্ট রিমাইন্ডার
+  daily('triggerDailyReport', 18);     // সন্ধ্যা ৬টা — ডেইলি রিপোর্ট
+  daily('triggerBoostSales', 12);      // দুপুর ১২টা — মার্কেটিং
+  daily('triggerLeaderboard', 0);      // রাত ১২টা — লিডারবোর্ড
+  ScriptApp.newTrigger('triggerWeeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(1).create();
+
+  var n = ScriptApp.getProjectTriggers().length;
+  Logger.log('✅ ' + n + 'টি ট্রিগার বসানো হয়েছে (পুরনো ' + removed + 'টি মুছে)');
+  return { ok: true, installed: n, removed: removed };
+}
+
+/** কোন কোন ট্রিগার বসানো আছে দেখতে */
+function listTriggers() {
+  var out = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  Logger.log(out.join('\n'));
+  return out;
+}
+
 function triggerBroadcastQueue() { return runBroadcastQueue_(); }
 
 
