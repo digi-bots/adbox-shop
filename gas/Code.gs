@@ -596,6 +596,8 @@ function esc_(s) {
    FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
    config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
    ══════════════════════════════════════════════════════════════════ */
+var GAS_VERSION = 'v2025-12-05-e';
+
 var FEATURE_DEFAULTS_ = {
   botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
   'cmd.start': true, 'cmd.orders': true, 'cmd.wallet': true, 'cmd.help': true, 'cmd.referral': true,
@@ -2003,6 +2005,266 @@ function saveFeedCfg_(body) {
   return { ok: true, cfg: next };
 }
 
+/* ══════════════════════════════════════════════════════════════════
+   📤 সহজ ব্রডকাস্ট — নিজে / চ্যানেল / গ্রুপ / সব ইউজার
+   ══════════════════════════════════════════════════════════════════ */
+
+/** chat_id ঠিক করা: '@channel', '-100123…', '123456' — যেভাবে দিলেও চলবে */
+function normChat_(v) {
+  var c = String(v || '').trim().replace(/^https?:\/\/t\.me\//i, '@').replace(/\/+$/, '');
+  if (!c) return '';
+  if (c.charAt(0) !== '@' && c.charAt(0) !== '-' && /^[A-Za-z0-9_]{3,}$/.test(c)) c = '@' + c;
+  return c;
+}
+
+/** ACTION: sendToChat — যেকোনো চ্যাটে (নিজে/চ্যানেল/গ্রুপ) টেস্ট বা আসল পাঠানো */
+function sendToChat_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+
+  var where = String(body.where || 'me');
+  var chat = '';
+  if (where === 'me') {
+    var me = getUserRecord_(uid);
+    chat = String(me.telegramId || '');
+    if (!chat) return { ok: false, error: 'আপনার Telegram আইডি নেই — বটে /start দিন, তারপর আবার চেষ্টা করুন' };
+  } else {
+    chat = normChat_(body.chatId || '');
+    if (!chat) return { ok: false, error: 'চ্যানেল/গ্রুপের @username বা chat id দিন' };
+  }
+
+  if (!getProp_('BOT_TOKEN', '')) return { ok: false, error: 'BOT_TOKEN সেট করা নেই (GAS → Project Settings → Script Properties)' };
+
+  var title = String(body.title || '').trim();
+  var msg = String(body.body || '').trim();
+  if (!msg && !body.image) return { ok: false, error: 'মেসেজ খালি' };
+
+  var L = linkStyle_();
+  var text = (title ? '<b>' + esc_(title) + '</b>\n\n' : '') + esc_(msg);
+  text = withFooter_(text);
+  var kb = normButtons_(body.buttons) || (L.autoButtons ? standardButtons_() : null);
+
+  var image = String(body.image || '').trim();
+  var sent = image ? sendBotPhoto_(chat, image, text, kb) : sendBotMessage_(chat, text, kb);
+
+  if (!sent) {
+    // telegram-এর আসল কারণ বের করি
+    var why = 'অজানা কারণ';
+    try {
+      var r = httpPost_('https://api.telegram.org/bot' + getProp_('BOT_TOKEN', '') + '/sendMessage',
+        { chat_id: chat, text: 'test' });
+      why = (r && r.description) || JSON.stringify(r).slice(0, 160);
+    } catch (e) { why = String(e.message || e); }
+    return { ok: false, chatId: chat, error: 'পাঠানো যায়নি — ' + why, hint: /not found|chat not found/i.test(why) ? 'বটকে চ্যানেলে অ্যাডমিন করুন, অথবা @username ঠিক লিখুন (যেমন @mychannel)' : (/member|administrator/i.test(why) ? 'বট চ্যানেল/গ্রুপের সদস্য/অ্যাডমিন নয় — Add Admin করুন' : '') };
+  }
+  dbPatch_('config/linkStyle', { lastSendAt: Date.now(), lastSendChat: String(chat).slice(0, 40) });
+  adminAudit_(uid, 'send_to_chat', where + ' → ' + String(chat).slice(0, 40));
+  return { ok: true, chatId: chat, sent: true, where: where };
+}
+
+/** ACTION: listChats — বট যে চ্যাট/গ্রুপ/চ্যানেলে আছে সেগুলোর ID বের করা */
+function listChats_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var token = getProp_('BOT_TOKEN', '');
+  if (!token) return { ok: false, error: 'BOT_TOKEN সেট নেই' };
+  var out = { ok: true, chats: [], hint: '' };
+  try {
+    var me = httpGet_('https://api.telegram.org/bot' + token + '/getMe');
+    if (me && me.ok) out.bot = me.result.username;
+  } catch (e) {}
+  try {
+    var r = httpGet_('https://api.telegram.org/bot' + token + '/getUpdates?limit=100');
+    if (r && r.ok && r.result) {
+      var seen = {};
+      r.result.forEach(function (u) {
+        var c = (u.message && u.message.chat) || (u.channel_post && u.channel_post.chat) || (u.my_chat_member && u.my_chat_member.chat);
+        if (!c || seen[c.id]) return;
+        seen[c.id] = 1;
+        out.chats.push({ id: c.id, title: c.title || ((c.first_name || '') + (c.last_name ? ' ' + c.last_name : '')), type: c.type, username: c.username ? '@' + c.username : '' });
+      });
+      if (!out.chats.length) out.hint = 'কোনো চ্যাট পাওয়া যায়নি — বটকে চ্যানেলে অ্যাডমিন করুন বা গ্রুপে যোগ করে একটা মেসেজ দিন, তারপর আবার চাপুন';
+    } else if (r && r.error_code === 409) {
+      out.hint = 'Webhook চালু আছে, তাই getUpdates বন্ধ। Public চ্যানেল হলে সরাসরি @username দিন (যেমন @mychannel)';
+    }
+  } catch (e) { out.hint = 'চ্যাট তালিকা আনা যায়নি: ' + (e.message || e); }
+  return out;
+}
+
+/** ACTION: diag — কোন version চলছে, বট টোকেন/সাইট লিংক ঠিক আছে কি না */
+function diag_(body) {
+  var uid = verifyIdToken_(body.idToken);
+  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
+  var cfg = dbGet_('config') || {};
+  var L = linkStyle_();
+  var token = getProp_('BOT_TOKEN', '');
+  var bot = null, botErr = '';
+  try {
+    if (token) {
+      var me = httpGet_('https://api.telegram.org/bot' + token + '/getMe');
+      if (me && me.ok) bot = me.result.username; else botErr = (me && me.description) || 'invalid token';
+    }
+  } catch (e) { botErr = String(e.message || e); }
+  var users = dbGet_('users') || {};
+  var withTg = Object.keys(users).filter(function (k) { return /^-?[0-9]{5,}$/.test(String(users[k].telegramId || '')); }).length;
+  return {
+    ok: true, version: GAS_VERSION,
+    hasBotToken: !!token, botUsername: bot || '', botError: botErr,
+    siteUrl: L.siteUrl || '', channel: L.channel || '',
+    storeName: cfg.storeName || '', notifyChatId: cfg.notifyChatId || '',
+    users: Object.keys(users).length, usersWithTelegram: withTg,
+    featuresOn: Object.keys(features_()).filter(function (k) { return featureOn_(k) === true; }).length
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   🩺 selfTest() — GAS editor থেকে এক ক্লিকে পুরো সিস্টেম পরীক্ষা
+   (প্যানেল আপলোড না করেও কাজ করে — শুধু Run চাপুন, লগ দেখুন)
+   ══════════════════════════════════════════════════════════════════ */
+/** setupLinkStyle() — প্যানেল আপলোড না করেও লিংক/বাটন সেট করা যায়
+ *  Script Properties-এ চাইলে বদলাতে পারেন:
+ *    SITE_URL = https://adbox-shop.vercel.app
+ *    CHANNEL  = @yourchannel
+ */
+function setupLinkStyle() {
+  var site = getProp_('SITE_URL', 'https://adbox-shop.vercel.app').replace(/\/+$/, '');
+  var chan = getProp_('CHANNEL', '');
+  var botUser = getProp_('BOT_USERNAME', 'adboxshopbot').replace(/^@/, '');
+  var cur = (dbGet_('config') || {}).linkStyle || {};
+  var next = Object.assign({
+    siteUrl: site,
+    botUrl: 'https://t.me/' + botUser,
+    storeName: (dbGet_('config') || {}).storeName || 'AdBox Shop',
+    autoButtons: true,
+    buttons: { site: '🌐 সাইটে দেখুন', bot: '🤖 বটে কিনুন', channel: '📢 চ্যানেল' },
+    theme: { showPrice: true, showSale: true, showStock: true, showButtons: true }
+  }, cur);
+  next.siteUrl = cur.siteUrl || site;
+  next.botUrl = cur.botUrl || ('https://t.me/' + botUser);
+  if (chan) next.channel = normChat_(chan);
+  dbPut_('config/linkStyle', next);
+  var msg = '✅ লিংক সেট হলো\n🌐 সাইট: ' + next.siteUrl + '\n🤖 বট: ' + next.botUrl +
+    '\n📢 চ্যানেল: ' + (next.channel || '❌ সেট হয়নি — Script Properties-এ CHANNEL = @yourchannel দিন, আবার Run করুন');
+  Logger.log(msg);
+  return next;
+}
+
+function selfTest() {
+  var L = [];
+  var cfg = {};
+  try { cfg = dbGet_('config') || {}; L.push('✅ ডেটাবেস পড়া গেছে'); }
+  catch (e) { L.push('❌ ডেটাবেস পড়া যায়নি: ' + (e.message || e)); }
+
+  L.push('📦 GAS version: ' + GAS_VERSION);
+  L.push('🔑 BACKEND_EMAIL: ' + (getProp_('BACKEND_EMAIL', '') || '❌ নেই'));
+  L.push('🔑 FIREBASE_API_KEY: ' + (getProp_('FIREBASE_API_KEY', '') ? '✅ আছে' : '❌ নেই'));
+  L.push('🤖 AUTH_EMAIL_DOMAIN: ' + getProp_('AUTH_EMAIL_DOMAIN', 'adbox.pro.bd'));
+
+  var token = getProp_('BOT_TOKEN', '');
+  if (!token) L.push('❌ BOT_TOKEN: নেই');
+  else {
+    try {
+      var me = httpGet_('https://api.telegram.org/bot' + token + '/getMe');
+      L.push(me && me.ok ? ('✅ বট ঠিক আছে: @' + me.result.username) : ('❌ বট টোকেন ভুল: ' + ((me && me.description) || '')));
+    } catch (e) { L.push('❌ বট চেক ব্যর্থ: ' + (e.message || e)); }
+  }
+
+  try {
+    var ls = (cfg.linkStyle || {});
+    L.push('🌐 সাইট URL: ' + (ls.siteUrl || '❌ সেট করা নেই (config/linkStyle.siteUrl)'));
+    L.push('📢 চ্যানেল: ' + (ls.channel || '❌ সেট করা নেই'));
+    L.push('🤖 বট লিংক: ' + (ls.botUrl || '❌ সেট করা নেই'));
+    L.push('🏷️ স্টোরের নাম: ' + (cfg.storeName || '❌ সেট করা নেই'));
+  } catch (e) {}
+
+  var users = dbGet_('users') || {};
+  var withTg = Object.keys(users).filter(function (k) { return /^-?[0-9]{5,}$/.test(String(users[k].telegramId || '')); }).length;
+  var prods = dbGet_('products') || {};
+  L.push('👥 ইউজার: ' + Object.keys(users).length + ' জন (Telegram সহ ' + withTg + ' জন)');
+  L.push('🛍️ প্রোডাক্ট: ' + Object.keys(prods).length + ' টি');
+  L.push('⚙️ চালু ফিচার: ' + Object.keys(features_()).filter(function (k) { return featureOn_(k); }).length + ' টি');
+
+  // চ্যানেল/গ্রুপে বট ঢুকতে পারে কি না
+  try {
+    var ch = (cfg.linkStyle || {}).channel;
+    if (ch && token) {
+      var g = httpGet_('https://api.telegram.org/bot' + token + '/getChat?chat_id=' + encodeURIComponent(normChat_(ch)));
+      L.push(g && g.ok ? ('✅ চ্যানেল পাওয়া গেছে: ' + (g.result.title || ch))
+                       : ('❌ চ্যানেলে বট ঢুকতে পারে না: ' + ((g && g.description) || '')));
+    }
+  } catch (e) {}
+
+  // যেকোনো অ্যাডমিনের Telegram আইডি (telegramId থাকা) খুঁজি
+  var me2 = null, uid2 = '';
+  try {
+    var admins = dbGet_('admins') || {};
+    Object.keys(admins).forEach(function (a) {
+      if (me2) return;
+      var u = dbGet_('users/' + a) || {};
+      if (/^-?[0-9]{5,}$/.test(String(u.telegramId || ''))) { me2 = u; uid2 = a; }
+    });
+    if (!me2) {
+      var allU = dbGet_('users') || {};
+      Object.keys(allU).forEach(function (k) {
+        if (me2) return;
+        var u = allU[k] || {};
+        if (/^-?[0-9]{5,}$/.test(String(u.telegramId || ''))) { me2 = u; uid2 = k; }
+      });
+    }
+  } catch (e) {}
+  if (me2 && me2.telegramId) {
+    L.push('📤 টেস্ট মেসেজ পাঠানো হচ্ছে → ' + me2.telegramId + ' (' + (me2.firstName || uid2) + ')');
+    var t = sendBotMessage_(me2.telegramId, '🩺 <b>AdBox selfTest</b>\n\nসব ঠিক থাকলে এই মেসেজ পেয়েছেন।\n\n🌐 ' + ((cfg.linkStyle || {}).siteUrl || ''), standardButtons_());
+    L.push(t ? '✅ টেস্ট মেসেজ গেছে' : '❌ টেস্ট মেসেজ যায়নি (বটে /start দিয়েছেন?)');
+  } else {
+    L.push('ℹ️ প্রথম অ্যাডমিনের telegramId নেই — বটে /start দিন');
+  }
+
+  L.push('──────────────────');
+  L.push('➡️ পরের ধাপ:');
+  if (!((cfg.linkStyle || {}).siteUrl)) L.push('   ১) setupLinkStyle() ▶ Run  → সাইট/বট লিংক বসবে');
+  L.push('   ২) testSend() ▶ Run  → টেস্ট মেসেজ পাবেন');
+  L.push('   ৩) installAllTriggers() ▶ Run  → ৯টা ট্রিগার');
+  Logger.log(L.join('\n'));
+  return L.join('\n');
+}
+
+/** testSend() — GAS editor থেকে এক ক্লিকে টেস্ট মেসেজ (নিজের TG-তে বা চ্যানেলে)
+ *  চ্যানেলে পাঠাতে: Script Properties-এ CHANNEL = @yourchannel দিয়ে Run করুন
+ */
+function testSend() {
+  var token = getProp_('BOT_TOKEN', '');
+  if (!token) return Logger.log('❌ BOT_TOKEN নেই');
+  var L = linkStyle_();
+  var text = '🩺 <b>টেস্ট মেসেজ — AdBox</b>\n\nসব ঠিক থাকলে এই মেসেজ ও নিচের বাটন দেখতে পাবেন।';
+  var kb = standardButtons_();
+  var out = [];
+
+  // ১) চ্যানেল/গ্রুপ
+  var ch = normChat_(getProp_('CHANNEL', L.channel || ''));
+  if (ch) {
+    var ok1 = sendBotMessage_(ch, text, kb);
+    out.push(ok1 ? '✅ চ্যানেলে গেছে → ' + ch : '❌ চ্যানেলে যায়নি → ' + ch + ' (বটকে অ্যাডমিন করুন)');
+  }
+
+  // ২) যেকোনো অ্যাডমিনের Telegram-এ
+  var sent = 0;
+  try {
+    var admins = dbGet_('admins') || {};
+    Object.keys(admins).forEach(function (a) {
+      var u = dbGet_('users/' + a) || {};
+      if (/^-?[0-9]{5,}$/.test(String(u.telegramId || ''))) {
+        if (sendBotMessage_(u.telegramId, text, kb)) sent++;
+      }
+    });
+  } catch (e) {}
+  out.push(sent ? ('✅ ' + sent + ' জন অ্যাডমিনের Telegram-এ গেছে') : '⚠️ কোনো অ্যাডমিনের telegramId নেই — প্রথমে বটে /start দিন');
+
+  var msg = out.join('\n');
+  Logger.log(msg);
+  return msg;
+}
+
 /* ============================ MAIN ROUTER ============================ */
 /* ══════════════════════════════════════════════════════════════════
    🎁 SUGGESTION ENGINE — অ্যাডমিনের জন্য রেডি অফার / নোটিশ / প্রোমো
@@ -2257,9 +2519,30 @@ function suggestApply_(body) {
 
 
 
+/** POST বডি পার্স — text/plain, application/json, ফর্ম-এনকোডেড — সবই চলে (ফ্রি হোস্টিংয়ে redirect হলে body হারায়, তাই ব্যাকআপ) */
+function parseBody_(e) {
+  var raw = (e && e.postData && e.postData.contents) || '';
+  var body = {};
+  if (raw) {
+    try { body = JSON.parse(raw) || {}; } catch (err) {
+      try {
+        // ফর্ম-এনকোডেড হলে (কিছু প্রক্সি/রিডাইরেক্টে হয়)
+        raw.split('&').forEach(function (kv) {
+          var i = kv.indexOf('=');
+          if (i > 0) body[decodeURIComponent(kv.slice(0, i))] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+        });
+      } catch (e2) { body = {}; }
+    }
+  }
+  // redirect/proxy-তে বডি হারালে URL প্যারামিটার থেকে
+  if (e && e.parameter) {
+    Object.keys(e.parameter).forEach(function (k) { if (body[k] === undefined) body[k] = e.parameter[k]; });
+  }
+  return body;
+}
+
 function doPost(e) {
-  let body = {};
-  try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (err) { body = {}; }
+  let body = parseBody_(e);
   // 🛒 লাইভ টিকার পাবলিক — লগইন ছাড়াই পড়া যাবে (শুধু মাস্ক করা নাম, কোনো ব্যক্তিগত ডেটা নেই)
   try {
     if (body.action === 'getLiveFeed' || (e && e.parameter && e.parameter.action === 'getLiveFeed')) {
@@ -2268,14 +2551,17 @@ function doPost(e) {
   } catch (err) {}
 
   // Telegram webhook: {update_id, message|inline_query} অথবা URL-এ ?tg=1
-  const isTg = (e && e.parameter && e.parameter.tg) || (body && (body.update_id !== undefined || body.message || body.inline_query));
+  // ⚠️ action থাকলে সেটা Telegram webhook নয় (আগে body.message মিলিয়ে ভুল ডিটেকশন হচ্ছিল)
+  const isTg = (e && e.parameter && e.parameter.tg) ||
+    (!body.action && body && (body.update_id !== undefined || body.inline_query ||
+      (body.message && body.message.chat)));
   if (isTg) return doPostTelegram_(e);
 
   const action = body.action || '';
 
   try {
     switch (action) {
-      case 'ping': return jsonOut_({ ok: true, now: Date.now() });
+      case 'ping': return jsonOut_({ ok: true, now: Date.now(), version: GAS_VERSION });
       case 'telegramAuth': return jsonOut_(telegramAuth_(body));
       case 'telegramWidgetAuth': return jsonOut_(telegramWidgetAuth_(body));
       case 'botInfo': return jsonOut_(botInfo_(body));
@@ -2345,6 +2631,9 @@ function doPost(e) {
       case 'saveLinkStyle': return jsonOut_(saveLinkStyle_(body));
       case 'previewPromo': return jsonOut_(previewPromo_(body));
       case 'autoPromo': return jsonOut_(autoPromo_(body));
+      case 'sendToChat': return jsonOut_(sendToChat_(body));
+      case 'listChats': return jsonOut_(listChats_(body));
+      case 'diag': return jsonOut_(diag_(body));
       default: return jsonOut_({ ok: false, error: 'Unknown action: ' + action });
     }
   } catch (err) {

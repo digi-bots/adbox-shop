@@ -417,101 +417,11 @@ tr:hover td{background:var(--panel2)}
       <!-- ═══════════ NOTICES ═══════════ -->
       <section class="admin-page" id="page-notices">
 
-        <!-- ═══════════ 🎁 SUGGESTIONS — রেডি অফার / নোটিশ / প্রোমো ═══════════ -->
-        <div class="panel" id="sg-panel">
-          <div class="panel-head">
-            <h2><i class="fas fa-wand-magic-sparkles" style="color:#FCD34D"></i> সাজেশন — এক ক্লিকে সাইটে চালু</h2>
-            <button class="btn btn-ghost btn-sm" id="sg-refresh"><i class="fas fa-rotate"></i> নতুন করে দেখুন</button>
-          </div>
-          <p style="font-size:.75rem;color:var(--muted);margin:0 0 10px;">গত ৭ দিনের আসল অর্ডার/ইউজার ডেটা দেখে বানানো রেডি আইডিয়া। যেটা পছন্দ হয় — <b>সাইটে চালু করুন</b> চাপলেই অফার/নোটিশ লাইভ হয়ে যাবে। খারাপ লাগলে <b>নোটিশসহ</b> বা <b>শুধু সেটিং</b> বেছে নিন।</p>
-          <div id="sg-stats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
-          <div id="sg-list" style="display:grid;gap:10px;"></div>
+        <div style="background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.32);border-radius:10px;padding:10px 12px;font-size:.76rem;margin-bottom:12px;">
+          💡 সহজ ব্রডকাস্ট, সাজেশন, লাইভ টিকার ও লিংক-বাটনের সেটিংস এখন <b>Settings</b> পেজে গোছানো আছে।
+          নিচে শুধু <b>Universal Broadcast</b> (অ্যাডভান্সড — সেগমেন্ট, A/B, শিডিউল)।
         </div>
 
-        <!-- ═══════════ 📤 সহজ ব্রডকাস্ট / টেস্ট ═══════════ -->
-        <div class="panel" id="sb-panel">
-          <div class="panel-head">
-            <h2><i class="fas fa-paper-plane" style="color:#10B981"></i> সহজ ব্রডকাস্ট ও টেস্ট</h2>
-            <button class="btn btn-ghost btn-sm" id="sb-diag"><i class="fas fa-stethoscope"></i> সিস্টেম চেক</button>
-          </div>
-          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">নিজে, চ্যানেল বা গ্রুপে সরাসরি পাঠান — ইউজার জয়েন না করলেও চলবে।</p>
-          <div class="grid-2">
-            <div class="field"><label class="f-label">কোথায় পাঠাবেন</label>
-              <select id="sb-where" class="inp">
-                <option value="me">👤 আমাকে (নিজের Telegram)</option>
-                <option value="chat">📢 চ্যানেল / গ্রুপ</option>
-                <option value="users">👥 সব ইউজার (ব্রডকাস্ট)</option>
-              </select></div>
-            <div class="field" id="sb-chat-wrap" style="display:none;"><label class="f-label">চ্যানেল/গ্রুপ (@name বা -100…)</label>
-              <div style="display:flex;gap:6px;"><input id="sb-chat" class="inp" placeholder="@mychannel"><button class="btn btn-ghost btn-sm" id="sb-find"><i class="fas fa-magnifying-glass"></i></button></div></div>
-          </div>
-          <div class="field"><label class="f-label">শিরোনাম (ঐচ্ছিক)</label><input id="sb-title" class="inp" placeholder="🎉 বড় ঘোষণা"></div>
-          <div class="field"><label class="f-label">মেসেজ</label><textarea id="sb-body" class="inp" rows="3" placeholder="যা লিখতে চান…"></textarea></div>
-          <div class="field"><label class="f-label">ছবি URL (ঐচ্ছিক)</label><input id="sb-image" class="inp" placeholder="https://…"></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-indigo" id="sb-send"><i class="fas fa-paper-plane"></i> পাঠান</button>
-          </div>
-          <div id="sb-out" style="font-size:.74rem;color:var(--muted);margin-top:9px;"></div>
-          <div id="sb-chats" style="font-size:.74rem;margin-top:8px;"></div>
-        </div>
-
-        <!-- ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ -->
-        <div class="panel" id="lk-panel">
-          <div class="panel-head">
-            <h2><i class="fas fa-link" style="color:#38BDF8"></i> বটের লিংক ও বাটন</h2>
-            <button class="btn btn-ghost btn-sm" id="lk-preview"><i class="fas fa-eye"></i> প্রিভিউ</button>
-          </div>
-          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">বট/চ্যানেলের প্রতিটি পোস্টে এই বাটনগুলো নিজে বসবে — অর্ডার, ব্রডকাস্ট, অটো প্রোমো সবখানে।</p>
-          <div class="grid-2">
-            <div class="field"><label class="f-label">সাইটের URL 🌐</label><input id="lk-site" class="inp" placeholder="https://adbox-shop.vercel.app"></div>
-            <div class="field"><label class="f-label">বটের লিংক 🤖</label><input id="lk-bot" class="inp" placeholder="https://t.me/adboxshopbot"></div>
-            <div class="field"><label class="f-label">চ্যানেল (@name)</label><input id="lk-channel" class="inp" placeholder="@adboxshopchannel"></div>
-            <div class="field"><label class="f-label">স্টোরের নাম</label><input id="lk-store" class="inp" placeholder="অ্যাডবক্স স্টোর"></div>
-            <div class="field"><label class="f-label">বাটনের লেখা — সাইট</label><input id="lk-btn-site" class="inp" placeholder="🌐 সাইটে দেখুন"></div>
-            <div class="field"><label class="f-label">বাটনের লেখা — বট</label><input id="lk-btn-bot" class="inp" placeholder="🤖 বটে কিনুন"></div>
-            <div class="field"><label class="f-label">বাটনের লেখা — চ্যানেল</label><input id="lk-btn-ch" class="inp" placeholder="📢 চ্যানেল"></div>
-            <div class="field"><label class="f-label">ফুটার লাইন (ঐচ্ছিক)</label><input id="lk-footer" class="inp" placeholder="যেমন: ২৪/৭ সাপোর্ট — @adboxshopbot"></div>
-          </div>
-          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin:8px 0;">
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-auto" style="width:15px;height:15px;"> বাটন অটো বসাও</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-price" style="width:15px;height:15px;"> দাম দেখাও</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-sale" style="width:15px;height:15px;"> ছাড়/কাটা দাম</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-stock" style="width:15px;height:15px;"> স্টক দেখাও</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-btns" style="width:15px;height:15px;"> প্রোডাক্ট কার্ডে বাটন</label>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-indigo btn-sm" id="lk-save"><i class="fas fa-check"></i> সেভ করুন</button>
-            <button class="btn btn-ghost btn-sm" id="lk-test"><i class="fab fa-telegram"></i> আমাকে টেস্ট পাঠান</button>
-            <button class="btn btn-ghost btn-sm" id="lk-promo"><i class="fas fa-bullhorn"></i> এখনই প্রোমো পোস্ট</button>
-          </div>
-          <div id="lk-out" style="margin-top:10px;font-size:.74rem;color:var(--muted);"></div>
-        </div>
-
-        <!-- ═══════════ 🛒 LIVE PROOF TICKER ═══════════ -->
-        <div class="panel" id="lf-panel">
-          <div class="panel-head">
-            <h2><i class="fas fa-bolt" style="color:#10B981"></i> লাইভ টিকার</h2>
-            <label style="display:flex;gap:6px;align-items:center;font-size:.76rem;"><input type="checkbox" id="lf-on" style="width:16px;height:16px;"> চালু</label>
-          </div>
-          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">সাইটের উপরে সোনালি "Live" স্ট্রিপ — আসল অর্ডার, ডিপোজিট, স্পিন থেকে নিজে নিজে তৈরি হয় (নাম মাস্ক করা: "Arif H.")।</p>
-          <div class="grid-2">
-            <div class="field"><label class="f-label">স্ক্রল গতি (সেকেন্ড)</label><input type="number" id="lf-speed" class="inp" min="12" max="90" value="32"></div>
-            <div class="field"><label class="f-label">নিজের লাইন (ঐচ্ছিক)</label><input id="lf-custom" class="inp" placeholder="যেমন: আজ রাত ১১টা পর্যন্ত ১০% ছাড়"></div>
-          </div>
-          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin:8px 0;">
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-orders" style="width:15px;height:15px;"> অর্ডার</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-deposits" style="width:15px;height:15px;"> ডিপোজিট</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-spins" style="width:15px;height:15px;"> স্পিন</label>
-            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-demo" style="width:15px;height:15px;"> ডেমো লাইন (সাইট ফাঁকা না দেখাতে)</label>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-indigo btn-sm" id="lf-save"><i class="fas fa-check"></i> সেভ করুন</button>
-            <button class="btn btn-ghost btn-sm" id="lf-clear"><i class="fas fa-broom"></i> পুরনো লাইন মুছুন</button>
-          </div>
-          <div id="lf-preview" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
-        </div>
-
-        <!-- ═══ UNIVERSAL BROADCAST (TG + PWA + Web + Sellers + Admins) ═══ -->
         <div class="panel" id="bc2-panel">
           <div class="panel-head">
             <h2><i class="fas fa-tower-broadcast" style="color:var(--indigo2)"></i>Universal Broadcast</h2>
@@ -761,6 +671,15 @@ tr:hover td{background:var(--panel2)}
       </section>
 
       <section class="admin-page" id="page-control">
+        <div class="panel" id="diag-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-stethoscope" style="color:#10B981"></i> 🩺 সিস্টেম চেক</h2>
+            <button class="btn btn-indigo btn-sm" id="diag-run"><i class="fas fa-play"></i> চেক করুন</button>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 8px;">GAS version, বট টোকেন, সাইট URL, চ্যানেল, ইউজার সংখ্যা — এক ক্লিকে সব দেখুন।</p>
+          <div id="diag-out" style="font-size:.78rem;"></div>
+        </div>
+
         <div class="panel">
           <div class="panel-head">
             <h2><i class="fas fa-toggle-on" style="color:var(--indigo2)"></i>Feature Control Center</h2>
@@ -873,6 +792,101 @@ tr:hover td{background:var(--panel2)}
             <div class="toggle-row"><div><strong style="font-size:.85rem;">Maintenance Mode</strong><br><span style="color:var(--muted);font-size:.7rem;">Only admins can use the app</span></div><button class="switch" id="set-maintenanceMode" role="switch" aria-checked="false"></button></div>
           </div>
           <div style="margin-top:16px;display:flex;justify-content:flex-end;"><button class="btn btn-indigo" id="settings-save-btn"><i class="fas fa-floppy-disk"></i> Save Settings</button></div>
+        </div>
+
+        <!-- ═══ সেকশন: ব্রডকাস্ট ও নোটিশ ═══ -->
+
+        <div class="panel" style="padding:12px 14px;"><div class="panel-head" style="margin-bottom:2px;"><h2><i class="fas fa-bullhorn" style="color:#818CF8"></i> 📣 ব্রডকাস্ট ও নোটিশ</h2><small style="font-size:.7rem;color:var(--muted);">সহজ ব্রডকাস্ট · সাজেশন · লাইভ টিকার</small></div></div>
+        <!-- ═══════════ 📤 সহজ ব্রডকাস্ট / টেস্ট ═══════════ -->
+        <div class="panel" id="sb-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-paper-plane" style="color:#10B981"></i> সহজ ব্রডকাস্ট ও টেস্ট</h2>
+            <button class="btn btn-ghost btn-sm" id="sb-diag"><i class="fas fa-stethoscope"></i> সিস্টেম চেক</button>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">নিজে, চ্যানেল বা গ্রুপে সরাসরি পাঠান — ইউজার জয়েন না করলেও চলবে।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">কোথায় পাঠাবেন</label>
+              <select id="sb-where" class="inp">
+                <option value="me">👤 আমাকে (নিজের Telegram)</option>
+                <option value="chat">📢 চ্যানেল / গ্রুপ</option>
+                <option value="users">👥 সব ইউজার (ব্রডকাস্ট)</option>
+              </select></div>
+            <div class="field" id="sb-chat-wrap" style="display:none;"><label class="f-label">চ্যানেল/গ্রুপ (@name বা -100…)</label>
+              <div style="display:flex;gap:6px;"><input id="sb-chat" class="inp" placeholder="@mychannel"><button class="btn btn-ghost btn-sm" id="sb-find"><i class="fas fa-magnifying-glass"></i></button></div></div>
+          </div>
+          <div class="field"><label class="f-label">শিরোনাম (ঐচ্ছিক)</label><input id="sb-title" class="inp" placeholder="🎉 বড় ঘোষণা"></div>
+          <div class="field"><label class="f-label">মেসেজ</label><textarea id="sb-body" class="inp" rows="3" placeholder="যা লিখতে চান…"></textarea></div>
+          <div class="field"><label class="f-label">ছবি URL (ঐচ্ছিক)</label><input id="sb-image" class="inp" placeholder="https://…"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo" id="sb-send"><i class="fas fa-paper-plane"></i> পাঠান</button>
+          </div>
+          <div id="sb-out" style="font-size:.74rem;color:var(--muted);margin-top:9px;"></div>
+          <div id="sb-chats" style="font-size:.74rem;margin-top:8px;"></div>
+        </div>
+        <!-- ═══════════ 🎁 SUGGESTIONS — রেডি অফার / নোটিশ / প্রোমো ═══════════ -->
+        <div class="panel" id="sg-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-wand-magic-sparkles" style="color:#FCD34D"></i> সাজেশন — এক ক্লিকে সাইটে চালু</h2>
+            <button class="btn btn-ghost btn-sm" id="sg-refresh"><i class="fas fa-rotate"></i> নতুন করে দেখুন</button>
+          </div>
+          <p style="font-size:.75rem;color:var(--muted);margin:0 0 10px;">গত ৭ দিনের আসল অর্ডার/ইউজার ডেটা দেখে বানানো রেডি আইডিয়া। যেটা পছন্দ হয় — <b>সাইটে চালু করুন</b> চাপলেই অফার/নোটিশ লাইভ হয়ে যাবে। খারাপ লাগলে <b>নোটিশসহ</b> বা <b>শুধু সেটিং</b> বেছে নিন।</p>
+          <div id="sg-stats" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+          <div id="sg-list" style="display:grid;gap:10px;"></div>
+        </div>
+        <!-- ═══════════ 🛒 LIVE PROOF TICKER ═══════════ -->
+        <div class="panel" id="lf-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-bolt" style="color:#10B981"></i> লাইভ টিকার</h2>
+            <label style="display:flex;gap:6px;align-items:center;font-size:.76rem;"><input type="checkbox" id="lf-on" style="width:16px;height:16px;"> চালু</label>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">সাইটের উপরে সোনালি "Live" স্ট্রিপ — আসল অর্ডার, ডিপোজিট, স্পিন থেকে নিজে নিজে তৈরি হয় (নাম মাস্ক করা: "Arif H.")।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">স্ক্রল গতি (সেকেন্ড)</label><input type="number" id="lf-speed" class="inp" min="12" max="90" value="32"></div>
+            <div class="field"><label class="f-label">নিজের লাইন (ঐচ্ছিক)</label><input id="lf-custom" class="inp" placeholder="যেমন: আজ রাত ১১টা পর্যন্ত ১০% ছাড়"></div>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin:8px 0;">
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-orders" style="width:15px;height:15px;"> অর্ডার</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-deposits" style="width:15px;height:15px;"> ডিপোজিট</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-spins" style="width:15px;height:15px;"> স্পিন</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lf-demo" style="width:15px;height:15px;"> ডেমো লাইন (সাইট ফাঁকা না দেখাতে)</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo btn-sm" id="lf-save"><i class="fas fa-check"></i> সেভ করুন</button>
+            <button class="btn btn-ghost btn-sm" id="lf-clear"><i class="fas fa-broom"></i> পুরনো লাইন মুছুন</button>
+          </div>
+          <div id="lf-preview" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
+        </div>
+        <div class="panel" style="padding:12px 14px;"><div class="panel-head" style="margin-bottom:2px;"><h2><i class="fas fa-link" style="color:#38BDF8"></i> 🔗 লিংক ও বাটন</h2><small style="font-size:.7rem;color:var(--muted);">বট/চ্যানেলের প্রতিটি পোস্টে যে লিংক ও বাটন বসবে</small></div></div>
+        <!-- ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ -->
+        <div class="panel" id="lk-panel">
+          <div class="panel-head">
+            <h2><i class="fas fa-link" style="color:#38BDF8"></i> বটের লিংক ও বাটন</h2>
+            <button class="btn btn-ghost btn-sm" id="lk-preview"><i class="fas fa-eye"></i> প্রিভিউ</button>
+          </div>
+          <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">বট/চ্যানেলের প্রতিটি পোস্টে এই বাটনগুলো নিজে বসবে — অর্ডার, ব্রডকাস্ট, অটো প্রোমো সবখানে।</p>
+          <div class="grid-2">
+            <div class="field"><label class="f-label">সাইটের URL 🌐</label><input id="lk-site" class="inp" placeholder="https://adbox-shop.vercel.app"></div>
+            <div class="field"><label class="f-label">বটের লিংক 🤖</label><input id="lk-bot" class="inp" placeholder="https://t.me/adboxshopbot"></div>
+            <div class="field"><label class="f-label">চ্যানেল (@name)</label><input id="lk-channel" class="inp" placeholder="@adboxshopchannel"></div>
+            <div class="field"><label class="f-label">স্টোরের নাম</label><input id="lk-store" class="inp" placeholder="অ্যাডবক্স স্টোর"></div>
+            <div class="field"><label class="f-label">বাটনের লেখা — সাইট</label><input id="lk-btn-site" class="inp" placeholder="🌐 সাইটে দেখুন"></div>
+            <div class="field"><label class="f-label">বাটনের লেখা — বট</label><input id="lk-btn-bot" class="inp" placeholder="🤖 বটে কিনুন"></div>
+            <div class="field"><label class="f-label">বাটনের লেখা — চ্যানেল</label><input id="lk-btn-ch" class="inp" placeholder="📢 চ্যানেল"></div>
+            <div class="field"><label class="f-label">ফুটার লাইন (ঐচ্ছিক)</label><input id="lk-footer" class="inp" placeholder="যেমন: ২৪/৭ সাপোর্ট — @adboxshopbot"></div>
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.76rem;margin:8px 0;">
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-auto" style="width:15px;height:15px;"> বাটন অটো বসাও</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-price" style="width:15px;height:15px;"> দাম দেখাও</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-sale" style="width:15px;height:15px;"> ছাড়/কাটা দাম</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-stock" style="width:15px;height:15px;"> স্টক দেখাও</label>
+            <label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" id="lk-show-btns" style="width:15px;height:15px;"> প্রোডাক্ট কার্ডে বাটন</label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-indigo btn-sm" id="lk-save"><i class="fas fa-check"></i> সেভ করুন</button>
+            <button class="btn btn-ghost btn-sm" id="lk-test"><i class="fab fa-telegram"></i> আমাকে টেস্ট পাঠান</button>
+            <button class="btn btn-ghost btn-sm" id="lk-promo"><i class="fas fa-bullhorn"></i> এখনই প্রোমো পোস্ট</button>
+          </div>
+          <div id="lk-out" style="margin-top:10px;font-size:.74rem;color:var(--muted);"></div>
         </div>
 
         <div class="panel">
@@ -2089,13 +2103,14 @@ async function sbFindChats() {
   } catch (e) { $('sb-chats').textContent = '❌ ' + (e.message || e); }
 }
 
-async function sbDiag() {
-  $('sb-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> চেক করছি…';
+async function sbDiag(targetId) {
+  const out = $(targetId || 'sb-out');
+  out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> চেক করছি…';
   try {
     const r = await gas('diag', {});
-    if (!r.ok) { $('sb-out').innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
-    const row = (ok, label, val) => '<div>' + (ok ? '✅' : '❌') + ' ' + label + ': <b>' + esc(val || '—') + '</b></div>';
-    $('sb-out').innerHTML = '<div style="background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:10px;">'
+    if (!r.ok) { out.innerHTML = '<span style="color:#FCA5A5;">❌ ' + esc(r.error || '') + '</span>'; return; }
+    const row = (ok, label, val) => '<div style="padding:3px 0;">' + (ok ? '✅' : '❌') + ' ' + label + ': <b>' + esc(String(val || '—')) + '</b></div>';
+    out.innerHTML = '<div style="background:var(--panel3);border:1px solid var(--line);border-radius:10px;padding:10px;">'
       + row(true, 'GAS version', r.version)
       + row(r.hasBotToken, 'BOT_TOKEN', r.hasBotToken ? 'আছে' : 'নেই')
       + row(!!r.botUsername, 'বট', r.botUsername ? '@' + r.botUsername : (r.botError || 'নেই'))
@@ -2103,8 +2118,9 @@ async function sbDiag() {
       + row(!!r.channel, 'চ্যানেল', r.channel)
       + row(true, 'ইউজার', r.users + ' জন · Telegram সহ ' + r.usersWithTelegram + ' জন')
       + '</div>';
-  } catch (e) { $('sb-out').textContent = '❌ ' + (e.message || e); }
+  } catch (e) { out.textContent = '❌ ' + (e.message || e); }
 }
+window.sbDiag = sbDiag;
 
 function sbLoad() { /* প্রথমে কিছুই কল করি না — চাপলে তবেই খরচ */
   if ($('sb-where')) $('sb-chat-wrap').style.display = $('sb-where').value === 'chat' ? 'block' : 'none';
@@ -2113,7 +2129,8 @@ window.sbLoad = sbLoad;
 
 $('sb-send').addEventListener('click', sbSend);
 $('sb-find').addEventListener('click', sbFindChats);
-$('sb-diag').addEventListener('click', sbDiag);
+$('sb-diag').addEventListener('click', () => sbDiag('sb-out'));
+$('diag-run').addEventListener('click', () => sbDiag('diag-out'));
 
 /* ═══════════ 🔗 বটের লিংক ও বাটন ═══════════ */
 async function loadLinkStyle() {
@@ -3522,6 +3539,5 @@ loadProducts().catch(() => {});
 loadOrders().catch(() => {});
 
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a66ec1214a5dba59',t:'MTc5Njc2NDIwMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a66ec1214a5dba59',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</body>
 </html>
