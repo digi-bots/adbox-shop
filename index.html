@@ -1184,18 +1184,42 @@ window.__loaderWatchdog = setTimeout(() => {
   try { console.warn('[ADBOX] loader watchdog fired — showing auth gate'); } catch (e) {}
   l.style.transition = 'opacity .3s'; l.style.opacity = '0';
   setTimeout(() => { l.style.display = 'none'; }, 300);
-  const gate = $('auth-gate');
-  if (gate) { gate.style.display = 'flex'; }
+  /* 🔒 ফর্ম নয় — Telegram-এ লগইন হচ্ছে না মানে GAS-এ সমস্যা; ব্যবহারকারীকে সেটাই বলি */
+  if (inTelegramApp) {
+    showAuthGate({ error: '⏳ লগইন শেষ হয়নি। ইন্টারনেট/GAS ধীর হতে পারে — নিচের বাটনে চাপ দিন।' });
+    const box = $('tg-auto-box'); if (box) box.style.display = 'block';
+  } else {
+    const gate = $('auth-gate');
+    if (gate) { gate.style.display = 'flex'; }
+  }
 }, 10000);
 
 async function gas(action, payload) {
   const idToken = currentUser ? await currentUser.getIdToken() : null;
-  const res = await fetch(GAS_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ action, idToken }, payload || {}))
-  });
-  return res.json();
+  /* ⏱ ২৫ সেকেন্ড সময়সীমা — GAS ধীর হলে মিনি অ্যাপ আটকে থাকবে না */
+  const ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 25000) : null;
+  let res;
+  try {
+    res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action, idToken }, payload || {})),
+      signal: ctl ? ctl.signal : undefined
+    });
+  } catch (e) {
+    if (timer) clearTimeout(timer);
+    return { ok: false, error: 'নেটওয়ার্ক সমস্যা — GAS-এ পৌঁছানো গেল না (' + ((e && e.name) || 'error') + ')' };
+  }
+  if (timer) clearTimeout(timer);
+  const txt = await res.text().catch(() => '');
+  let data = null;
+  try { data = JSON.parse(txt); } catch (e) {}
+  if (!data) {
+    /* ⚠️ পুরনো GAS ডেপ্লয়মেন্ট হলে এখানে HTML/লগইন পেজ আসে — সুন্দরভাবে বুঝিয়ে দিই */
+    return { ok: false, error: 'GAS সাড়া ঠিকভাবে দেয়নি (HTTP ' + res.status + ') — সম্ভবত পুরনো ডেপ্লয়মেন্ট। Apps Script → Manage deployments → ✏️ → New version দিন।' };
+  }
+  return data;
 }
 
 /* ═══════════ 1. REFERRAL PARAM PARSER (web ?ref=  +  TG start_param) ═══════════ */
@@ -1253,7 +1277,27 @@ function showAuthError(msg) {
 }
 window.switchAuthTab = switchAuthTab;
 
+/** Telegram-এর ভেতরে সাইন-ইন ফর্ম/ট্যাব লুকানো — শুধু অটো-লগইন + রিট্রাই */
+function hidePasswordUI() {
+  /* প্রকৃত আইডি/ক্লাস (ফাইল অনুযায়ী): form-signin, form-signup, auth-tabs */
+  ['auth-tabs', 'form-signin', 'form-signup', 'tg-widget-box', 'auth-alt', 'forgot-row']
+    .forEach(function (id) { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+  document.querySelectorAll('.auth-tabs, #form-signin, #form-signup, #auth-tabs')
+    .forEach(function (el) { el.style.display = 'none'; });
+}
+
 function showAuthGate(opts) {
+  /* 🔒 Telegram-এর ভেতরে সাইন-ইন ফর্ম দেখানোই যাবে না — শুধু অটো-লগইন ও "আবার চেষ্টা" */
+  if (inTelegramApp) {
+    hidePasswordUI();
+    opts = opts || {};
+    const box = $('tg-auto-box'); if (box) box.style.display = 'block';
+    if (!opts.error) opts.error = 'আপনার Telegram অ্যাকাউন্টে ঢোকা হচ্ছে…';
+  }
+  return _showAuthGateImpl(opts);
+}
+
+function _showAuthGateImpl(opts) {
   hideLoader();
   $('app').style.display = 'none';
   $('auth-gate').style.display = 'flex';
@@ -1438,6 +1482,8 @@ function enforceTelegramOnly() {
   return true;
 }
 
+
+
 /* ═══════════ 3. APP BOOT ═══════════ */
 document.addEventListener('DOMContentLoaded', async () => {
   /* 🔒 Telegram-এর বাইরে → ফর্ম ছাড়া শুধু "টেলিগ্রামে খুলুন" কার্ড, আর এখানেই থামি */
@@ -1491,12 +1537,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       const hint = d.gasVersion ? ' [GAS ' + d.gasVersion + ']' : ' [GAS version অজানা — পুরনো ডেপ্লয়মেন্ট]';
       showAuthGate({ error: 'Telegram verify ব্যর্থ: ' + (r.error || '') + hint });
     } catch (e) {
-      showAuthGate({ error: 'Network error — Telegram sign-in সম্ভব হয়নি। চাইলে নিচে username/password দিয়ে সাইন ইন করুন।' });
+      showAuthGate({ error: '⚠️ GAS-এ পৌঁছানো গেল না। ইন্টারনেট দেখুন, তারপর "আবার চেষ্টা" চাপুন।' });
     }
   }
 });
 
-const APP_BUILD = 'v2026-12-01-tg5';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-tg6';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[ADBOX] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
