@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>AdBox Shop - Premium Digital Scripts & Mini Apps</title>
-<meta name="description" content="AdBox Shop — Buy Telegram Mini Apps, scripts, bots and premium digital products. Secure payment, instant delivery.">
+<title>ADBOX Tele Shop - Premium Digital Scripts & Mini Apps</title>
+<meta name="description" content="ADBOX Tele Shop — Buy Telegram Mini Apps, scripts, bots and premium digital products. Secure payment, instant delivery.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%233B82F6'/%3E%3Cpath d='M14 22h36l-4 26a6 6 0 0 1-6 5H24a6 6 0 0 1-6-5L14 22z' fill='white' opacity='0.95'/%3E%3Cpath d='M22 22a10 10 0 0 1 20 0' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -188,10 +188,10 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0B0F19">
-<meta property="og:title" content="AdBox Shop — প্রিমিয়াম ডিজিটাল স্ক্রিপ্ট ও মিনি অ্যাপ">
+<meta property="og:title" content="ADBOX Tele Shop — প্রিমিয়াম ডিজিটাল স্ক্রিপ্ট ও মিনি অ্যাপ">
 <meta property="og:description" content="প্রিমিয়াম ডিজিটাল প্রোডাক্টের দোকান · তাৎক্ষণিক ডেলিভারি · ওয়ালেট ও রেফারেল আয়">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://adbox-shop.vercel.app/og-cover.svg">
+<meta property="og:image" content="og-cover.svg">
 <meta name="twitter:card" content="summary_large_image">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -206,7 +206,7 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
     <div class="loader-icon">
       <svg viewBox="0 0 64 64"><path d="M14 22h36l-4 26a6 6 0 0 1-6 5H24a6 6 0 0 1-6-5L14 22z" opacity=".95"/><path d="M22 22a10 10 0 0 1 20 0" stroke="#fff" stroke-width="4" fill="none"/></svg>
     </div>
-    <div class="loader-title">AdBox Shop</div>
+    <div class="loader-title">ADBOX Tele Shop</div>
     <p id="loader-text">Connecting to store...</p>
     <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
   </div>
@@ -217,7 +217,7 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
   <div class="auth-wrap">
     <div class="auth-brand">
       <div class="auth-logo"><svg viewBox="0 0 64 64"><path d="M14 22h36l-4 26a6 6 0 0 1-6 5H24a6 6 0 0 1-6-5L14 22z"/><path d="M22 22a10 10 0 0 1 20 0" stroke="#0B0F19" stroke-width="4" fill="none" opacity=".55"/></svg></div>
-      <h1>AdBox Shop</h1>
+      <h1>ADBOX Tele Shop</h1>
       <p>Premium Digital Scripts &amp; Mini Apps</p>
     </div>
 
@@ -1026,7 +1026,7 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 <script>
 'use strict';
 /* ════════════════════════════════════════════════════════════
-   AdBox Shop — Client App
+   ADBOX Tele Shop — Client App
    Auth: Firebase Auth (email/password).
    Telegram: GAS-verified initData → deterministic Firebase credentials.
    Security: wallet/orders/commissions are written ONLY by the
@@ -1037,9 +1037,9 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 const firebaseConfig = {
   apiKey: "AIzaSyCsEoijt_i9NA8bX7np3ibxE7Kcpa0u6DM",
   authDomain: "adbox-shop-8e3c3.firebaseapp.com",
-  databaseURL: "https://adbox-shop-8e3c3-default-rtdb.asia-southeast1.firebasedatabase.app",
+  databaseURL: "https://adbox-shop-8e3c3-default-rtdb.firebaseio.com",
   projectId: "adbox-shop-8e3c3",
-  storageBucket: "adbox-shop-8e3c3.firebasestorage.app",
+  storageBucket: "adbox-shop-8e3c3.appspot.com",
   messagingSenderId: "348113788108",
   appId: "1:348113788108:web:b4cc843964f143fe59b669"
 };
@@ -1047,7 +1047,7 @@ const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_Euy
 const AUTH_EMAIL_DOMAIN = "adbox-shop.app";
 /* Login Widget-এর জন্য বটের username (@ ছাড়া)। GAS-এ BOT_TOKEN থাকলেই যথেষ্ট,
    এখানে শুধু স্ক্রিপ্ট তৈরি করার জন্য দরকার। বদলালে শুধু এই লাইনটাই বদলাবেন। */
-const BOT_USERNAME = "PASTE_BOT_USERNAME";
+const BOT_USERNAME = "adboxshopbot";
 
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -1149,7 +1149,7 @@ const hideLoader = () => {
 window.__loaderWatchdog = setTimeout(() => {
   const l = $('app-loader');
   if (!l || getComputedStyle(l).display === 'none') return;
-  try { console.warn('[AdBox] loader watchdog fired — showing auth gate'); } catch (e) {}
+  try { console.warn('[ADBOX] loader watchdog fired — showing auth gate'); } catch (e) {}
   l.style.transition = 'opacity .3s'; l.style.opacity = '0';
   setTimeout(() => { l.style.display = 'none'; }, 300);
   const gate = $('auth-gate');
@@ -1442,10 +1442,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       new Promise(res => setTimeout(() => res(null), 4000))
     ]);
     if (cfg) appConfig = cfg;
-    else console.warn('[AdBox] config load timeout — defaults দিয়ে এগোচ্ছি');
+    else console.warn('[ADBOX] config load timeout — defaults দিয়ে এগোচ্ছি');
   } catch (e) {
     // 🟡 বেনাইন: লগইনের আগে config পড়া না গেলেও সাইট চলবে (permission_denied গুলো চুপচাপ)
-    console.warn('[AdBox] config আগে পড়া যায়নি — লগইনের পরে আবার চেষ্টা হবে (' + ((e && e.code) || 'error') + ')');
+    console.warn('[ADBOX] config আগে পড়া যায়নি — লগইনের পরে আবার চেষ্টা হবে (' + ((e && e.code) || 'error') + ')');
   }
 
   // Telegram inside → GAS verify
@@ -1479,8 +1479,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2026-12-01-m';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
-try { console.info('[AdBox] build', APP_BUILD); } catch (e) {}
+const APP_BUILD = 'v2026-12-01-tg3';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+try { console.info('[ADBOX] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
 window.__lastErr = '';
@@ -1504,7 +1504,7 @@ async function enterApp() {
       const cs = await db.ref('config').once('value');
       const cv = cs.val();
       if (cv) appConfig = cv;
-    } catch (e) { console.warn('[AdBox] config (post-login) —', (e && e.code) || e); }
+    } catch (e) { console.warn('[ADBOX] config (post-login) —', (e && e.code) || e); }
     window.__inApp = true;
     const uid = currentUser.uid;
     const ref = db.ref('users/' + uid);
@@ -1560,7 +1560,7 @@ async function enterApp() {
     $('header-balance').textContent = fmtCur(userState.walletBalance || 0);
 
     // affiliate link
-    const botUsername = appConfig.botUsername || 'AdBoxShopBot';
+    const botUsername = appConfig.botUsername || 'adboxshopbot';
     $('affiliate-link').value = inTelegram
       ? ('https://t.me/' + botUsername + '/app?startapp=' + uid)
       : (location.origin + location.pathname + '?ref=' + uid);
@@ -1797,14 +1797,14 @@ function openProductModal(productId) {
   else demoBtn.style.display = 'none';
 
   $('modal-share-btn').onclick = () => {
-    const shareText = 'Check out "' + (product.title || '') + '" on AdBox Shop!';
-    const botUsername = appConfig.botUsername || 'AdBoxShopBot';
+    const shareText = 'Check out "' + (product.title || '') + '" on ADBOX Tele Shop!';
+    const botUsername = appConfig.botUsername || 'adboxshopbot';
     if (inTelegram) {
       const deepLink = 'https://t.me/' + botUsername + '/app?startapp=' + currentUser.uid + '_' + product.id;
       tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(deepLink) + '&text=' + encodeURIComponent(shareText));
     } else {
       const link = location.origin + location.pathname + '?ref=' + currentUser.uid + '&startapp=' + currentUser.uid + '_' + product.id;
-      if (navigator.share) navigator.share({ title: product.title || 'AdBox Shop', text: shareText, url: link }).catch(() => {});
+      if (navigator.share) navigator.share({ title: product.title || 'ADBOX Tele Shop', text: shareText, url: link }).catch(() => {});
       else navigator.clipboard.writeText(link).then(() => showToast('🔗 Share link copied!'));
     }
   };
@@ -1860,7 +1860,7 @@ function reviewItemHTML(r, showProduct) {
 async function renderSellerCard(product) {
   const el = $('modal-seller-card'); if (!el) return;
   if (!product.sellerId) {
-    el.innerHTML = '<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:10px 12px;font-size:.83rem;display:flex;align-items:center;gap:6px;">🏬 Sold by <strong>' + escHtml(appConfig.storeName || 'AdBox Shop') + '</strong>' + verifiedBadgeSVG(17, '#F59E0B') + ' <span style="color:#F59E0B;font-weight:700;font-size:.73rem;">Official</span></div>';
+    el.innerHTML = '<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:10px 12px;font-size:.83rem;display:flex;align-items:center;gap:6px;">🏬 Sold by <strong>' + escHtml(appConfig.storeName || 'ADBOX Tele Shop') + '</strong>' + verifiedBadgeSVG(17, '#F59E0B') + ' <span style="color:#F59E0B;font-weight:700;font-size:.73rem;">Official</span></div>';
     return;
   }
   el.innerHTML = '<div class="text-muted" style="font-size:.8rem;"><i class="fas fa-spinner fa-spin"></i> Loading seller...</div>';
@@ -2590,7 +2590,7 @@ function applyFeatureGates() {
 /* ═══════════════ PWA (ফোনে ইনস্টল) ═══════════════ */
 (function initPWA() {
   if (!featOn('pwa')) return;
-  const cfg = { name: appConfig.storeName || 'AdBox Shop', start_url: location.pathname, display: 'standalone',
+  const cfg = { name: appConfig.storeName || 'ADBOX Tele Shop', start_url: location.pathname, display: 'standalone',
     background_color: '#0B0F19', theme_color: '#0B0F19' };
   try {
     const link = document.createElement('link');
@@ -2907,9 +2907,9 @@ async function safeInitProfile(uid, unameRaw) {
   let wrote = 0;
   for (const pair of fields) {
     try { await ref.child(pair[0]).set(pair[1]); wrote++; }
-    catch (e) { console.warn('[AdBox] profile field "' + pair[0] + '" blocked:', e && e.code); }
+    catch (e) { console.warn('[ADBOX] profile field "' + pair[0] + '" blocked:', e && e.code); }
   }
-  console.info('[AdBox] profile bootstrap wrote ' + wrote + '/3 fields');
+  console.info('[ADBOX] profile bootstrap wrote ' + wrote + '/3 fields');
 
   // বাকি ফিল্ড (walletBalance, joinDate, status, totalRefers…) সার্ভারই বসাবে
   try { await gas('syncUser', { username: uname }); } catch (e) {}
@@ -3617,7 +3617,7 @@ async function openOfficialProfile() {
   const prods = allProducts.filter(x => !x.sellerId);
   const reviews = await fetchReviewsBy('sellerId', 'official');
   const avg = calcAvg(reviews);
-  const name = appConfig.storeName || 'AdBox Shop';
+  const name = appConfig.storeName || 'ADBOX Tele Shop';
   body.innerHTML =
     '<div style="text-align:center;margin-bottom:14px;"><div style="width:76px;height:76px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#B45309);display:inline-flex;align-items:center;justify-content:center;font-size:2rem;border:3px solid #FBBF24;">🏬</div>'
     + '<h3 style="margin-top:8px;display:flex;align-items:center;justify-content:center;">' + escHtml(name) + verifiedBadgeSVG(22, '#F59E0B') + '</h3>'

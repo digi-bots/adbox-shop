@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AdBox Shop — Admin Control Panel</title>
+<title>ADBOX Tele Shop — Admin Control Panel</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%236366F1'/%3E%3Cpath d='M32 10l18 10v14c0 12-8 20-18 24-10-4-18-12-18-24V20L32 10z' fill='white' opacity='0.95'/%3E%3Cpath d='M32 22l4 8 9 1-6.5 6 1.6 8.7L32 42.8 23.9 45.7 25.5 37 19 31l9-1 4-8z' fill='%236366F1'/%3E%3C/svg%3E">
 <style>
@@ -196,6 +196,7 @@ tr:hover td{background:var(--panel2)}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
@@ -208,7 +209,7 @@ tr:hover td{background:var(--panel2)}
 <div id="admin-login">
   <div class="login-card">
     <div class="login-logo"><svg viewBox="0 0 64 64"><path d="M32 6l20 11v15c0 13-8.5 22-20 26C20.5 54 12 45 12 32V17L32 6z"/></svg></div>
-    <h1>AdBox <span style="color:var(--indigo2)">Admin</span></h1>
+    <h1>ADBOX <span style="color:var(--indigo2)">Admin</span></h1>
     <p class="sub">Enterprise Control Panel — Authorized Personnel Only</p>
     <div class="error-box" id="login-error"></div>
     <form id="login-form">
@@ -216,6 +217,11 @@ tr:hover td{background:var(--panel2)}
       <div class="field"><label>Password</label><input type="password" id="login-password" class="inp" placeholder="••••••••••" required autocomplete="current-password"></div>
       <button type="submit" class="btn btn-indigo btn-block" id="login-btn" style="padding:13px;font-size:.95rem;"><i class="fas fa-shield-halved"></i> Secure Sign In</button>
     </form>
+    <div style="display:flex;align-items:center;gap:10px;margin:14px 0 4px;color:var(--faint);font-size:.7rem;">
+      <span style="flex:1;height:1px;background:var(--line);"></span><span>অথবা</span><span style="flex:1;height:1px;background:var(--line);"></span>
+    </div>
+    <button class="btn btn-block" id="login-tg" style="padding:13px;font-size:.95rem;background:#229ED9;color:#fff;"><i class="fab fa-telegram"></i> Telegram দিয়ে ঢুকুন</button>
+    <div id="login-tg-msg" style="font-size:.72rem;margin-top:8px;line-height:1.6;color:var(--muted);"></div>
     <p style="text-align:center;color:var(--faint);font-size:.68rem;margin-top:16px;line-height:1.7;"><i class="fas fa-lock"></i> First-time setup: create the admin user in Firebase Console → Authentication,<br>then add its UID to RTDB <span class="mono">admins/&lt;uid&gt;</span> = <span class="mono">true</span></p>
   </div>
 </div>
@@ -249,7 +255,7 @@ tr:hover td{background:var(--panel2)}
   <aside id="sidebar">
     <div class="brand">
       <div class="brand-logo"><svg viewBox="0 0 64 64"><path d="M32 6l20 11v15c0 13-8.5 22-20 26C20.5 54 12 45 12 32V17L32 6z"/></svg></div>
-      <div><h1>AdBox <span style="color:var(--indigo2)">Admin</span></h1><small>Control Panel</small></div>
+      <div><h1>ADBOX <span style="color:var(--indigo2)">Admin</span></h1><small>Control Panel</small></div>
     </div>
     <nav class="nav" id="sidebar-nav">
       <div class="nav-section">Overview</div>
@@ -461,7 +467,7 @@ tr:hover td{background:var(--panel2)}
           </div>
           <div class="field">
             <label class="f-label">ইনলাইন বাটন (প্রতি লাইনে: লেখা | https://link · অ্যাপে: লেখা | app:/wallet)</label>
-            <textarea id="bc2-buttons" class="inp mono" rows="3" style="font-size:.74rem;" placeholder="🛍 শপে যান | https://adbox-shop.vercel.app&#10;💰 ওয়ালেট | app:/wallet&#10;📞 সাপোর্ট | https://t.me/adboxsupport"></textarea>
+            <textarea id="bc2-buttons" class="inp mono" rows="3" style="font-size:.74rem;" placeholder="🛍 শপে যান | app:/&#10;💰 ওয়ালেট | app:/wallet&#10;📞 সাপোর্ট | https://t.me/adboxsupport"></textarea>
           </div>
           <div class="grid-2">
             <div class="field"><label class="f-label">শিডিউল (ঐচ্ছিক — খালি = এখনই)</label><input type="datetime-local" id="bc2-schedule" class="inp"></div>
@@ -782,6 +788,7 @@ tr:hover td{background:var(--panel2)}
             <button class="btn btn-indigo btn-sm" id="sa-save"><i class="fas fa-check"></i> সেভ করুন</button>
             <button class="btn btn-ghost btn-sm" id="sa-test"><i class="fab fa-telegram"></i> টেস্ট মেসেজ</button>
             <button class="btn btn-ghost btn-sm" id="sa-gascheck"><i class="fas fa-stethoscope"></i> GAS অবস্থা দেখুন</button>
+            <button class="btn btn-ghost btn-sm" id="sa-selftest"><i class="fas fa-vial-circle-check"></i> পূর্ণ ডায়াগনস্টিক</button>
           </div>
           <div id="sa-out" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
         </div>
@@ -799,7 +806,7 @@ tr:hover td{background:var(--panel2)}
             <div class="field"><label class="f-label">Direct Commission %</label><input type="number" id="set-directCommission" class="inp" min="0" max="100" step="0.5"></div>
             <div class="field"><label class="f-label">Lifetime Commission %</label><input type="number" id="set-lifetimeCommission" class="inp" min="0" max="100" step="0.5"></div>
             <div class="field"><label class="f-label">USDT Rate (৳ per $1)</label><input type="number" id="set-usdtRate" class="inp" min="1"></div>
-            <div class="field"><label class="f-label">Bot Username</label><input id="set-botUsername" class="inp" placeholder="AdBoxShopBot (deep link / channel post)"></div>
+            <div class="field"><label class="f-label">Bot Username</label><input id="set-botUsername" class="inp" placeholder="adboxshopbot (deep link / channel post)"></div>
             <div class="field"><label class="f-label">Notify Chat ID</label><input id="set-notifyChatId" class="inp" placeholder="-1001234567890 বা 7091234567"></div>
             <div class="field"><label class="f-label">AutoVerify Min Sales</label><input type="number" id="set-autoVerifyMinSales" class="inp" min="0" placeholder="5"></div>
             <div class="field"><label class="f-label">AutoVerify Min Amount (৳)</label><input type="number" id="set-autoVerifyMinAmount" class="inp" min="0" placeholder="5000"></div>
@@ -902,7 +909,7 @@ tr:hover td{background:var(--panel2)}
 
           <div style="border:1px dashed rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.73rem;line-height:1.7;">
             <b>📱 Telegram মিনি-অ্যাপ URL (BotFather-এ এটাই দেবেন):</b><br>
-            <code id="lk-miniurl" style="user-select:all;background:rgba(255,255,255,.08);padding:3px 6px;border-radius:6px;display:inline-block;margin:4px 0;">https://adbox-shop.vercel.app/</code>
+            <code id="lk-miniurl" style="user-select:all;background:rgba(255,255,255,.08);padding:3px 6px;border-radius:6px;display:inline-block;margin:4px 0;">—</code>
             <button class="btn btn-ghost btn-sm" id="lk-miniurl-copy" style="margin-left:6px;"><i class="fas fa-copy"></i></button>
             <div style="color:var(--muted);">
               • <b>?startup=</b> বা অন্য ফাঁকা প্যারামিটার দিলে <b>404 NOT_FOUND</b> আসে — শুধু <code>/</code> বা <code>/app</code> দিন।<br>
@@ -910,10 +917,10 @@ tr:hover td{background:var(--panel2)}
             </div>
           </div>
           <div class="grid-2">
-            <div class="field"><label class="f-label">সাইটের URL 🌐</label><input id="lk-site" class="inp" placeholder="https://adbox-shop.vercel.app"></div>
+            <div class="field"><label class="f-label">সাইটের URL 🌐</label><input id="lk-site" class="inp" placeholder="খালি রাখলে নিজের GAS URL ব্যবহার হবে"></div>
             <div class="field"><label class="f-label">বটের লিংক 🤖</label><input id="lk-bot" class="inp" placeholder="https://t.me/adboxshopbot"></div>
             <div class="field"><label class="f-label">চ্যানেল (@name)</label><input id="lk-channel" class="inp" placeholder="@adboxshopchannel"></div>
-            <div class="field"><label class="f-label">স্টোরের নাম</label><input id="lk-store" class="inp" placeholder="অ্যাডবক্স স্টোর"></div>
+            <div class="field"><label class="f-label">স্টোরের নাম</label><input id="lk-store" class="inp" placeholder="ADBOX Tele Shop"></div>
             <div class="field"><label class="f-label">বাটনের লেখা — সাইট</label><input id="lk-btn-site" class="inp" placeholder="🌐 সাইটে দেখুন"></div>
             <div class="field"><label class="f-label">বাটনের লেখা — বট</label><input id="lk-btn-bot" class="inp" placeholder="🤖 বটে কিনুন"></div>
             <div class="field"><label class="f-label">বাটনের লেখা — চ্যানেল</label><input id="lk-btn-ch" class="inp" placeholder="📢 চ্যানেল"></div>
@@ -976,13 +983,13 @@ tr:hover td{background:var(--panel2)}
 <div id="toast"></div>
 <script>
 'use strict';
-/* ═══════════ AdBox Admin — Core ═══════════ */
+/* ═══════════ ADBOX Tele Shop — Admin — Core ═══════════ */
 const firebaseConfig = {
   apiKey: "AIzaSyCsEoijt_i9NA8bX7np3ibxE7Kcpa0u6DM",
   authDomain: "adbox-shop-8e3c3.firebaseapp.com",
-  databaseURL: "https://adbox-shop-8e3c3-default-rtdb.asia-southeast1.firebasedatabase.app",
+  databaseURL: "https://adbox-shop-8e3c3-default-rtdb.firebaseio.com",
   projectId: "adbox-shop-8e3c3",
-  storageBucket: "adbox-shop-8e3c3.firebasestorage.app",
+  storageBucket: "adbox-shop-8e3c3.appspot.com",
   messagingSenderId: "348113788108",
   appId: "1:348113788108:web:b4cc843964f143fe59b669"
 };
@@ -1114,7 +1121,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-m';
+const PANEL_BUILD = 'v2026-12-01-tg3';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
@@ -1152,6 +1159,35 @@ $('login-form').addEventListener('submit', async (e) => {
     errBox.textContent = '❌ ' + ((err.code || '').includes('wrong-password') || (err.code || '').includes('invalid-credential') ? 'Email অথবা password ভুল।' : (err.message || err.code));
     errBox.style.display = 'block';
     btn.disabled = false; btn.innerHTML = '<i class="fas fa-shield-halved"></i> Secure Sign In';
+  }
+});
+
+/* ═══════════ 🎫 Telegram দিয়ে অ্যাডমিন লগইন ═══════════
+   Telegram Mini App-এর ভেতরে খুললে initData দিয়েই ঢুকে যাবে (পাসওয়ার্ড লাগবে না)।
+   বাইরের ব্রাউজারে খুললে Telegram Login Widget দেখাবে। */
+$('login-tg').addEventListener('click', async () => {
+  const msg = $('login-tg-msg');
+  const btn = $('login-tg');
+  const inTg = !!(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData);
+  if (!inTg) {
+    msg.innerHTML = '⚠️ এই বাটনটা <b>Telegram Mini App</b>-এর ভেতরে কাজ করে।<br>'
+      + 'বাইরে থেকে ঢুকতে উপরে ইমেইল/পাসওয়ার্ড ব্যবহার করুন, অথবা বটে <code>/admin</code> লিখুন।';
+    return;
+  }
+  btn.disabled = true;
+  msg.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Telegram যাচাই করছি…';
+  try {
+    const r = await gas('telegramAuth', { initData: window.Telegram.WebApp.initData });
+    if (!r.ok) { msg.innerHTML = '❌ ' + esc(r.error || 'যাচাই ব্যর্থ'); btn.disabled = false; return; }
+    if (!r.isAdmin) {
+      msg.innerHTML = '⛔ এই Telegram অ্যাকাউন্ট অ্যাডমিন নয়।<br>আপনার UID: <b>' + esc(r.uid || '—') + '</b> — '
+        + 'Settings → আইডি তালিকায় যোগ করুন, অথবা RTDB-তে <code>admins/&lt;uid&gt;=true</code> দিন।';
+      btn.disabled = false; return;
+    }
+    msg.innerHTML = '✅ অ্যাডমিন নিশ্চিত — ঢুকছি…';
+    await auth.signInWithEmailAndPassword(r.email, r.password);
+  } catch (e) {
+    msg.innerHTML = '❌ ' + esc(e.message || e); btn.disabled = false;
   }
 });
 
@@ -2175,12 +2211,16 @@ async function saGasCheck() {
       return;
     }
     const verOk = String(d.version || '') >= 'v2026-12-01';   // পুরনো ৩-আর্গুমেন্ট যুগের চেয়ে নতুন কি না
-    const hmacOk = d.hmacArgs === 2;
+    /* ⭐ আসল বিচার: চালু কোডে HMAC সত্যিই কাজ করছে কি না (আর্গুমেন্ট গোনা নয়) */
+    const hk = d.hmacKey || {};
+    const hmacOk = hk.ok === true;
     $('sa-out').innerHTML =
       '<div style="line-height:1.9;">' +
       (verOk ? '🟢' : '🔴') + ' GAS version: <b>' + esc(d.version || '?') + '</b>' +
       (verOk ? '' : ' <span style="color:#FCA5A5;">← পুরনো! নতুন Code.gs পেস্ট করে New version দিন</span>') + '<br>' +
-      (hmacOk ? '🟢' : '🔴') + ' HMAC আর্গুমেন্ট: <b>' + (d.hmacArgs === 3 ? '৩টি (পুরনো বাগ)' : '২টি (ঠিক)') + '</b><br>' +
+      (hmacOk ? '🟢' : '🔴') + ' HMAC (Telegram যাচাই): <b>' + (hmacOk ? 'কাজ করছে — ' + (hk.bytes || 32) + ' বাইট' : 'ভাঙা') + '</b>' +
+      (hmacOk ? '' : (hk.error ? ' <span style="color:#FCA5A5;">← ' + esc(hk.error) + '</span>'
+                              : ' <span style="color:#FCA5A5;">← পুরনো কোড, নতুন Code.gs পেস্ট করে New version দিন</span>')) + '<br>' +
       (d.hasBotToken ? '🟢' : '🔴') + ' BOT_TOKEN: ' + (d.hasBotToken ? 'আছে' : 'নেই') + '<br>' +
       (d.hasBackendPassword ? '🟢' : '🔴') + ' BACKEND_PASSWORD: ' + (d.hasBackendPassword ? 'আছে' : 'নেই') + '<br>' +
       (d.publishSite ? '🟢' : '🔴') + ' সাইট লিংক পাবলিশ: ' + (d.publishSite ? 'চালু' : 'বন্ধ') + '<br>' +
@@ -2191,9 +2231,37 @@ async function saGasCheck() {
   }
 }
 
+/* ⭐ পূর্ণ ডায়াগনস্টিক — Telegram-ভিত্তিক পুরো পথ (HMAC → বট → অ্যাকাউন্ট → লগইন → DB) */
+async function saSelfTest() {
+  const box = $('sa-out');
+  box.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পুরো পথ পরীক্ষা করছি… (৫-১৫ সেকেন্ড)';
+  try {
+    const res = await fetch(GAS_URL + (GAS_URL.indexOf('?') > -1 ? '&' : '?') + 'selftest=1');
+    const txt = await res.text();
+    let d = null;
+    try { d = JSON.parse(txt); } catch (e) {}
+    if (!d || !d.checks) {
+      box.innerHTML = '<span style="color:#FCA5A5;">❌ উত্তর পড়া গেল না।<br><code>' + esc(String(txt || '').slice(0, 160)) + '</code></span>';
+      return;
+    }
+    let html = '<div style="line-height:1.95;">';
+    html += '<div style="margin-bottom:8px;font-weight:600;">' + (d.ok ? '🟢' : '🔴') + ' ' + esc(d.summary || '') + '</div>';
+    d.checks.forEach(c => {
+      html += (c.ok ? '🟢' : '🔴') + ' <b>' + esc(c.name) + '</b>' +
+              (c.detail ? ' <span style="color:var(--muted);">— ' + esc(c.detail) + '</span>' : '') + '<br>';
+    });
+    html += '<div style="margin-top:8px;color:var(--muted);font-size:12px;">GAS ' + esc(d.version || '?') + '</div>';
+    html += '</div>';
+    box.innerHTML = html;
+  } catch (e) {
+    box.innerHTML = '<span style="color:#FCA5A5;">❌ নেটওয়ার্ক এরর: ' + esc(e.message || e) + '</span>';
+  }
+}
+
 if ($('sa-save')) {
   $('sa-save').addEventListener('click', saSave);
   if ($('sa-gascheck')) $('sa-gascheck').addEventListener('click', saGasCheck);
+  if ($('sa-selftest')) $('sa-selftest').addEventListener('click', saSelfTest);
   $('sa-find').addEventListener('click', saFind);
   $('sa-check').addEventListener('click', saCheck);
   $('sa-test').addEventListener('click', saTest);
@@ -2297,7 +2365,8 @@ async function loadLinkStyle() {
     if ($('lk-publish')) $('lk-publish').checked = L.publishSite !== false;
     renderPublishState();
     const mini = cleanSiteUrl($('lk-site').value || (location.origin));
-    if ($('lk-miniurl')) $('lk-miniurl').textContent = mini + '/';
+    /* 🌐 সাইট = GAS নিজেই: siteUrl খালি হলে GAS-এর deploy URL-ই দেখাই */
+    if ($('lk-miniurl')) $('lk-miniurl').textContent = (mini || GAS_URL.replace(/[?#].*$/, '')) + '/';
   } catch (e) {}
 }
 function renderPublishState() {
@@ -3622,7 +3691,7 @@ $('settings-save-btn').addEventListener('click', async () => {
   try {
     let latest = {}; try { latest = (await getOnce('config')) || {}; } catch (e) {}
     const cfg = Object.assign({}, latest, {
-      storeName: $('set-storeName').value.trim() || 'AdBox Shop',
+      storeName: $('set-storeName').value.trim() || 'ADBOX Tele Shop',
       supportHandle: $('set-supportHandle').value.trim(),
       currencySymbol: $('set-currencySymbol').value.trim() || '৳',
       currencyCode: $('set-currencyCode').value.trim() || 'BDT',
