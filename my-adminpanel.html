@@ -1126,7 +1126,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-tg6';
+const PANEL_BUILD = 'v2026-12-01-tg7';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
@@ -2426,6 +2426,7 @@ function cleanSiteUrl(u) {
 function linkStylePayload() {
   return {
     publishSite: $('lk-publish') ? $('lk-publish').checked : true,
+    miniAppUrl: ($('lk-miniapp') ? $('lk-miniapp').value.trim() : ''),
     siteUrl: cleanSiteUrl($('lk-site').value),
     botUrl: $('lk-bot').value.trim(),
     channel: $('lk-channel').value.trim(),
@@ -2473,6 +2474,14 @@ async function postPromoNow() {
 }
 
 $('lk-save').addEventListener('click', saveLinkStyle);
+/* 📱 মিনি অ্যাপ URL — দ্রুত বাছাই */
+function _setMini(v) { if ($('lk-miniapp')) $('lk-miniapp').value = v; }
+if ($('lk-miniapp-gas')) $('lk-miniapp-gas').addEventListener('click', () => _setMini(''));
+if ($('lk-miniapp-vercel')) $('lk-miniapp-vercel').addEventListener('click', () => _setMini('https://adbox-shop.vercel.app/app'));
+if ($('lk-miniapp-custom')) $('lk-miniapp-custom').addEventListener('click', () => {
+  const v = prompt('মিনি অ্যাপের URL দিন (https://…):', $('lk-miniapp').value || 'https://');
+  if (v !== null) _setMini(v.trim());
+});
 if ($('lk-publish')) $('lk-publish').addEventListener('change', renderPublishState);
 if ($('lk-miniurl-copy')) $('lk-miniurl-copy').addEventListener('click', () => {
   const t = $('lk-miniurl') ? $('lk-miniurl').textContent.trim() : '';
