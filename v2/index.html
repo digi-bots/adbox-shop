@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>ADBOX Tele SHOP</title>
+<meta name="description" content="ADBOX Tele SHOP — ডিজিটাল প্রোডাক্টের টেলিগ্রাম শপ">
+<meta property="og:title" content="ADBOX Tele SHOP">
+<meta property="og:description" content="ডিজিটাল প্রোডাক্টের টেলিগ্রাম শপ — ওয়ালেট, সেলার সেন্টার, ইনস্ট্যান্ট ডেলিভারি">
+<meta name="theme-color" content="#0B0F19">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="apple-touch-icon" href="/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -31,7 +37,7 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 #store-loader{text-align:center;display:flex;flex-direction:column;align-items:center}
 .loader-icon-glow{width:80px;height:80px;border-radius:24px;display:flex;align-items:center;justify-content:center;
  font-size:36px;color:#fff;margin-bottom:20px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);
- box-shadow:0 10px 30px rgba(59,130,246,.4);animation:floatPulse 2s infinite ease-in-out}
+ box-shadow:0 10px 30px rgba(59,130,246,.4);animation:floatPulse 2s infinite ease-in-out;overflow:hidden;padding:2px}
 @keyframes floatPulse{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.05);box-shadow:0 15px 40px rgba(139,92,246,.6)}}
 .loader-title{font-size:2rem;font-weight:800;margin-bottom:8px;letter-spacing:-.5px;
  background:linear-gradient(to right,#60A5FA,#A78BFA);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
@@ -248,8 +254,9 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 <!-- ═══ লোডার ═══ -->
 <div id="app-loader">
   <div id="store-loader">
-    <div class="loader-icon-glow"><i class="fas fa-store"></i></div>
-    <div class="loader-title" id="storeTitle">ADBOX</div>
+    <div class="loader-icon-glow" id="brandLogoBox"><img id="brandLogo" src="/logo.svg" alt="ADBOX Tele SHOP" style="width:100%;height:100%;object-fit:contain;border-radius:20px"></div>
+    <div class="loader-title" id="storeTitle">ADBOX Tele SHOP</div>
+    <p id="brandTagline" style="font-size:.78rem;color:#64748B;margin-bottom:10px;letter-spacing:.3px">সব ডিজিটাল প্রোডাক্ট এক জায়গায়</p>
     <p id="loader-text">লোড হচ্ছে…</p>
     <div id="loader-progress-container"><div id="loader-progress-bar"></div></div>
     <div id="boot-trace" style="font-size:.62rem;color:#475569;margin-top:16px;font-family:monospace"></div>
