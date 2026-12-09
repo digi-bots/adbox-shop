@@ -241,8 +241,8 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
         + 'নেটওয়ার্ক/ডিএনএস সমস্যা, বিজ্ঞাপন-ব্লকার বা অপারেটরের ব্লক থাকতে পারে।');
       return true;
     }
-    if (!window.__adminBoot) {
-      window.__bootFail('টুল লোড হচ্ছে না',
+    if (!window.__shopBoot) {
+      window.__bootFail('স্টোর শুরু হচ্ছে না',
         'Firebase পাওয়া গেছে কিন্তু প্যানেল স্ক্রিপ্ট সচল হয়নি। '
         + '<br><span style="font-family:monospace;font-size:.7rem;opacity:.8;">' + (window.__bootTrace.join(' · ') || '—') + '</span>');
       return true;
@@ -1118,7 +1118,7 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 const firebaseConfig = {
   apiKey: "AIzaSyCsEoijt_i9NA8bX7np3ibxE7Kcpa0u6DM",
   authDomain: "adbox-shop-8e3c3.firebaseapp.com",
-  databaseURL: "https://adbox-shop-8e3c3-default-rtdb.firebaseio.com",
+  databaseURL: "https://adbox-shop-8e3c3-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "adbox-shop-8e3c3",
   storageBucket: "adbox-shop-8e3c3.appspot.com",
   messagingSenderId: "348113788108",
@@ -1539,6 +1539,9 @@ function enforceTelegramOnly() {
 
 
 /* ═══════════ 3. APP BOOT ═══════════ */
+/* বুট সফল হলে গার্ড এই ফ্ল্যাগ দেখে (চিরকাল স্পিনার ঠেকাতে) */
+window.__shopBoot = true;
+try { window.__boot('shop init'); } catch (e) {}
 document.addEventListener('DOMContentLoaded', async () => {
   /* 🔒 Telegram-এর বাইরে → ফর্ম ছাড়া শুধু "টেলিগ্রামে খুলুন" কার্ড, আর এখানেই থামি */
   if (typeof enforceTelegramOnly === 'function' && enforceTelegramOnly()) return;
@@ -1596,7 +1599,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2026-12-01-tg8';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-tg9';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[ADBOX] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
