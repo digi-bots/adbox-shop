@@ -199,6 +199,60 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 </head>
 <body>
+<div id="net-fail-box" style="display:none;position:fixed;inset:0;z-index:99999;background:var(--bg,#0B1220);align-items:center;justify-content:center;text-align:center;padding:24px;"><div style="max-width:460px;"></div></div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   🔴 "চিরকাল স্পিনার" প্রতিরক্ষা — Firebase CDN ব্লক/স্লো হলে
+   (বাংলাদেশে মোবাইল অপারেটরে gstatic.com মাঝে মাঝে ব্লক থাকে)
+   নির্দিষ্ট সময়ে কিছুই না হলে লোডার সরিয়ে আসল কারণ + রিট্রাই দেখাই।
+   ══════════════════════════════════════════════════════════════════ */
+(function () {
+  var started = Date.now();
+  window.__bootTrace = [];
+  window.__boot = function (m) { try { window.__bootTrace.push(((Date.now() - started) / 1000).toFixed(1) + 's ' + m); } catch (e) {} };
+
+  window.__bootFail = function (friendly, detail) {
+    try {
+      var el = document.querySelectorAll('net-fail');  /* প্লেসহোল্ডার */
+      var box = document.getElementById('net-fail-box');
+      if (box) {
+        box.innerHTML = '<div style="font-size:2.2rem;margin-bottom:10px;">📡</div>'
+          + '<h2 style="margin-bottom:8px;font-size:1.1rem;">' + (friendly || 'লোড হচ্ছে না') + '</h2>'
+          + '<p style="color:#94A3B8;font-size:.82rem;line-height:1.7;margin-bottom:14px;">' + (detail || '') + '</p>'
+          + '<button onclick="location.reload()" style="padding:12px 22px;border:none;border-radius:10px;background:#6366F1;color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;margin:4px;">🔄 আবার চেষ্টা করুন</button>'
+          + '<div style="margin-top:14px;font-size:.7rem;color:#64748B;line-height:1.7;">'
+          + 'বারবার হলে: VPN চালু করুন / অন্য নেটওয়ার্ক (ওয়াইফাই) / ব্রাউজার আপডেট করুন।</div>';
+        box.style.display = 'flex';
+      }
+      var ld = document.getElementById('loader') ;
+      if (ld) ld.style.display = 'none';
+      var lg = document.getElementById('auth-card'); if (lg) lg.style.display = 'none';
+    } catch (e) {}
+  };
+
+  function check() {
+    var t = (Date.now() - started) / 1000;
+    var hasFb = (typeof firebase !== 'undefined');
+    window.__boot('fb=' + hasFb + ' t=' + t.toFixed(1));
+    if (!hasFb) {
+      window.__bootFail('Firebase লোড হয়নি',
+        'ব্রাউজার Google-এর স্ক্রিপ্ট (gstatic.com) আনতে পারছে না — এটাই সবচেয়ে সাধারণ কারণ।<br>'
+        + 'নেটওয়ার্ক/ডিএনএস সমস্যা, বিজ্ঞাপন-ব্লকার বা অপারেটরের ব্লক থাকতে পারে।');
+      return true;
+    }
+    if (!window.__adminBoot) {
+      window.__bootFail('টুল লোড হচ্ছে না',
+        'Firebase পাওয়া গেছে কিন্তু প্যানেল স্ক্রিপ্ট সচল হয়নি। '
+        + '<br><span style="font-family:monospace;font-size:.7rem;opacity:.8;">' + (window.__bootTrace.join(' · ') || '—') + '</span>');
+      return true;
+    }
+    return false;
+  }
+  setTimeout(function () { if (!check()) setTimeout(function () { check(); }, 5000); }, 12000);
+})();
+</script>
+
 
 <!-- ═══════════ LOADER ═══════════ -->
 <div id="app-loader">
@@ -1542,7 +1596,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2026-12-01-tg7';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-tg8';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[ADBOX] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */

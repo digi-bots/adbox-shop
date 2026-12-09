@@ -205,6 +205,59 @@ html.is-embed, html.is-embed body{overscroll-behavior:contain}
 </head>
 <body>
 
+
+<script>
+/* ══════════════════════════════════════════════════════════════════
+   🔴 "চিরকাল স্পিনার" প্রতিরক্ষা — Firebase CDN ব্লক/স্লো হলে
+   (বাংলাদেশে মোবাইল অপারেটরে gstatic.com মাঝে মাঝে ব্লক থাকে)
+   নির্দিষ্ট সময়ে কিছুই না হলে লোডার সরিয়ে আসল কারণ + রিট্রাই দেখাই।
+   ══════════════════════════════════════════════════════════════════ */
+(function () {
+  var started = Date.now();
+  window.__bootTrace = [];
+  window.__boot = function (m) { try { window.__bootTrace.push(((Date.now() - started) / 1000).toFixed(1) + 's ' + m); } catch (e) {} };
+
+  window.__bootFail = function (friendly, detail) {
+    try {
+      var el = document.querySelectorAll('net-fail');  /* প্লেসহোল্ডার */
+      var box = document.getElementById('net-fail-box');
+      if (box) {
+        box.innerHTML = '<div style="font-size:2.2rem;margin-bottom:10px;">📡</div>'
+          + '<h2 style="margin-bottom:8px;font-size:1.1rem;">' + (friendly || 'লোড হচ্ছে না') + '</h2>'
+          + '<p style="color:#94A3B8;font-size:.82rem;line-height:1.7;margin-bottom:14px;">' + (detail || '') + '</p>'
+          + '<button onclick="location.reload()" style="padding:12px 22px;border:none;border-radius:10px;background:#6366F1;color:#fff;font-weight:700;font-size:.9rem;cursor:pointer;margin:4px;">🔄 আবার চেষ্টা করুন</button>'
+          + '<div style="margin-top:14px;font-size:.7rem;color:#64748B;line-height:1.7;">'
+          + 'বারবার হলে: VPN চালু করুন / অন্য নেটওয়ার্ক (ওয়াইফাই) / ব্রাউজার আপডেট করুন।</div>';
+        box.style.display = 'flex';
+      }
+      var ld = document.getElementById('admin-loader') || document.getElementById('loader');
+      if (ld) ld.style.display = 'none';
+      var lg = document.getElementById('admin-login'); if (lg) lg.style.display = 'none';
+    } catch (e) {}
+  };
+
+  function check() {
+    var t = (Date.now() - started) / 1000;
+    var hasFb = (typeof firebase !== 'undefined');
+    window.__boot('fb=' + hasFb + ' t=' + t.toFixed(1));
+    if (!hasFb) {
+      window.__bootFail('Firebase লোড হয়নি',
+        'ব্রাউজার Google-এর স্ক্রিপ্ট (gstatic.com) আনতে পারছে না — এটাই সবচেয়ে সাধারণ কারণ।<br>'
+        + 'নেটওয়ার্ক/ডিএনএস সমস্যা, বিজ্ঞাপন-ব্লকার বা অপারেটরের ব্লক থাকতে পারে।');
+      return true;
+    }
+    if (!window.__adminBoot) {
+      window.__bootFail('টুল লোড হচ্ছে না',
+        'Firebase পাওয়া গেছে কিন্তু প্যানেল স্ক্রিপ্ট সচল হয়নি। '
+        + '<br><span style="font-family:monospace;font-size:.7rem;opacity:.8;">' + (window.__bootTrace.join(' · ') || '—') + '</span>');
+      return true;
+    }
+    return false;
+  }
+  setTimeout(function () { if (!check()) setTimeout(function () { check(); }, 5000); }, 12000);
+})();
+</script>
+
 <div id="admin-loader"><div class="spinner"></div></div>
 
 <!-- ═══════════ LOGIN ═══════════ -->
@@ -229,6 +282,11 @@ html.is-embed, html.is-embed body{overscroll-behavior:contain}
 </div>
 
 <!-- ═══════════ ACCESS DENIED ═══════════ -->
+
+<!-- 📡 নেটওয়ার্ক/CDN ব্যর্থতা — স্পিনারের বদলে আসল কারণ -->
+<div id="net-fail-box" style="display:none;position:fixed;inset:0;z-index:9999;background:var(--bg);align-items:center;justify-content:center;text-align:center;padding:24px;">
+  <div style="max-width:460px;"></div>
+</div>
 <div id="access-denied" style="display:none;position:fixed;inset:0;z-index:9997;background:var(--bg);align-items:center;justify-content:center;text-align:center;padding:24px;">
   <div>
     <i class="fas fa-user-slash" style="font-size:3rem;color:var(--red);margin-bottom:16px;"></i>
@@ -912,6 +970,19 @@ html.is-embed, html.is-embed body{overscroll-behavior:contain}
           <div style="border:1px dashed rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.73rem;line-height:1.7;">
             <b>📱 Telegram মিনি-অ্যাপ URL (BotFather-এ এটাই দেবেন):</b><br>
             <code id="lk-miniurl" style="user-select:all;background:rgba(255,255,255,.08);padding:3px 6px;border-radius:6px;display:inline-block;margin:4px 0;">—</code>
+            <div style="margin:10px 0 0;padding:10px 12px;border:1px solid rgba(99,102,241,.4);background:rgba(99,102,241,.1);border-radius:12px;">
+              <label class="f-label" style="margin-bottom:6px;display:block;">📱 মিনি অ্যাপের URL — বটের "শপ খুলুন" বাটন যা খুলবে</label>
+              <input id="lk-miniapp" class="inp" placeholder="খালি = GAS-এর নিজের URL (সুপারিশ)">
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                <button class="btn btn-ghost btn-sm" id="lk-miniapp-gas" type="button">GAS নিজের URL</button>
+                <button class="btn btn-ghost btn-sm" id="lk-miniapp-vercel" type="button">Vercel-এর /app</button>
+                <button class="btn btn-ghost btn-sm" id="lk-miniapp-custom" type="button">নিজের ডোমেইন…</button>
+              </div>
+              <div style="font-size:.72rem;color:var(--muted);margin-top:8px;line-height:1.7;">
+                ⚠️ <b>Vercel</b> রাখলে সাইটের কোড Vercel থেকে আসবে (GitHub পুশ = আপডেট)।
+                <b>GAS</b> রাখলে সব এক জায়গায় — বাইরের হোস্টিং লাগে না। সেভ করলেই সাথে সাথে কাজে লাগবে।
+              </div>
+            </div>
             <button class="btn btn-ghost btn-sm" id="lk-miniurl-copy" style="margin-left:6px;"><i class="fas fa-copy"></i></button>
             <div style="color:var(--muted);">
               • <b>?startup=</b> বা অন্য ফাঁকা প্যারামিটার দিলে <b>404 NOT_FOUND</b> আসে — শুধু <code>/</code> বা <code>/app</code> দিন।<br>
@@ -1126,7 +1197,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-tg7';
+const PANEL_BUILD = 'v2026-12-01-tg8';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
