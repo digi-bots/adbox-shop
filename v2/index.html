@@ -1,294 +1,870 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>ADBOX Tele Shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#0B1220;--card:#131C2E;--card2:#1B2740;--line:#26334D;--txt:#E7EDF7;--mut:#8FA3BF;
---pri:#6366F1;--pri2:#818CF8;--ok:#22C55E;--warn:#F59E0B;--red:#EF4444;--tg:#229ED9}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
-font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Noto Sans Bengali',sans-serif}
-body{padding-bottom:76px;overscroll-behavior-y:contain}
+:root{
+ --font:'Inter','Noto Sans Bengali',system-ui,sans-serif;
+ --bg:#0B0F19; --surface:#1E293B; --surface2:#27354D; --line:#334155;
+ --txt:#F8FAFC; --muted:#9CA3AF; --primary:#3B82F6; --glow:rgba(59,130,246,.25);
+ --success:#10B981; --danger:#EF4444; --warning:#F59E0B; --secondary:#8B5CF6;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--txt);
+ -webkit-font-smoothing:antialiased;overflow-x:hidden}
+#app{max-width:500px;margin:0 auto;padding-bottom:96px}
+.page{display:none;padding:14px;animation:fadeUp .28s ease-out}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 .hide{display:none!important}
-.center{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:88vh;text-align:center;padding:24px}
-.spin{width:38px;height:38px;border:3px solid var(--line);border-top-color:var(--pri2);border-radius:50%;animation:sp 1s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:.92rem;background:var(--pri);color:#fff;
-cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px}
-.btn:active{transform:scale(.98)}
-.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
-.btn.ok{background:var(--ok)}.btn.red{background:var(--red)}.btn.warn{background:var(--warn);color:#1a1a1a}
-.btn.sm{padding:8px 12px;font-size:.8rem;border-radius:9px}
-.btn.blk{width:100%}
-header{position:sticky;top:0;z-index:20;background:rgba(11,18,32,.94);backdrop-filter:blur(12px);
-border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
-header .logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--pri),#4F46E5);
-display:flex;align-items:center;justify-content:center;font-size:1rem}
-header h1{font-size:.98rem;margin:0;font-weight:800;letter-spacing:.2px}
-header .sub{font-size:.68rem;color:var(--mut);margin:0}
-.wrap{padding:14px 14px 4px;max-width:640px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
-.stat b{display:block;font-size:1.05rem}
-.stat span{font-size:.66rem;color:var(--mut)}
-.prod{display:flex;gap:11px;align-items:center;background:var(--card);border:1px solid var(--line);
-border-radius:14px;padding:10px;margin-bottom:9px}
-.prod img,.prod .ph{width:62px;height:62px;border-radius:11px;object-fit:cover;background:var(--card2);
-display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex:0 0 62px}
-.prod .t{font-size:.86rem;font-weight:700;line-height:1.35;margin-bottom:3px;
-display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.prod .p{font-size:.9rem;font-weight:800;color:var(--pri2)}
-.prod .p s{font-size:.72rem;color:var(--mut);font-weight:500;margin-left:5px}
-.prod .m{font-size:.66rem;color:var(--mut);margin-top:2px}
-.pill{display:inline-block;font-size:.6rem;padding:2px 7px;border-radius:20px;background:rgba(99,102,241,.18);
-color:var(--pri2);font-weight:700;margin-top:4px}
-.pill.ok{background:rgba(34,197,94,.16);color:#4ADE80}
-.pill.warn{background:rgba(245,158,11,.16);color:#FBBF24}
-.pill.red{background:rgba(239,68,68,.16);color:#F87171}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:rgba(19,28,46,.97);
-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;padding:6px 4px 8px}
-nav button{flex:1;background:0;border:0;color:var(--mut);font-family:inherit;font-size:.6rem;font-weight:600;
-padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
-nav button.on{color:var(--pri2)}
-nav button .ic{font-size:1.15rem;line-height:1}
-.inp,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);
-border-radius:11px;padding:11px 12px;font-size:.88rem;font-family:inherit;outline:none}
-.inp:focus{border-color:var(--pri)}
-label{font-size:.72rem;color:var(--mut);display:block;margin:9px 0 5px;font-weight:600}
-.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin:0 -2px}
-.tabs button{flex:0 0 auto;background:var(--card2);border:1px solid var(--line);color:var(--mut);
-border-radius:20px;padding:7px 13px;font-size:.75rem;font-weight:700;font-family:inherit;cursor:pointer}
-.tabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;
-padding:11px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.row .k{font-size:.82rem;font-weight:600}.row .v{font-size:.8rem;color:var(--mut);text-align:right}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:999;background:#1F2A44;
-border:1px solid var(--line);color:#fff;padding:11px 18px;border-radius:12px;font-size:.82rem;
-box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw;text-align:center}
-.sw{position:relative;width:46px;height:26px;flex:0 0 46px}
-.sw input{opacity:0;width:0;height:0}
-.sw i{position:absolute;inset:0;background:var(--card2);border:1px solid var(--line);border-radius:20px;transition:.2s;cursor:pointer}
-.sw i:before{content:'';position:absolute;width:19px;height:19px;border-radius:50%;background:#94A3B8;top:2.5px;left:3px;transition:.2s}
-.sw input:checked + i{background:var(--pri);border-color:var(--pri)}
-.sw input:checked + i:before{transform:translateX(19px);background:#fff}
-.money{font-variant-numeric:tabular-nums}
-.empty{text-align:center;color:var(--mut);font-size:.82rem;padding:34px 10px}
-.empty .e{font-size:2.2rem;margin-bottom:8px}
+
+/* ── loader ── */
+#app-loader{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at center,#1E293B 0%,#0B0F19 100%)}
+#store-loader{text-align:center;display:flex;flex-direction:column;align-items:center}
+.loader-icon-glow{width:80px;height:80px;border-radius:24px;display:flex;align-items:center;justify-content:center;
+ font-size:36px;color:#fff;margin-bottom:20px;background:linear-gradient(135deg,#3B82F6,#8B5CF6);
+ box-shadow:0 10px 30px rgba(59,130,246,.4);animation:floatPulse 2s infinite ease-in-out}
+@keyframes floatPulse{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-10px) scale(1.05);box-shadow:0 15px 40px rgba(139,92,246,.6)}}
+.loader-title{font-size:2rem;font-weight:800;margin-bottom:8px;letter-spacing:-.5px;
+ background:linear-gradient(to right,#60A5FA,#A78BFA);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+#loader-text{font-size:.9rem;color:var(--muted);margin-bottom:22px;font-weight:500;animation:pulseText 1.5s infinite}
+@keyframes pulseText{0%,100%{opacity:.6}50%{opacity:1}}
+#loader-progress-container{width:180px;height:6px;background:rgba(255,255,255,.1);border-radius:10px;overflow:hidden;position:relative}
+#loader-progress-bar{position:absolute;top:0;left:-100%;width:100%;height:100%;border-radius:10px;
+ background:linear-gradient(90deg,transparent,#3B82F6,#8B5CF6,transparent);animation:slideGlow 1.5s infinite linear}
+@keyframes slideGlow{100%{left:100%}}
+
+/* ── gate / error ── */
+.gate{position:fixed;inset:0;z-index:99990;background:var(--bg);display:flex;flex-direction:column;
+ align-items:center;justify-content:center;text-align:center;padding:26px}
+.gate .ic{font-size:3.2rem;margin-bottom:14px;color:#3B82F6}
+.gate .ic i{font-family:"Font Awesome 6 Free"!important}
+.gate h2{font-size:1.15rem;margin-bottom:8px}
+.gate p{color:var(--muted);font-size:.85rem;line-height:1.75;max-width:320px;margin-bottom:18px}
+
+/* ── header ── */
+.store-header{display:flex;justify-content:space-between;align-items:center;padding:14px;position:sticky;top:0;z-index:100;
+ background:rgba(11,15,25,.88);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.05);max-width:500px;margin:0 auto}
+.header-left{display:flex;align-items:center;gap:11px;min-width:0}
+.header-left img{width:44px;height:44px;border-radius:50%;border:2px solid var(--primary);object-fit:cover;flex:0 0 44px}
+.user-info{min-width:0}
+.user-info h1{font-size:1.02rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-id{font-size:.72rem;color:var(--muted);background:rgba(255,255,255,.05);padding:2px 6px;border-radius:4px}
+.icon-btn{background:var(--surface);border:1px solid var(--line);color:var(--txt);width:40px;height:40px;border-radius:12px;
+ display:grid;place-items:center;cursor:pointer;font-size:1.05rem;position:relative}
+.badge-dot{position:absolute;top:-5px;right:-5px;background:var(--danger);color:#fff;font-size:.62rem;padding:2px 6px;
+ border-radius:50%;border:2px solid var(--bg);font-weight:800}
+
+/* ── wallet capsule ── */
+.ultra-wallet-capsule{display:inline-flex;align-items:center;background:rgba(15,23,42,.9);
+ border:1px solid rgba(16,185,129,.45);border-radius:50px;padding:2px 3px 2px 8px;margin-left:4px;cursor:pointer;
+ box-shadow:0 0 12px rgba(16,185,129,.2);transition:.25s;vertical-align:middle}
+.ultra-wallet-capsule:active{transform:scale(.94)}
+.ultra-wallet-bal{font-size:.72rem;font-weight:800;color:#10B981;margin-right:5px}
+.ultra-deposit-pill{background:linear-gradient(135deg,#10B981,#3B82F6);color:#fff;font-size:.64rem;font-weight:700;
+ padding:3px 8px;border-radius:50px;display:inline-flex;align-items:center;gap:3px}
+@keyframes pulseDepositGlow{0%,100%{box-shadow:0 0 6px rgba(16,185,129,.4)}50%{box-shadow:0 0 14px rgba(59,130,246,.85)}}
+.ultra-deposit-pill{animation:pulseDepositGlow 2s infinite ease-in-out}
+
+/* ── marquee ── */
+.marquee-container{width:100%;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:10px;
+ overflow:hidden;position:relative;padding:9px 0;margin-bottom:13px;cursor:pointer;display:flex;align-items:center}
+.marquee-track{display:flex;gap:60px;white-space:nowrap;animation:scrollText 38s linear infinite;will-change:transform}
+.marquee-track span{color:#FCD34D;font-size:.82rem;font-weight:600;flex:0 0 auto;padding-right:60px}
+@keyframes scrollText{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ── categories / search ── */
+.category-slider-container{width:100%;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.category-slider-container::-webkit-scrollbar{display:none}
+.category-list{white-space:nowrap;list-style:none;display:flex;gap:8px}
+.cat-item{display:inline-flex;align-items:center;gap:5px;padding:8px 15px;background:rgba(255,255,255,.05);
+ color:var(--muted);border-radius:20px;font-size:.82rem;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.2s}
+.cat-item.active{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:0 4px 12px var(--glow)}
+.search-container{position:relative;margin-bottom:16px}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+#product-search{width:100%;padding:13px 14px 13px 40px;border-radius:14px;background:rgba(30,41,59,.6);
+ border:1px solid var(--line);color:var(--txt);font-family:var(--font);font-size:.92rem;outline:none;transition:.3s}
+#product-search:focus{border-color:var(--primary);background:var(--surface)}
+
+/* ── product grid ── */
+.section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}
+.section-title{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:6px}
+.badge{padding:3px 8px;border-radius:6px;font-weight:700;font-size:.68rem}
+.bg-success{background:rgba(16,185,129,.15);color:var(--success)}
+.bg-danger{background:rgba(239,68,68,.15);color:var(--danger)}
+.bg-warning{background:rgba(245,158,11,.15);color:var(--warning)}
+.bg-primary{background:rgba(59,130,246,.15);color:var(--primary)}
+.pro-add-prod-btn{background:linear-gradient(135deg,#8B5CF6,#3B82F6);color:#fff;border:1px solid rgba(255,255,255,.15);
+ padding:6px 11px;border-radius:10px;font-size:.75rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+ box-shadow:0 4px 12px rgba(139,92,246,.35);font-family:inherit}
+.pro-add-prod-btn:active{transform:scale(.95)}
+.product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}
+.product-card{background:rgba(30,41,59,.5);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer;
+ transition:.2s;display:flex;flex-direction:column}
+.product-card:active{transform:scale(.97)}
+.product-img-box{position:relative;height:108px;background:#0F172A;display:flex;justify-content:center;align-items:center;padding:8px}
+.product-img-box img{max-width:100%;max-height:100%;object-fit:contain}
+.product-info{padding:11px;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.product-title{font-size:.86rem;font-weight:700;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;
+ -webkit-box-orient:vertical;overflow:hidden;line-height:1.32}
+.sale-badge{position:absolute;top:7px;right:7px;background:var(--danger);color:#fff;font-size:.62rem;font-weight:700;padding:2px 6px;border-radius:6px}
+.category-tag{position:absolute;top:7px;left:7px;background:rgba(59,130,246,.92);color:#fff;font-size:.62rem;font-weight:700;
+ padding:3px 7px;border-radius:6px;z-index:2}
+.add-product-grid-card{background:linear-gradient(145deg,rgba(139,92,246,.12),rgba(59,130,246,.08));
+ border:1.5px dashed rgba(139,92,246,.6);border-radius:16px;padding:14px 10px;display:flex;flex-direction:column;
+ justify-content:center;align-items:center;text-align:center;cursor:pointer;min-height:190px;transition:.25s}
+.add-prod-icon-circle{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#8B5CF6,#3B82F6);
+ color:#fff;display:grid;place-items:center;font-size:1.25rem;margin-bottom:9px}
+
+/* ── bottom sheet / modal ── */
+.popup-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(5px);z-index:10000;
+ display:none;align-items:flex-end;justify-content:center}
+.popup-overlay.show{display:flex}
+.popup-content{background:var(--bg);width:94%;max-width:460px;margin:auto;padding:20px;border-radius:20px;
+ border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.5);animation:scaleIn .25s cubic-bezier(.175,.885,.32,1.275);
+ max-height:88vh;overflow-y:auto}
+@keyframes scaleIn{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
+.bottom-sheet{background:var(--bg);width:100%;max-width:500px;border-radius:24px 24px 0 0;border-top:1px solid var(--line);
+ box-shadow:0 -10px 40px rgba(0,0,0,.6);animation:slideUp .28s ease-out;display:flex;flex-direction:column;
+ max-height:92vh;position:relative;overflow:hidden;margin:0}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-top-bar{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;
+ background:rgba(15,23,42,.95);border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;z-index:30}
+.modal-drag-handle{width:44px;height:5px;background:rgba(255,255,255,.3);border-radius:5px}
+.modal-close-btn{width:32px;height:32px;border-radius:50%;background:rgba(239,68,68,.15);color:var(--danger);
+ border:1px solid rgba(239,68,68,.3);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:.95rem}
+.modal-scroll-body{overflow-y:auto;flex:1;padding-bottom:12px;-webkit-overflow-scrolling:touch}
+.modal-hero-img{width:100%;max-height:220px;object-fit:contain;background:#0F172A;display:block;border-bottom:1px solid rgba(255,255,255,.05)}
+.modal-product-info{padding:15px 16px 4px}
+.desc-box{color:#E2E8F0;font-size:.87rem;line-height:1.68;background:rgba(30,41,59,.4);
+ border:1px solid rgba(255,255,255,.07);padding:13px;border-radius:14px;word-wrap:break-word;overflow-x:hidden}
+.desc-box *{max-width:100%!important;box-sizing:border-box}
+.desc-box img{height:auto!important;border-radius:8px;margin:6px 0}
+.modal-actions-grid{padding:11px 16px 18px;display:grid;grid-template-columns:1fr 1fr;gap:9px;
+ background:rgba(11,15,25,.98);border-top:1px solid rgba(255,255,255,.08);flex-shrink:0}
+
+/* ── buttons ── */
+.action-btn{padding:11px;border:none;border-radius:12px;font-weight:700;font-family:inherit;cursor:pointer;
+ transition:.2s;color:#fff;display:inline-flex;justify-content:center;align-items:center;gap:7px;font-size:.9rem}
+.action-btn:active{transform:scale(.96)}
+.action-btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn-primary{background:var(--primary);box-shadow:0 4px 12px var(--glow)}
+.btn-secondary i,.btn-primary i,.btn-success i,.btn-purple i,.action-btn i,
+i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
+.pro-add-prod-btn i,.center-fab i,.lang-btn i,.section-title i{font-family:"Font Awesome 6 Free","Font Awesome 6 Brands"!important;font-style:normal!important}
+.header-left img{background:#1E293B}
+.btn-success{background:var(--success)}
+.btn-danger{background:var(--danger)}
+.btn-secondary{background:var(--surface);border:1px solid var(--line);color:var(--txt)}
+.btn-purple{background:var(--secondary);box-shadow:0 4px 12px rgba(139,92,246,.35)}
+.block-btn{width:100%;display:flex}
+.w-50{width:48%}
+.clean-input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#0F172A;
+ color:var(--txt);font-family:inherit;font-size:.92rem;outline:none;transition:.2s;margin-bottom:11px}
+.clean-input:focus{border-color:var(--primary)}
+.form-group label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:5px}
+.icon-btn-rounded{width:38px;height:38px;border-radius:50%;border:none;background:rgba(236,72,153,.1);
+ color:#EC4899;font-size:1.1rem;cursor:pointer;flex-shrink:0}
+
+/* ── layout helpers ── */
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.align-start{align-items:flex-start}
+.text-muted{color:var(--muted)}.text-success{color:var(--success)}.text-danger{color:var(--danger)}
+.text-warning{color:var(--warning)}.text-primary{color:var(--primary)}.text-center{text-align:center}
+.mb-1{margin-bottom:5px}.mb-2{margin-bottom:10px}.mb-3{margin-bottom:15px}
+.mt-2{margin-top:10px}.mt-3{margin-top:15px}.pb-2{padding-bottom:10px}.pb-3{padding-bottom:14px}
+.py-4{padding:20px 0}.border-bottom{border-bottom:1px dashed rgba(255,255,255,.1)}
+.border-top{border-top:1px dashed rgba(255,255,255,.1)}
+.page-header-box{text-align:center;margin-bottom:20px;padding-top:8px}
+.page-header-icon{font-size:38px;margin-bottom:8px;opacity:.9}
+.page-header-box h2{font-size:1.4rem;font-weight:800}
+.page-header-box p{color:var(--muted);font-size:.86rem}
+.premium-card{background:linear-gradient(180deg,var(--surface) 0%,#0B0F19 100%);border:1px solid var(--line);
+ border-radius:16px;padding:16px;margin-bottom:13px}
+.tab-controls{display:flex;background:var(--surface);padding:4px;border-radius:12px;border:1px solid var(--line);gap:3px;margin-bottom:13px}
+.tab-controls.scroll-x{overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.tab-controls.scroll-x::-webkit-scrollbar{display:none}
+.tab-controls.scroll-x .tab-btn{flex:0 0 auto;padding:9px 13px}
+.tab-btn{flex:1;padding:9px 4px;border:none;background:transparent;color:var(--muted);font-weight:600;
+ border-radius:8px;cursor:pointer;transition:.2s;font-family:inherit;font-size:.8rem}
+.tab-btn.active{background:var(--primary);color:#fff;box-shadow:0 4px 10px var(--glow)}
+.input-with-btn{display:flex;gap:7px}
+.input-with-btn input{flex:1;padding:11px;border-radius:10px;border:1px dashed var(--primary);
+ background:rgba(59,130,246,.05);color:#fff;outline:none;font-family:inherit}
+.settings-list{display:flex;flex-direction:column;gap:9px}
+.settings-item{display:flex;align-items:center;gap:11px;padding:14px;background:var(--surface);
+ border:1px solid var(--line);border-radius:14px;color:var(--txt);font-weight:600;font-family:inherit;
+ cursor:pointer;font-size:.9rem;transition:.2s}
+.settings-item:active{transform:scale(.98)}
+.stat-box{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat-box .l{font-size:.64rem;color:var(--muted);text-transform:uppercase;font-weight:700;letter-spacing:.4px}
+.stat-box .v{font-size:1.05rem;font-weight:800;margin-top:3px}
+
+/* ── bottom nav ── */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;max-width:500px;margin:0 auto;display:grid;
+ grid-template-columns:repeat(5,1fr);background:rgba(11,15,25,.92);backdrop-filter:blur(15px);
+ border-top:1px solid rgba(255,255,255,.08);padding:9px 0 calc(9px + env(safe-area-inset-bottom));z-index:1000}
+.nav-item{background:transparent;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+ color:var(--muted);cursor:pointer;outline:none;transition:.2s;font-family:inherit}
+.nav-item i{font-size:1.2rem;transition:transform .2s}
+.nav-item span{font-size:.66rem;font-weight:600}
+.nav-item.active{color:var(--primary)}
+.nav-item.active i{transform:translateY(-2px)}
+.center-fab span{margin-top:-12px;font-size:.62rem}
+.center-fab .fab-inner{width:46px;height:46px;border-radius:50%;background:var(--primary);color:#fff;
+ display:grid;place-items:center;font-size:1.25rem;transform:translateY(-14px);box-shadow:0 4px 15px var(--glow);transition:.2s}
+.center-fab.active .fab-inner{transform:translateY(-14px) scale(1.05)}
+
+/* ── misc ── */
+.lang-btn{background:transparent;color:var(--muted);border:1px solid var(--line);padding:5px 13px;
+ border-radius:6px;font-size:.76rem;cursor:pointer;font-weight:600;font-family:inherit}
+.lang-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:99999;background:#1F2A44;
+ border:1px solid var(--line);color:#fff;padding:11px 17px;border-radius:12px;font-size:.82rem;
+ box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center}
+.empty{text-align:center;color:var(--muted);font-size:.85rem;padding:32px 10px}
+.empty .e{font-size:2.2rem;margin-bottom:8px;color:#475569}
+.empty .e i{font-family:"Font Awesome 6 Free"!important}
+.notice-card{border-radius:12px;padding:12px;margin-bottom:9px;cursor:pointer;transition:.25s;
+ background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.order-card{background:rgba(30,41,59,.5);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:13px}
+.coupon-card{border-radius:10px;margin-bottom:9px;padding:11px}
+.review-item{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:7px}
+.star-row{color:#F59E0B;font-size:1.5rem;letter-spacing:5px;cursor:pointer;text-align:center}
+.avatar-lg{width:78px;height:78px;border-radius:50%;border:3px solid var(--primary);object-fit:cover;margin-bottom:8px}
 </style>
 </head>
 <body>
 
-<!-- ═════════ যাচাই চলছে ═════════ -->
-<div id="loading" class="center"><div class="spin"></div><p style="color:var(--mut);font-size:.8rem;margin-top:14px">লোড হচ্ছে…</p></div>
-
-<!-- ═════════ বাইরের ব্রাউজার ═════════ -->
-<div id="outside" class="center hide">
-  <div style="font-size:3rem;margin-bottom:14px">📱</div>
-  <h2 style="margin:0 0 8px;font-size:1.15rem">এই স্টোর টেলিগ্রাম মিনি অ্যাপে চলে</h2>
-  <p style="color:var(--mut);font-size:.84rem;line-height:1.7;max-width:300px;margin:0 0 18px">
-    বাইরের ব্রাউজারে স্টোর খোলা যায় না। নিচের বাটনে চেপে টেলিগ্রামে খুলুন।</p>
-  <a class="btn" style="background:var(--tg);text-decoration:none" href="https://t.me/adboxshopbot">✈️ টেলিগ্রামে খুলুন</a>
+<!-- ═══ লোডার ═══ -->
+<div id="app-loader">
+  <div id="store-loader">
+    <div class="loader-icon-glow"><i class="fas fa-store"></i></div>
+    <div class="loader-title" id="storeTitle">ADBOX</div>
+    <p id="loader-text">লোড হচ্ছে…</p>
+    <div id="loader-progress-container"><div id="loader-progress-bar"></div></div>
+    <div id="boot-trace" style="font-size:.62rem;color:#475569;margin-top:16px;font-family:monospace"></div>
+  </div>
 </div>
 
-<!-- ═════════ ত্রুটি ═════════ -->
-<div id="errbox" class="center hide">
-  <div style="font-size:2.6rem;margin-bottom:12px">⚠️</div>
-  <h2 id="errTitle" style="margin:0 0 8px;font-size:1.05rem">ঢোকা গেল না</h2>
-  <p id="errMsg" style="color:var(--mut);font-size:.82rem;line-height:1.7;max-width:320px;margin:0 0 18px"></p>
-  <button class="btn" onclick="boot(true)">🔄 আবার চেষ্টা</button>
+<!-- ═══ বাইরের ব্রাউজার ═══ -->
+<div id="gate-outside" class="gate hide">
+  <div class="ic"><i class="fas fa-mobile-screen-button"></i></div>
+  <h2>এই স্টোর টেলিগ্রাম মিনি অ্যাপে চলে</h2>
+  <p>বাইরের ব্রাউজারে স্টোর খোলা যায় না। নিচের বাটনে চেপে টেলিগ্রামে খুলুন।</p>
+  <a class="action-btn btn-primary" style="background:#229ED9;text-decoration:none;padding:13px 22px" href="https://t.me/adboxshopbot">✈️ টেলিগ্রামে খুলুন</a>
 </div>
 
-<!-- ═════════ অ্যাপ ═════════ -->
+<!-- ═══ ত্রুটি ═══ -->
+<div id="gate-error" class="gate hide">
+  <div class="ic"><i class="fas fa-triangle-exclamation" style="color:#F59E0B"></i></div>
+  <h2 id="err-title">ঢোকা গেল না</h2>
+  <p id="err-msg"></p>
+  <button class="action-btn btn-primary" onclick="boot(true)" style="padding:13px 24px">🔄 আবার চেষ্টা</button>
+</div>
+
+<!-- ═══ ব্যান ═══ -->
+<div id="banned-screen" class="gate hide" style="z-index:99995">
+  <div class="ic"><i class="fas fa-lock" style="color:#EF4444"></i></div>
+  <h2 style="color:var(--danger)">অ্যাকাউন্ট ব্লকড</h2>
+  <p id="banned-reason">নিয়ম ভঙ্গ।</p>
+  <button class="action-btn btn-primary" onclick="tgClose()">বন্ধ করুন</button>
+</div>
+
+<!-- ═══ অ্যাপ ═══ -->
 <div id="app" class="hide">
-  <header>
-    <div class="logo">🛍</div>
-    <div style="flex:1;min-width:0">
-      <h1 id="storeName">ADBOX Tele Shop</h1>
-      <p class="sub" id="userLine">—</p>
+  <header class="store-header">
+    <div class="header-left">
+      <img id="user-photo" src="" alt="">
+      <div class="user-info">
+        <h1 id="user-name">Loading…</h1>
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:2px">
+          <span class="user-id">ID: <span id="user-tg-id">—</span></span>
+          <div class="ultra-wallet-capsule" onclick="switchPage('profile-page')">
+            <span class="ultra-wallet-bal"><span id="header-balance">0</span></span>
+            <span class="ultra-deposit-pill"><i class="fas fa-plus"></i> Deposit</span>
+          </div>
+        </div>
+      </div>
     </div>
-    <button class="btn ghost sm" id="adminBtn" onclick="go('admin')" style="display:none">🛡️ Admin</button>
+    <div style="display:flex;gap:7px">
+      <button class="icon-btn" id="adminBtn" onclick="switchPage('admin-page')" style="display:none;background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.5);color:#C4B5FD"><i class="fas fa-shield-halved"></i></button>
+      <button class="icon-btn" onclick="openNoticeModal()"><i class="fas fa-bell"></i><span id="notice-badge" class="badge-dot" style="display:none">0</span></button>
+    </div>
   </header>
 
-  <div class="wrap">
+  <main id="main-content">
 
-    <!-- ─────── হোম ─────── -->
-    <div id="p-home">
-      <div class="grid3" style="margin-bottom:12px">
-        <div class="stat"><b class="money" id="stBal">৳0</b><span>ওয়ালেট</span></div>
-        <div class="stat"><b class="money" id="stOrders">0</b><span>অর্ডার</span></div>
-        <div class="stat"><b class="money" id="stCart">0</b><span>কার্ট</span></div>
-      </div>
-      <div id="flashBox"></div>
-      <input class="inp" id="search" placeholder="🔍 প্রোডাক্ট খুঁজুন…" oninput="renderProducts()" style="margin-bottom:12px">
-      <div class="tabs" id="catTabs"></div>
-      <div id="productList"></div>
-    </div>
-
-    <!-- ─────── কার্ট ─────── -->
-    <div id="p-cart" class="hide">
-      <h3 style="margin:0 0 10px;font-size:.95rem">🛒 কার্ট</h3>
-      <div id="cartList"></div>
-      <div id="cartTotal"></div>
-    </div>
-
-    <!-- ─────── অর্ডার ─────── -->
-    <div id="p-orders" class="hide">
-      <div class="tabs" id="orderTabs"></div>
-      <div id="orderList"></div>
-    </div>
-
-    <!-- ─────── ওয়ালেট ─────── -->
-    <div id="p-wallet" class="hide">
-      <div class="card" style="text-align:center">
-        <div style="font-size:.7rem;color:var(--mut)">বর্তমান ব্যালেন্স</div>
-        <div class="money" id="wBal" style="font-size:1.9rem;font-weight:800;margin:6px 0">৳0</div>
-        <div class="grid2">
-          <button class="btn sm" onclick="openDeposit()">💰 ডিপোজিট</button>
-          <button class="btn ghost sm" onclick="openWithdraw()">🏦 উইথড্র</button>
+    <!-- ─── হোম ─── -->
+    <div id="home-page" class="page active">
+      <div class="marquee-container" onclick="openTermsModal()">
+        <div class="marquee-track" id="marqueeTrack">
+          <span id="marqueeText">🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।</span>
+          <span aria-hidden="true" id="marqueeText2">🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।</span>
         </div>
       </div>
-      <div id="depositBox" class="hide"></div>
-      <div id="walletHist"></div>
-    </div>
-
-    <!-- ─────── প্রোফাইল ─────── -->
-    <div id="p-profile" class="hide">
-      <div class="card" style="text-align:center">
-        <div id="avatar" style="width:64px;height:64px;border-radius:50%;margin:0 auto 10px;background:var(--card2);
-        display:flex;align-items:center;justify-content:center;font-size:1.6rem;overflow:hidden"></div>
-        <div id="pName" style="font-weight:800;font-size:1rem">—</div>
-        <div id="pTg" style="font-size:.74rem;color:var(--mut)">—</div>
+      <div class="category-slider-container"><ul class="category-list" id="category-list"></ul></div>
+      <div class="search-container">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="product-search" placeholder="স্ক্রিপ্ট, মিনি অ্যাপ খুঁজুন…">
       </div>
-      <div class="tabs" id="profTabs">
-        <button class="on" onclick="profTab('info',this)">তথ্য</button>
-        <button onclick="profTab('refer',this)">রেফারেল</button>
-        <button onclick="profTab('seller',this)">সেলার</button>
-        <button onclick="profTab('support',this)">সাপোর্ট</button>
-      </div>
-      <div id="prof-info">
-        <div class="card">
-          <label>নাম</label><input class="inp" id="fName">
-          <label>ইউজারনেম</label><input class="inp" id="fUser">
-          <label>ফোন</label><input class="inp" id="fPhone" inputmode="tel">
-          <label>ঠিকানা</label><input class="inp" id="fAddr">
-          <button class="btn blk" style="margin-top:14px" onclick="saveProfile()">💾 সেভ করুন</button>
+      <div class="section-header">
+        <div><h3 class="section-title">সর্বশেষ প্রোডাক্ট <i class="fas fa-check-circle text-success" style="font-size:.8rem"></i></h3></div>
+        <div style="display:flex;gap:5px;align-items:center">
+          <button class="action-btn btn-secondary" style="padding:6px 9px" onclick="openSellerDash()"><i class="fas fa-boxes text-primary"></i></button>
+          <button class="pro-add-prod-btn" onclick="openSellerAdd()"><i class="fas fa-plus-circle"></i> Sell</button>
         </div>
       </div>
-      <div id="prof-refer" class="hide"><div class="card" id="referBox"></div></div>
-      <div id="prof-seller" class="hide"><div id="sellerBox"></div></div>
-      <div id="prof-support" class="hide">
-        <div class="card">
-          <label>কী সমস্যা হচ্ছে?</label>
-          <textarea id="ticketMsg" rows="4" placeholder="লিখুন…"></textarea>
-          <button class="btn blk" style="margin-top:12px" onclick="sendTicket()">📨 পাঠান</button>
+      <div class="product-grid" id="product-list"><div class="text-center text-muted py-4" style="grid-column:span 2">লোড হচ্ছে…</div></div>
+    </div>
+
+    <!-- ─── টপ সেলিং ─── -->
+    <div id="top-selling-page" class="page">
+      <div class="page-header-box">
+        <i class="fas fa-fire page-header-icon" style="color:#EF4444"></i>
+        <h2>টপ সেলিং</h2><p>সবচেয়ে জনপ্রিয় প্রোডাক্ট</p>
+      </div>
+      <div class="product-grid" id="top-selling-list"></div>
+    </div>
+
+    <!-- ─── উইশলিস্ট ─── -->
+    <div id="wishlist-page" class="page">
+      <div class="page-header-box">
+        <i class="fas fa-heart page-header-icon" style="color:#EC4899"></i>
+        <h2>উইশলিস্ট</h2><p>পরে কেনার জন্য রাখা</p>
+      </div>
+      <div class="product-grid" id="wishlist-list"></div>
+    </div>
+
+    <!-- ─── অর্ডার ─── -->
+    <div id="orders-page" class="page">
+      <div class="page-header-box">
+        <i class="fas fa-box-open page-header-icon" style="color:#8B5CF6"></i>
+        <h2>আমার অর্ডার</h2><p>কেনাকাটা ও ডাউনলোড</p>
+      </div>
+      <div class="tab-controls">
+        <button class="tab-btn active" data-tab="pending" onclick="renderOrdersTab('pending')">অপেক্ষমাণ</button>
+        <button class="tab-btn" data-tab="completed" onclick="renderOrdersTab('completed')">সম্পন্ন</button>
+        <button class="tab-btn" data-tab="rejected" onclick="renderOrdersTab('rejected')">বাতিল</button>
+      </div>
+      <div id="orders-list"><div class="text-center text-muted py-4">লোড হচ্ছে…</div></div>
+    </div>
+
+    <!-- ─── প্রোফাইল ─── -->
+    <div id="profile-page" class="page">
+      <div class="page-header-box">
+        <img id="profile-large-photo" class="avatar-lg" src="" alt="">
+        <h2 id="profile-name">Loading…</h2>
+        <p class="text-muted" style="font-size:.8rem">যোগ দিয়েছেন: <span id="profile-join-date">…</span></p>
+        <div style="margin-top:15px;background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(59,130,246,.12));
+          border:1px solid rgba(16,185,129,.35);padding:16px;border-radius:16px;width:100%;max-width:340px;margin-left:auto;margin-right:auto">
+          <span style="font-size:.75rem;color:#A7F3D0;font-weight:600;text-transform:uppercase"><i class="fas fa-wallet"></i> ওয়ালেট ব্যালেন্স</span>
+          <h3 id="profile-wallet-balance" style="font-size:1.9rem;color:#10B981;margin:6px 0 12px;font-weight:800">৳0</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px">
+            <button class="action-btn btn-primary" style="padding:9px 4px;font-size:.75rem" onclick="openDepositModal()"><i class="fas fa-plus-circle"></i> ডিপোজিট</button>
+            <button class="action-btn btn-success" style="padding:9px 4px;font-size:.75rem" onclick="openWithdrawModal()"><i class="fas fa-paper-plane"></i> উইথড্র</button>
+            <button class="action-btn btn-secondary" style="padding:9px 4px;font-size:.75rem" onclick="openWalletHistory()"><i class="fas fa-history"></i> হিস্ট্রি</button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- ─────── অ্যাডমিন ─────── -->
-    <div id="p-admin" class="hide">
-      <div class="tabs" id="adminTabs">
-        <button class="on" onclick="admTab('dash',this)">ড্যাশবোর্ড</button>
-        <button onclick="admTab('orders',this)">অর্ডার</button>
-        <button onclick="admTab('deposits',this)">ডিপোজিট</button>
-        <button onclick="admTab('users',this)">ইউজার</button>
-        <button onclick="admTab('products',this)">প্রোডাক্ট</button>
-        <button onclick="admTab('settings',this)">সেটিংস</button>
-        <button onclick="admTab('broadcast',this)">ব্রডকাস্ট</button>
+      <div class="premium-card" style="border-color:rgba(139,92,246,.4);background:linear-gradient(180deg,rgba(139,92,246,.1) 0%,#0B0F19 100%)">
+        <div class="flex-between mb-2">
+          <h3 style="font-size:1rem;color:#C4B5FD"><i class="fas fa-store-alt text-primary"></i> সেলার সেন্টার</h3>
+          <span class="badge" style="background:rgba(139,92,246,.2);color:#C4B5FD">আয় করুন</span>
+        </div>
+        <p class="text-muted" style="font-size:.79rem;margin-bottom:11px">নিজের স্ক্রিপ্ট/ডিজিটাল প্রোডাক্ট যোগ করুন, প্রতিটি সেলে আয় করুন।</p>
+        <div style="display:flex;gap:9px">
+          <button class="action-btn btn-purple" style="flex:1;padding:9px;font-size:.82rem" onclick="openSellerAdd()"><i class="fas fa-plus"></i> প্রোডাক্ট দিন</button>
+          <button class="action-btn btn-secondary" style="flex:1;padding:9px;font-size:.82rem" onclick="openSellerDash()"><i class="fas fa-boxes"></i> ড্যাশবোর্ড</button>
+        </div>
       </div>
-      <div id="a-dash"></div>
-      <div id="a-orders" class="hide"></div>
-      <div id="a-deposits" class="hide"></div>
-      <div id="a-users" class="hide"></div>
-      <div id="a-products" class="hide"></div>
-      <div id="a-settings" class="hide"></div>
-      <div id="a-broadcast" class="hide"></div>
+
+      <div class="premium-card">
+        <h3 style="font-size:.95rem;margin-bottom:5px"><i class="fas fa-gift text-warning"></i> রেফার ও কুপন</h3>
+        <p class="text-muted" style="font-size:.79rem;margin-bottom:12px">বন্ধুদের আমন্ত্রণ জানিয়ে ডিসকাউন্ট কুপন আনলক করুন।</p>
+        <div class="input-with-btn">
+          <input type="text" id="affiliate-link" readonly value="তৈরি হচ্ছে…">
+          <button class="action-btn btn-primary" onclick="copyRef()"><i class="fas fa-copy"></i></button>
+        </div>
+        <div class="flex-between mt-3" style="background:rgba(255,255,255,.05);padding:10px;border-radius:8px">
+          <span style="font-weight:600;font-size:.85rem">মোট রেফার:</span>
+          <strong id="total-refers" class="text-primary" style="font-size:1.1rem">0</strong>
+        </div>
+        <h4 class="mt-3 mb-2" style="font-size:.85rem;color:var(--muted)">উপলব্ধ কুপন:</h4>
+        <div id="coupon-list-container"></div>
+      </div>
+
+      <div class="settings-list">
+        <div class="settings-item" style="cursor:default">
+          <div style="display:flex;align-items:center;gap:11px;flex:1"><i class="fas fa-coins text-warning"></i><span>মুদ্রা</span></div>
+          <select id="user-currency-pref" class="clean-input" style="width:auto;padding:5px 9px;margin:0;font-size:.8rem" onchange="changeCurrencyPref(this.value)">
+            <option value="BDT">BDT (৳)</option><option value="USDT">USDT ($)</option>
+          </select>
+        </div>
+        <button class="settings-item" onclick="openSavedMethods()"><i class="fas fa-wallet text-primary"></i><span style="flex:1;text-align:left">সেভ করা পেমেন্ট</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" onclick="contactSupport()"><i class="fas fa-headset text-success"></i><span style="flex:1;text-align:left">সাপোর্ট</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" id="admEntry" style="display:none;border-color:rgba(139,92,246,.5)" onclick="switchPage('admin-page')"><i class="fas fa-shield-halved" style="color:#C4B5FD"></i><span style="flex:1;text-align:left">অ্যাডমিন প্যানেল</span><i class="fas fa-chevron-right text-muted"></i></button>
+      </div>
     </div>
 
-  </div>
+    <!-- ─── অ্যাডমিন ─── -->
+    <div id="admin-page" class="page">
+      <div class="page-header-box" style="padding-top:4px">
+        <i class="fas fa-shield-halved page-header-icon" style="color:#C4B5FD"></i>
+        <h2>অ্যাডমিন প্যানেল</h2><p>মিনি অ্যাপের ভেতরেই</p>
+      </div>
+      <div class="tab-controls scroll-x" id="adminTabs">
+        <button class="tab-btn active" data-at="dash" onclick="admTab('dash',this)">ড্যাশবোর্ড</button>
+        <button class="tab-btn" data-at="orders" onclick="admTab('orders',this)">অর্ডার</button>
+        <button class="tab-btn" data-at="deposits" onclick="admTab('deposits',this)">ডিপোজিট</button>
+        <button class="tab-btn" data-at="withdrawals" onclick="admTab('withdrawals',this)">উইথড্র</button>
+        <button class="tab-btn" data-at="users" onclick="admTab('users',this)">ইউজার</button>
+        <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
+        <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
+        <button class="tab-btn" data-at="settings" onclick="admTab('settings',this)">সেটিংস</button>
+        <button class="tab-btn" data-at="broadcast" onclick="admTab('broadcast',this)">ব্রডকাস্ট</button>
+      </div>
+      <div id="a-dash"></div><div id="a-orders" class="hide"></div><div id="a-deposits" class="hide"></div>
+      <div id="a-withdrawals" class="hide"></div><div id="a-users" class="hide"></div>
+      <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div>
+      <div id="a-settings" class="hide"></div><div id="a-broadcast" class="hide"></div>
+    </div>
 
-  <nav>
-    <button class="on" data-p="home" onclick="go('home')"><span class="ic">🏠</span>হোম</button>
-    <button data-p="cart" onclick="go('cart')"><span class="ic">🛒</span>কার্ট</button>
-    <button data-p="orders" onclick="go('orders')"><span class="ic">📦</span>অর্ডার</button>
-    <button data-p="wallet" onclick="go('wallet')"><span class="ic">💰</span>ওয়ালেট</button>
-    <button data-p="profile" onclick="go('profile')"><span class="ic">👤</span>প্রোফাইল</button>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="home-page"><i class="fas fa-home"></i><span>হোম</span></button>
+    <button class="nav-item" data-page="top-selling-page"><i class="fas fa-fire"></i><span>টপ সেল</span></button>
+    <button class="nav-item center-fab" data-page="orders-page"><div class="fab-inner"><i class="fas fa-bag-shopping"></i></div><span>অর্ডার</span></button>
+    <button class="nav-item" data-page="wishlist-page"><i class="fas fa-heart"></i><span>উইশলিস্ট</span></button>
+    <button class="nav-item" data-page="profile-page"><i class="fas fa-user-circle"></i><span>প্রোফাইল</span></button>
   </nav>
 </div>
 
+<!-- ═══ প্রোডাক্ট মোডাল ═══ -->
+<div id="product-modal" class="popup-overlay">
+  <div class="bottom-sheet">
+    <div class="modal-top-bar">
+      <span style="font-size:.8rem;font-weight:700;color:var(--muted)"><i class="fas fa-info-circle text-primary"></i> বিস্তারিত</span>
+      <div class="modal-drag-handle" onclick="closeProductModal()"></div>
+      <span class="modal-close-btn" onclick="closeProductModal()"><i class="fas fa-times"></i></span>
+    </div>
+    <div class="modal-scroll-body">
+      <img id="modal-product-img" src="" alt="" class="modal-hero-img">
+      <div class="modal-product-info">
+        <div class="flex-between align-start mb-2" style="gap:9px">
+          <h2 id="modal-product-title" style="font-size:1.1rem;line-height:1.35;font-weight:800">—</h2>
+          <button id="modal-wishlist-btn" class="icon-btn-rounded"><i class="far fa-heart"></i></button>
+        </div>
+        <div class="flex-between mb-3 pb-3 border-bottom">
+          <div>
+            <span id="modal-discount-price" style="font-size:1.3rem;font-weight:800;color:#10B981">৳0</span>
+            <span id="modal-regular-price" class="text-muted" style="text-decoration:line-through;font-size:.85rem;margin-left:5px">৳0</span>
+          </div>
+          <div style="text-align:right">
+            <div id="modal-rating-line" class="text-warning" style="font-size:.78rem">☆☆☆☆☆</div>
+            <small class="text-muted" style="font-size:.74rem"><i class="fas fa-shopping-cart"></i> <span id="modal-sold-count">0</span> বিক্রি</small>
+          </div>
+        </div>
+        <h4 style="font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px"><i class="fas fa-align-left text-primary"></i> বিবরণ</h4>
+        <div id="modal-product-desc" class="desc-box">—</div>
+        <div id="modal-seller-card" style="margin-top:12px"></div>
+        <h4 style="font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 7px"><i class="fas fa-star text-warning"></i> রিভিউ <span id="modal-review-summary" style="font-size:.72rem"></span></h4>
+        <div id="modal-reviews-list"></div>
+      </div>
+    </div>
+    <div class="modal-actions-grid">
+      <button id="modal-demo-btn" class="action-btn btn-secondary"><i class="fas fa-external-link-alt"></i> ডেমো</button>
+      <button id="modal-share-btn" class="action-btn btn-secondary"><i class="fas fa-share-alt"></i> শেয়ার</button>
+      <button id="modal-buy-btn" class="action-btn btn-success" style="grid-column:span 2;padding:12px;font-size:1rem"><i class="fas fa-shopping-bag"></i> এখনই কিনুন</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ চেকআউট ═══ -->
+<div id="checkout-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3>চেকআউট</h3>
+      <span class="modal-close-btn" onclick="closeCheckoutModal()"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="checkout-step-1">
+      <div style="background:rgba(255,255,255,.03);padding:12px;border-radius:10px;margin-bottom:12px">
+        <span class="text-muted" style="font-size:.76rem">প্রোডাক্ট:</span>
+        <strong id="checkout-item-name" style="display:block;margin-bottom:3px">—</strong>
+        <div class="flex-between mt-2" style="border-top:1px dashed rgba(255,255,255,.1);padding-top:8px">
+          <span style="font-size:.85rem">মোট:</span>
+          <strong id="checkout-total-price" class="text-success" style="font-size:1.15rem">৳0</strong>
+        </div>
+      </div>
+      <div id="toggle-coupon-btn" style="text-align:right;margin-bottom:10px">
+        <span style="background:rgba(59,130,246,.1);color:var(--primary);padding:6px 11px;border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer;border:1px solid rgba(59,130,246,.3)"
+          onclick="document.getElementById('coupon-input-group').classList.toggle('hide')"><i class="fas fa-tag"></i> কুপন</span>
+      </div>
+      <div id="coupon-input-group" class="form-group hide" style="background:rgba(255,255,255,.02);padding:13px;border-radius:12px;border:1px dashed var(--line);margin-bottom:14px">
+        <label style="color:var(--muted);font-size:.78rem">আপনার জন্য উপলব্ধ কুপন:</label>
+        <div id="available-coupons-container" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px"></div>
+        <label style="color:#fff">প্রোমো কোড</label>
+        <div class="input-with-btn">
+          <input type="text" id="checkout-coupon-code" class="clean-input" placeholder="যেমন EID100" style="margin:0;background:var(--bg)">
+          <button class="action-btn btn-primary" style="padding:9px 14px" onclick="applyCouponCode()">প্রয়োগ</button>
+        </div>
+        <small id="coupon-message" style="display:block;margin-top:5px;font-weight:600"></small>
+      </div>
+      <div style="background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(59,130,246,.12));border:1px solid rgba(16,185,129,.4);padding:13px;border-radius:12px;margin-bottom:14px">
+        <div class="flex-between mb-2">
+          <span style="font-size:.82rem;color:#A7F3D0;font-weight:700"><i class="fas fa-wallet text-success"></i> ওয়ালেট</span>
+          <strong id="checkout-wallet-bal" style="color:#10B981;font-size:1rem">—</strong>
+        </div>
+        <div id="wallet-pay-status-text" style="font-size:.75rem;color:var(--muted);margin-bottom:9px"></div>
+        <button id="direct-wallet-pay-btn" class="action-btn btn-success block-btn" style="padding:10px;font-size:.88rem" onclick="processWalletInstantOrder()"><i class="fas fa-bolt"></i> ওয়ালেট দিয়ে সাথে সাথে কিনুন</button>
+      </div>
+      <div style="text-align:center;position:relative;margin:13px 0">
+        <hr style="border:none;border-top:1px dashed rgba(255,255,255,.15)">
+        <span style="background:var(--bg);padding:0 9px;color:#64748B;font-size:.7rem;font-weight:700;position:relative;top:-9px">অথবা ম্যানুয়ালি পেমেন্ট</span>
+      </div>
+      <div class="form-group">
+        <label>পেমেন্ট মেথড <span class="text-danger">*</span></label>
+        <select id="checkout-payment-method" class="clean-input" onchange="onPayMethodChange()"></select>
+      </div>
+      <div id="admin-payment-info" class="hide" style="background:rgba(16,185,129,.1);border:1px dashed #10B981;padding:13px;border-radius:10px;margin-bottom:14px;text-align:center">
+        <p id="admin-instruction-text" style="font-size:.82rem;color:#A7F3D0;margin-bottom:4px">এই নম্বরে টাকা পাঠান:</p>
+        <strong id="admin-target-number" style="font-size:1.1rem;color:#10B981;letter-spacing:.5px;display:block;margin-bottom:7px;word-break:break-all">—</strong>
+        <button class="action-btn btn-secondary" style="padding:6px 11px;font-size:.76rem" onclick="copyPayNumber()"><i class="fas fa-copy"></i> কপি</button>
+        <div id="admin-payment-desc" class="hide" style="font-size:.8rem;color:#FCD34D;background:rgba(245,158,11,.1);padding:9px;border-radius:8px;margin-top:7px;text-align:left"></div>
+      </div>
+      <label style="display:flex;gap:9px;align-items:center;cursor:pointer;margin-bottom:13px">
+        <input type="checkbox" id="step1-confirm-check" style="width:17px;height:17px" onchange="checkStep1()">
+        <span style="font-size:.82rem;color:var(--muted)">আমি টাকা পাঠিয়ে দিয়েছি।</span>
+      </label>
+      <button id="next-step-btn" class="action-btn btn-primary block-btn" style="padding:13px;font-size:1rem" onclick="goToStep2()" disabled>পরের ধাপ <i class="fas fa-arrow-right"></i></button>
+    </div>
+    <div id="checkout-step-2" class="hide">
+      <div class="form-group"><label id="sender-label">আপনার অ্যাকাউন্ট নম্বর <span class="text-danger">*</span></label>
+        <input type="text" id="checkout-sender-number" class="clean-input" placeholder="যে নম্বর থেকে পাঠিয়েছেন" oninput="checkStep2()"></div>
+      <div class="form-group" id="trx-group"><label id="trx-label">ট্রানজেকশন আইডি <span class="text-danger">*</span></label>
+        <input type="text" id="checkout-trxid" class="clean-input" placeholder="যেমন 9JA7X8BN2" oninput="checkStep2()"></div>
+      <div class="form-group"><label>বার্তা (ঐচ্ছিক)</label>
+        <textarea id="checkout-message" class="clean-input" rows="2" placeholder="অ্যাডমিনের জন্য কিছু?"></textarea></div>
+      <label style="display:flex;gap:9px;align-items:flex-start;cursor:pointer;margin-bottom:13px">
+        <input type="checkbox" id="checkout-confirm-check" style="margin-top:3px;width:17px;height:17px" onchange="checkStep2()">
+        <span id="dynamic-confirm-text" style="font-size:.82rem;color:var(--muted);line-height:1.5">আমি সঠিক পরিমাণ পাঠিয়েছি। ভুয়া দাবি করলে অ্যাকাউন্ট ব্লক হবে।</span>
+      </label>
+      <div style="display:flex;gap:9px">
+        <button class="action-btn btn-secondary w-50" onclick="goToStep1()">পিছনে</button>
+        <button id="submit-order-btn" class="action-btn btn-success w-50" onclick="submitOrder()" disabled>নিশ্চিত করুন</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ নোটিশ ═══ -->
+<div id="notice-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-2 border-bottom pb-2">
+      <h3 style="color:var(--warning)"><i class="fas fa-bell"></i> নোটিফিকেশন</h3>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span onclick="markAllNoticesRead()" style="font-size:.7rem;color:#60A5FA;cursor:pointer;font-weight:700"><i class="fas fa-check-double"></i> সব পড়া</span>
+        <span class="modal-close-btn" onclick="closeNoticeModal()"><i class="fas fa-times"></i></span>
+      </div>
+    </div>
+    <div id="notice-tabs" style="display:flex;gap:6px;overflow-x:auto;padding:4px 0 11px">
+      <button class="lang-btn active" data-ntab="all" onclick="switchNoticeTab('all')">সব</button>
+      <button class="lang-btn" data-ntab="wallet" onclick="switchNoticeTab('wallet')">ওয়ালেট</button>
+      <button class="lang-btn" data-ntab="orders" onclick="switchNoticeTab('orders')">অর্ডার</button>
+      <button class="lang-btn" data-ntab="earn" onclick="switchNoticeTab('earn')">আয়</button>
+      <button class="lang-btn" data-ntab="alerts" onclick="switchNoticeTab('alerts')">এলার্ট</button>
+    </div>
+    <div id="notice-items-container"></div>
+  </div>
+</div>
+
+<!-- ═══ ডিপোজিট ═══ -->
+<div id="deposit-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:var(--primary)"><i class="fas fa-plus-circle"></i> ব্যালেন্স যোগ</h3>
+      <span class="modal-close-btn" onclick="closeModal('deposit-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div class="form-group"><label>পরিমাণ <span class="text-danger">*</span></label>
+      <input type="number" id="deposit-amount-input" class="clean-input" placeholder="যেমন 500">
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <button class="badge bg-primary" style="cursor:pointer;padding:5px 10px" onclick="document.getElementById('deposit-amount-input').value=100">+100</button>
+        <button class="badge bg-primary" style="cursor:pointer;padding:5px 10px" onclick="document.getElementById('deposit-amount-input').value=500">+500</button>
+        <button class="badge bg-primary" style="cursor:pointer;padding:5px 10px" onclick="document.getElementById('deposit-amount-input').value=1000">+1000</button>
+      </div>
+    </div>
+    <div class="form-group"><label>পেমেন্ট মেথড <span class="text-danger">*</span></label>
+      <select id="deposit-method-select" class="clean-input"></select></div>
+    <div id="deposit-admin-info" class="hide" style="background:rgba(16,185,129,.1);border:1px dashed #10B981;padding:12px;border-radius:10px;margin-bottom:13px;text-align:center">
+      <p style="font-size:.78rem;color:#A7F3D0;margin-bottom:4px">এই নম্বরে পাঠান:</p>
+      <strong id="deposit-target-number" style="font-size:1.05rem;color:#10B981;display:block;margin-bottom:6px;word-break:break-all">—</strong>
+      <button class="action-btn btn-secondary" style="padding:5px 10px;font-size:.74rem" onclick="copyText(document.getElementById('deposit-target-number').textContent)"><i class="fas fa-copy"></i> কপি</button>
+    </div>
+    <div class="form-group"><label>প্রেরকের নম্বর / আইডি <span class="text-danger">*</span></label>
+      <input type="text" id="deposit-sender-input" class="clean-input" placeholder="যে নম্বর থেকে পাঠিয়েছেন"></div>
+    <div class="form-group" id="deposit-trx-group"><label>TrxID <span class="text-danger">*</span></label>
+      <input type="text" id="deposit-trx-input" class="clean-input" placeholder="যেমন 9JA7X8BN2"></div>
+    <small id="deposit-error-msg" class="text-danger" style="display:none;font-weight:600;font-size:.78rem"></small>
+    <button id="submit-deposit-btn" class="action-btn btn-primary block-btn mt-2" style="padding:13px" onclick="submitDeposit()"><i class="fas fa-check-circle"></i> ডিপোজিট অনুরোধ পাঠান</button>
+  </div>
+</div>
+
+<!-- ═══ উইথড্র ═══ -->
+<div id="withdraw-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:var(--success)"><i class="fas fa-money-bill-wave"></i> উইথড্র</h3>
+      <span class="modal-close-btn" onclick="closeModal('withdraw-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div style="background:rgba(16,185,129,.08);border:1px dashed rgba(16,185,129,.4);padding:11px;border-radius:12px;margin-bottom:13px;display:flex;justify-content:space-between">
+      <div><small class="text-muted" style="font-size:.72rem">ব্যালেন্স</small><strong id="withdraw-modal-balance" style="color:#10B981;font-size:1.1rem;display:block">৳0</strong></div>
+      <div style="text-align:right"><small class="text-muted" style="font-size:.72rem">সর্বনিম্ন</small><strong id="withdraw-modal-min" style="color:#FCD34D;display:block">৳0</strong></div>
+    </div>
+    <div class="form-group"><label>মেথড <span class="text-danger">*</span></label>
+      <select id="withdraw-method-select" class="clean-input" onchange="onWithdrawMethodChange()"></select></div>
+    <div class="form-group"><label id="withdraw-account-label">অ্যাকাউন্ট নম্বর <span class="text-danger">*</span></label>
+      <input type="text" id="withdraw-account-input" class="clean-input" placeholder="নম্বর দিন"></div>
+    <div class="form-group"><label>পরিমাণ <span class="text-danger">*</span></label>
+      <div class="input-with-btn" style="margin-bottom:4px">
+        <input type="number" id="withdraw-amount-input" class="clean-input" placeholder="পরিমাণ" style="margin:0;border-style:solid">
+        <button class="action-btn btn-secondary" style="padding:0 13px;font-size:.78rem" onclick="setMaxWithdraw()">MAX</button>
+      </div>
+      <small id="withdraw-error-msg" class="text-danger" style="display:none;font-weight:600;font-size:.78rem"></small>
+    </div>
+    <button id="submit-withdraw-btn" class="action-btn btn-success block-btn mt-2" style="padding:13px" onclick="submitWithdraw()"><i class="fas fa-check-circle"></i> অনুরোধ পাঠান</button>
+  </div>
+</div>
+
+<!-- ═══ ওয়ালেট হিস্ট্রি ═══ -->
+<div id="wallet-history-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#60A5FA"><i class="fas fa-history"></i> ওয়ালেট হিস্ট্রি</h3>
+      <span class="modal-close-btn" onclick="closeModal('wallet-history-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div class="tab-controls">
+      <button class="tab-btn active" id="tab-hist-withdraw" onclick="switchWalletTab('withdraw')"><i class="fas fa-arrow-up"></i> উইথড্র</button>
+      <button class="tab-btn" id="tab-hist-deposit" onclick="switchWalletTab('deposit')"><i class="fas fa-arrow-down"></i> ডিপোজিট</button>
+    </div>
+    <div id="wallet-hist-list"></div>
+    <button class="action-btn btn-secondary block-btn mt-2" onclick="closeModal('wallet-history-modal')">বন্ধ</button>
+  </div>
+</div>
+
+<!-- ═══ সেভ করা পেমেন্ট ═══ -->
+<div id="saved-methods-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3>সেভ করা পেমেন্ট</h3>
+      <span class="modal-close-btn" onclick="closeModal('saved-methods-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <p class="text-muted mb-3" style="font-size:.8rem">দ্রুত চেকআউটের জন্য নম্বর সেভ করুন।</p>
+    <div id="dynamic-saved-methods"></div>
+    <div style="display:flex;gap:9px;margin-top:12px">
+      <button class="action-btn btn-secondary w-50" onclick="closeModal('saved-methods-modal')">বাতিল</button>
+      <button class="action-btn btn-primary w-50" onclick="saveSavedMethods()">সেভ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ সেলার: প্রোডাক্ট যোগ ═══ -->
+<div id="seller-add-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#C4B5FD"><i class="fas fa-cloud-upload-alt"></i> প্রোডাক্ট বিক্রি করুন</h3>
+      <span class="modal-close-btn" onclick="closeModal('seller-add-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div style="background:rgba(139,92,246,.1);border-left:3px solid #8B5CF6;padding:10px;border-radius:8px;margin-bottom:13px;font-size:.78rem">
+      💡 অ্যাডমিন অনুমোদনের পর লাইভ হবে। প্রতিটি সেলে আপনি পাবেন <strong id="seller-fee-text" style="color:#10B981">80%</strong>।
+    </div>
+    <div class="form-group"><label>নাম <span class="text-danger">*</span></label><input id="sp-title" class="clean-input"></div>
+    <div class="form-group"><label>ক্যাটাগরি</label><select id="sp-category" class="clean-input"></select></div>
+    <div class="form-group"><label>ছবির লিংক <span class="text-danger">*</span></label><input id="sp-thumb" class="clean-input" placeholder="https://…"></div>
+    <div style="display:flex;gap:9px">
+      <div class="form-group" style="flex:1"><label>মূল দাম <span class="text-danger">*</span></label><input id="sp-reg" type="number" class="clean-input"></div>
+      <div class="form-group" style="flex:1"><label>ছাড়ের দাম</label><input id="sp-dis" type="number" class="clean-input"></div>
+    </div>
+    <div class="form-group"><label>ডেমো লিংক</label><input id="sp-demo" class="clean-input" placeholder="https://t.me/…"></div>
+    <div class="form-group"><label>বিবরণ <span class="text-danger">*</span></label><textarea id="sp-desc" class="clean-input" rows="3"></textarea></div>
+    <div class="form-group"><label>ডেলিভারি ফাইল/ড্রাইভ লিংক <span class="text-danger">*</span></label><input id="sp-delivery" class="clean-input" placeholder="https://drive.google.com/…">
+      <small class="text-muted" style="font-size:.7rem">🔒 গোপন থাকবে — কেনার পরেই পাবেন।</small></div>
+    <div id="seller-terms-box" class="hide" style="background:rgba(139,92,246,.08);border:1px dashed rgba(139,92,246,.5);padding:11px;border-radius:12px;margin-bottom:10px">
+      <button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem;margin-bottom:7px" onclick="openSellerTerms()"><i class="fas fa-file-contract text-warning"></i> সেলার শর্তাবলী পড়ুন</button>
+      <label style="display:flex;gap:9px;align-items:flex-start;cursor:pointer">
+        <input type="checkbox" id="sp-terms-check" style="width:17px;height:17px;margin-top:2px" onchange="updateSellerSubmit()">
+        <span style="font-size:.8rem">আমি সেলার শর্তাবলীতে সম্মত।</span>
+      </label>
+    </div>
+    <button id="submit-seller-btn" class="action-btn btn-success block-btn" style="padding:13px" onclick="submitSellerProduct()"><i class="fas fa-paper-plane"></i> অনুমোদনের জন্য পাঠান</button>
+  </div>
+</div>
+
+<!-- ═══ সেলার শর্তাবলী ═══ -->
+<div id="seller-terms-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#FCD34D;font-size:1rem"><i class="fas fa-file-contract"></i> সেলার শর্তাবলী</h3>
+      <span class="modal-close-btn" onclick="closeModal('seller-terms-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="seller-terms-content" class="desc-box" style="max-height:52vh;overflow-y:auto"></div>
+    <button class="action-btn btn-primary block-btn mt-3" onclick="acceptSellerTerms()">বুঝেছি</button>
+  </div>
+</div>
+
+<!-- ═══ সেলার ড্যাশবোর্ড ═══ -->
+<div id="seller-dash-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#C4B5FD"><i class="fas fa-chart-pie"></i> সেলার ড্যাশবোর্ড</h3>
+      <span class="modal-close-btn" onclick="closeModal('seller-dash-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div style="background:rgba(139,92,246,.08);border:1px dashed rgba(139,92,246,.5);padding:11px;border-radius:12px;margin-bottom:13px">
+      <label style="font-size:.78rem;font-weight:700;color:#C4B5FD;display:block;margin-bottom:6px"><i class="fas fa-user-edit"></i> পাবলিক বায়ো</label>
+      <textarea id="my-seller-bio" class="clean-input" rows="2" maxlength="150" placeholder="নিজের সম্পর্কে ছোট করে লিখুন" style="margin-bottom:8px"></textarea>
+      <button class="action-btn btn-primary block-btn" style="padding:9px;font-size:.8rem" onclick="saveMyBio()"><i class="fas fa-save"></i> সেভ</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px">
+      <div class="stat-box" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)"><div class="l">অপেক্ষমাণ আয়</div><div class="v" id="seller-stat-pending" style="color:#FCD34D">৳0</div></div>
+      <div class="stat-box" style="background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3)"><div class="l">অনুমোদিত আয়</div><div class="v" id="seller-stat-approved" style="color:#10B981">৳0</div></div>
+    </div>
+    <div class="tab-controls">
+      <button class="tab-btn active" id="tab-seller-prods" onclick="switchSellerTab('products')"><i class="fas fa-box"></i> প্রোডাক্ট</button>
+      <button class="tab-btn" id="tab-seller-sales" onclick="switchSellerTab('sales')"><i class="fas fa-coins"></i> সেল লগ</button>
+    </div>
+    <div id="seller-dash-content"></div>
+  </div>
+</div>
+
+<!-- ═══ শর্তাবলী ═══ -->
+<div id="terms-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#FCD34D;font-size:1rem"><i class="fas fa-file-contract"></i> নিয়ম ও শর্তাবলী</h3>
+      <span class="modal-close-btn" onclick="closeModal('terms-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div style="display:flex;gap:7px;justify-content:center;margin-bottom:13px">
+      <button class="lang-btn active" id="terms-en-btn" onclick="switchTermsLang('en')">English</button>
+      <button class="lang-btn" id="terms-bn-btn" onclick="switchTermsLang('bn')">বাংলা</button>
+    </div>
+    <div id="terms-content" class="desc-box" style="max-height:52vh;overflow-y:auto"></div>
+    <button class="action-btn btn-primary block-btn mt-3" onclick="closeModal('terms-modal')">বুঝেছি</button>
+  </div>
+</div>
+
+<!-- ═══ রিভিউ ═══ -->
+<div id="review-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#FCD34D"><i class="fas fa-star"></i> রেটিং দিন</h3>
+      <span class="modal-close-btn" onclick="closeModal('review-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <input type="hidden" id="rv-order-id">
+    <p id="rv-product-title" style="font-weight:700;text-align:center;margin-bottom:9px"></p>
+    <div id="rv-stars" class="star-row"></div>
+    <div class="form-group" style="margin-top:13px"><label>আপনার মতামত (ঐচ্ছিক)</label>
+      <textarea id="rv-comment" class="clean-input" rows="3" maxlength="300" placeholder="প্রোডাক্টটি কেমন লাগলো?"></textarea></div>
+    <button class="action-btn btn-success block-btn" style="padding:13px" onclick="submitReview()"><i class="fas fa-paper-plane"></i> রিভিউ পাঠান</button>
+  </div>
+</div>
+
+<!-- ═══ অতিরিক্ত তথ্য ═══ -->
+<div id="extra-info-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:var(--primary)"><i class="fas fa-clipboard-list"></i> তথ্য দরকার</h3>
+      <span class="modal-close-btn" onclick="closeModal('extra-info-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div style="background:rgba(245,158,11,.1);border-left:3px solid #F59E0B;padding:12px;border-radius:8px;margin-bottom:13px">
+      <h4 style="font-size:.85rem;color:#FCD34D;margin-bottom:4px">অ্যাডমিনের নির্দেশনা:</h4>
+      <div id="extra-admin-req" style="font-size:.82rem;line-height:1.6"></div>
+    </div>
+    <input type="hidden" id="extra-order-id">
+    <div class="form-group"><label>আপনার তথ্য <span class="text-danger">*</span></label>
+      <textarea id="extra-text" class="clean-input" rows="4" placeholder="এখানে লিখুন…"></textarea></div>
+    <button class="action-btn btn-success block-btn" style="padding:13px" onclick="submitExtraInfo()"><i class="fas fa-paper-plane"></i> পাঠান</button>
+  </div>
+</div>
+
 <script>
-/* ══════════════════════════════════════════════════════════════════
-   ADBOX Tele Shop v2 — ক্লায়েন্ট
-   সব ডেটা /api/data দিয়ে যায় (কোনো Firebase CDN, কোনো Apps Script নেই)
-   ══════════════════════════════════════════════════════════════════ */
-const APP_BUILD = 'v2.0.0';
-const BOT = 'adboxshopbot';
+/* ══════════════════════════════════════════════════════════════════════════
+   ADBOX Tele Shop v2 — প্রিমিয়াম ক্লায়েন্ট (EduShop-স্টাইল UI)
+   সব ফিচার: TG-only gate · auto-login · wallet · seller · reviews · admin
+   ══════════════════════════════════════════════════════════════════════════ */
+const BUILD = 'v2.1.0';
 const $ = (id) => document.getElementById(id);
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
 const inTG = !!(tg && tg.initData);
 
-let S = { token: '', refresh: '', tokExp: 0, uid: '', isAdmin: false, profile: {}, store: {}, products: [], currency: '৳' };
-let cart = [];
-try { cart = JSON.parse(localStorage.getItem('adbox_cart') || '[]'); } catch (e) { cart = []; }
+const S = {
+  token: '', refresh: '', exp: 0, uid: '', isAdmin: false,
+  user: {}, store: {}, products: [], cur: '৳', build: BUILD,
+  notices: [], noticeTab: 'all', cartSel: null, orderId: null, reviewRating: 0,
+};
+let userPrefCurrency = (function(){ try { return localStorage.getItem('pref_currency') || 'BDT'; } catch (e) { return 'BDT'; } })();
+let savedMethods = {};
+let currentDirectReferrer = '';
 
-/* ───────── UI helpers ───────── */
+/* ───────── helpers ───────── */
 function toast(msg, ms) {
   const d = document.createElement('div');
   d.className = 'toast'; d.textContent = msg; document.body.appendChild(d);
   setTimeout(() => d.remove(), ms || 2600);
 }
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const money = (n) => S.currency + (Math.round((parseFloat(n) || 0) * 100) / 100);
-const dt = (ts) => ts ? new Date(ts).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function money(v) {
+  const bdt = parseFloat(v) || 0;
+  const usdt = (bdt / 125).toFixed(2);
+  if (userPrefCurrency === 'USDT') return '<span style="font-weight:bold">$' + usdt + '</span> <small style="font-size:.75em;color:#9CA3AF;font-weight:normal">(৳' + bdt.toFixed(2) + ')</small>';
+  return '<span style="font-weight:bold">' + S.cur + bdt.toFixed(2) + '</span> <small style="font-size:.75em;color:#9CA3AF;font-weight:normal">($' + usdt + ')</small>';
+}
+const moneyPlain = (v) => S.cur + (parseFloat(v) || 0).toFixed(2);
+const dtOf = (ts) => ts ? new Date(ts).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
+const dOf = (ts) => ts ? new Date(ts).toLocaleDateString('en-GB') : '—';
 
-function show(id) { ['loading', 'outside', 'errbox', 'app'].forEach(x => $(x).classList.toggle('hide', x !== id)); }
-function showErr(title, msg) { $('errTitle').textContent = title; $('errMsg').innerHTML = msg; show('errbox'); }
+function showGate(which) {
+  ['app-loader', 'gate-outside', 'gate-error', 'banned-screen', 'app'].forEach(id => {
+    const el = $(id); if (el) el.classList.add('hide');
+  });
+  if (which) $(which).classList.remove('hide');
+}
+function openModal(id) { const m = $(id); if (m) m.classList.add('show'); }
+function closeModal(id) { const m = $(id); if (m) m.classList.remove('show'); }
+function copyText(t) {
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('✅ কপি হয়েছে')).catch(() => toast('কপি করা যায়নি'));
+  else toast('কপি সাপোর্ট নেই');
+}
+function tgClose() { try { tg.close(); } catch (e) { location.reload(); } }
+function haptic(kind) { try { tg.HapticFeedback.notificationOccurred(kind || 'success'); } catch (e) {} }
 
 /* ───────── API ───────── */
 async function api(action, payload) {
   const body = Object.assign({ action }, payload || {});
   if (S.token) body.idToken = S.token;
-  const r = await fetch('/api/' + (action === 'store' || action === 'auth' ? (action === 'auth' ? 'auth' : 'data') : 'data'), {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-  });
+  const r = await fetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const txt = await r.text();
-  let j = {};
-  try { j = JSON.parse(txt); } catch (e) {
-    throw new Error('সার্ভার JSON দেয়নি (HTTP ' + r.status + ') — ' + txt.slice(0, 90));
-  }
+  let j;
+  try { j = JSON.parse(txt); } catch (e) { throw new Error('সার্ভার JSON দেয়নি (HTTP ' + r.status + ')'); }
   if (!j.ok) throw new Error(j.error || ('HTTP ' + r.status));
   return j;
 }
 
-/* টোকেন রিফ্রেশ (১ ঘণ্টা পর) */
-async function ensureToken() {
-  if (S.token && Date.now() < S.tokExp - 120000) return S.token;
-  if (!S.refresh) throw new Error('সেশন নেই');
-  const r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + (window.FB_API_KEY || ''), {
-    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(S.refresh),
-  });
-  const j = await r.json();
-  if (!j.id_token) throw new Error('সেশন শেষ — অ্যাপ আবার খুলুন');
-  S.token = j.id_token; S.refresh = j.refresh_token || S.refresh;
-  S.tokExp = Date.now() + parseInt(j.expires_in || '3600', 10) * 1000;
-  return S.token;
-}
-
-/* ═════════ বুট ═════════ */
+/* ───────── বুট ───────── */
 async function boot(retry) {
-  show('loading');
-  if (!inTG) return show('outside');
-  try { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0B1220'); } catch (e) {}
+  showGate('app-loader');
+  if (!inTG) { showGate('gate-outside'); return; }
+  try { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0B0F19'); } catch (e) {}
 
   try {
-    /* ১) Telegram initData → সার্ভারে যাচাই → লগইন সেশন */
     const r = await fetch('/api/auth', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ initData: tg.initData }),
@@ -297,568 +873,1321 @@ async function boot(retry) {
     if (!j.ok) throw new Error(j.error || 'লগইন ব্যর্থ');
 
     S.token = j.token; S.refresh = j.refreshToken;
-    S.tokExp = Date.now() + (parseInt(j.expiresIn || '3600', 10) * 1000);
-    S.uid = j.uid; S.isAdmin = !!j.isAdmin; S.profile = j.profile || {};
+    S.exp = Date.now() + (parseInt(j.expiresIn || '3600', 10) * 1000);
+    S.uid = j.uid; S.isAdmin = !!j.isAdmin; S.user = j.profile || {};
 
-    /* ২) স্টোর ডেটা */
+    /* ডিপ-লিংক (রেফারেল + প্রোডাক্ট শেয়ার) */
+    try {
+      const sp = tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+      if (sp) {
+        const i = sp.indexOf('_');
+        if (i > 0) { currentDirectReferrer = sp.slice(0, i); window._openProduct = sp.slice(i + 1); }
+        else currentDirectReferrer = sp;
+      }
+    } catch (e) {}
+
     await loadStore();
-    show('app');
-    $('userLine').textContent = (S.profile.firstName || 'User') + (S.isAdmin ? ' · অ্যাডমিন' : '');
-    if (S.isAdmin) $('adminBtn').style.display = '';
-    renderAll();
-    setInterval(() => { if (document.visibilityState === 'visible') refreshLight(); }, 25000);
+    showGate('app');
+    paintHeader();
+    setupNav();
+    $('loader-text').textContent = 'প্রস্তুত';
+    renderCategories();
+    renderProducts(S.products, 'product-list');
+    renderTopSelling();
+    renderWishlist();
+    loadNotices();
+    setTimeout(startNoticePoll, 8000);
+
+    if (window._openProduct) {
+      setTimeout(() => openProductModal(window._openProduct), 700);
+    }
   } catch (e) {
     const m = String(e.message || e);
     let hint = '';
     if (/initData/i.test(m)) hint = '<br><br>বটে <b>/start</b> দিয়ে আবার "শপ খুলুন" চাপুন।';
-    else if (/signature|BOT_TOKEN/i.test(m)) hint = '<br><br>Vercel-এর <b>TELEGRAM_BOT_TOKEN</b> env-টি ঠিক বটের কিনা দেখুন।';
-    else if (/FB_SA_JSON|service-account/i.test(m)) hint = '<br><br>Vercel-এ <b>FB_SA_JSON</b> env সেট করুন।';
-    showErr('ঢোকা গেল না', esc(m) + hint);
+    else if (/signature|BOT_TOKEN/i.test(m)) hint = '<br><br>Vercel-এর <b>TELEGRAM_BOT_TOKEN</b> ঠিক বটের কিনা দেখুন।';
+    else if (/FB_SA_JSON|service-account/i.test(m)) hint = '<br><br>Vercel-এ <b>FB_SA_JSON</b> সেট করুন।';
+    $('err-title').textContent = 'ঢোকা গেল না';
+    $('err-msg').innerHTML = esc(m) + hint;
+    showGate('gate-error');
   }
 }
 window.boot = boot;
 
 async function loadStore() {
   const j = await api('store');
-  S.store = j; S.products = j.products || []; S.currency = j.currency || '৳';
-  $('storeName').textContent = j.storeName || 'ADBOX Tele Shop';
+  S.store = j; S.products = j.products || []; S.cur = j.currency || '৳';
+  $('storeTitle').textContent = j.storeName || 'ADBOX';
+  $('marqueeText').textContent = j.marquee || '';
+  $('marqueeText2').textContent = j.marquee || '';
   document.title = j.storeName || 'ADBOX Tele Shop';
+  if (j.sellerFeePct) $('seller-fee-text').textContent = (100 - j.sellerFeePct) + '%';
 }
 
-let meData = {};
-async function refreshLight() {
-  try { const j = await api('me'); meData = j; renderStats(); } catch (e) {}
+function avatarData(name) {
+  const initial = String(name || 'U').trim().charAt(0).toUpperCase() || 'U';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">'
+    + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+    + '<stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/></linearGradient></defs>'
+    + '<rect width="96" height="96" rx="48" fill="url(#g)"/>'
+    + '<text x="48" y="62" font-size="44" font-family="system-ui,sans-serif" font-weight="700" '
+    + 'text-anchor="middle" fill="#ffffff">' + initial + '</text></svg>';
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+function setAvatar(imgId, photoUrl, name) {
+  const el = $(imgId); if (!el) return;
+  el.src = photoUrl || avatarData(name);
+  el.onerror = function () { this.onerror = null; this.src = avatarData(name); };
+}
+function paintHeader() {
+  const u = S.user;
+  const nm = u.firstName || u.username || 'User';
+  $('user-name').textContent = nm;
+  $('user-tg-id').textContent = u.telegramId || S.uid;
+  $('header-balance').textContent = (parseFloat(u.walletBalance) || 0).toFixed(2);
+  setAvatar('user-photo', u.photoUrl, nm);
+  if (S.isAdmin) { $('adminBtn').style.display = 'grid'; $('admEntry').style.display = 'flex'; }
 }
 
-/* ═════════ নেভিগেশন ═════════ */
-const pages = ['home', 'cart', 'orders', 'wallet', 'profile', 'admin'];
-function go(p) {
-  pages.forEach(x => { const el = $('p-' + x); if (el) el.classList.toggle('hide', x !== p); });
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
-  window.scrollTo(0, 0);
-  if (p === 'cart') renderCart();
-  if (p === 'orders') loadOrders();
-  if (p === 'wallet') loadWallet();
-  if (p === 'profile') loadProfile();
-  if (p === 'admin') admTab('dash', document.querySelector('#adminTabs button'));
-}
-window.go = go;
-
-/* ═════════ হোম / প্রোডাক্ট ═════════ */
-let curCat = 'সব';
-function renderAll() { renderStats(); renderFlash(); renderCats(); renderProducts(); renderCart(); }
-
-function renderStats() {
-  $('stBal').textContent = money(meData.user ? meData.user.walletBalance : (S.profile.walletBalance || 0));
-  $('stOrders').textContent = (meData.orders || []).length || '0';
-  $('stCart').textContent = cart.length;
-  $('wBal').textContent = money(meData.user ? meData.user.walletBalance : 0);
-}
-
-function renderFlash() {
-  const f = (S.store.features && S.store.features.flashSale) || S.store.flashSale;
-  const box = $('flashBox');
-  if (f && f.active && parseFloat(f.endsAt || 0) > Date.now()) {
-    box.innerHTML = '<div class="card" style="border-color:#F59E0B;background:rgba(245,158,11,.1)">'
-      + '<b style="font-size:.9rem">⚡ ফ্ল্যাশ সেল — ' + parseInt(f.percent || 0) + '% ছাড়!</b>'
-      + '<div style="font-size:.72rem;color:var(--mut);margin-top:4px">শেষ হবে ' + dt(f.endsAt) + '</div></div>';
-  } else box.innerHTML = '';
-}
-
-function renderCats() {
-  const cats = ['সব', ...new Set(S.products.map(p => p.category).filter(Boolean))];
-  $('catTabs').innerHTML = cats.map(c =>
-    '<button class="' + (c === curCat ? 'on' : '') + '" onclick="setCat(\'' + esc(c) + '\')">' + esc(c) + '</button>').join('');
-}
-function setCat(c) { curCat = c; renderCats(); renderProducts(); }
-window.setCat = setCat;
-
-function renderProducts() {
-  const q = ($('search').value || '').toLowerCase();
-  let list = S.products;
-  if (curCat !== 'সব') list = list.filter(p => p.category === curCat);
-  if (q) list = list.filter(p => (p.title + ' ' + p.description).toLowerCase().includes(q));
-  if (!list.length) return $('productList').innerHTML = '<div class="empty"><div class="e">📦</div>কোনো প্রোডাক্ট নেই</div>';
-  $('productList').innerHTML = list.map(p => {
-    const hasDis = p.discountPrice > 0 && p.discountPrice < p.regularPrice;
-    return '<div class="prod" onclick="openProduct(\'' + p.id + '\')">'
-      + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<div class="ph">🛍</div>')
-      + '<div style="flex:1;min-width:0"><div class="t">' + esc(p.title) + '</div>'
-      + '<div class="p">' + money(p.price) + (hasDis ? '<s>' + money(p.regularPrice) + '</s>' : '') + '</div>'
-      + '<div class="m">' + (p.stock > 0 ? 'স্টকে ' + p.stock : 'স্টক নেই') + (p.soldCount ? ' · ' + p.soldCount + ' বিক্রি' : '') + '</div>'
-      + (p.flash ? '<span class="pill warn">⚡ ফ্ল্যাশ</span>' : '')
-      + '</div></div>';
-  }).join('');
-}
-
-function openProduct(id) {
-  const p = S.products.find(x => x.id === id);
-  if (!p) return;
-  const body = '<div style="text-align:left">'
-    + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:100%;border-radius:14px;margin-bottom:12px">' : '')
-    + '<h2 style="margin:0 0 6px;font-size:1.05rem">' + esc(p.title) + '</h2>'
-    + '<div style="font-size:1.15rem;font-weight:800;color:var(--pri2);margin-bottom:10px">' + money(p.price) + '</div>'
-    + '<div style="font-size:.82rem;color:var(--mut);line-height:1.7;white-space:pre-wrap">' + esc(p.description || 'বিবরণ নেই') + '</div>'
-    + '<div style="margin-top:12px;font-size:.76rem;color:var(--mut)">স্টক: ' + (p.stock || 0) + '</div></div>';
-  modal(body, [
-    { t: '🛒 কার্টে যোগ করুন', cls: 'btn', fn: () => { addCart(p); closeModal(); } },
-    { t: '⚡ এখনই কিনুন', cls: 'btn ok', fn: () => { closeModal(); checkout([p], true); } },
-  ]);
-}
-window.openProduct = openProduct;
-
-/* ═════════ মোডাল ═════════ */
-let modalEl = null;
-function modal(html, buttons) {
-  closeModal();
-  modalEl = document.createElement('div');
-  modalEl.style.cssText = 'position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.72);display:flex;align-items:flex-end';
-  modalEl.innerHTML = '<div style="background:var(--card);border-radius:20px 20px 0 0;padding:18px;width:100%;max-height:88vh;overflow:auto;border-top:1px solid var(--line)">'
-    + html + '<div style="display:flex;flex-direction:column;gap:9px;margin-top:16px" id="mBtns"></div>'
-    + '<button class="btn ghost blk" style="margin-top:9px" onclick="closeModal()">বন্ধ করুন</button></div>';
-  document.body.appendChild(modalEl);
-  (buttons || []).forEach(b => {
-    const el = document.createElement('button');
-    el.className = b.cls || 'btn'; el.textContent = b.t; el.onclick = b.fn;
-    $('mBtns').appendChild(el);
-  });
-}
-function closeModal() { if (modalEl) { modalEl.remove(); modalEl = null; } }
-window.closeModal = closeModal;
-
-/* ═════════ কার্ট ═════════ */
-function addCart(p) {
-  const ex = cart.find(x => x.id === p.id);
-  if (ex) ex.qty++; else cart.push({ id: p.id, title: p.title, price: p.price, thumb: p.thumb, qty: 1 });
-  localStorage.setItem('adbox_cart', JSON.stringify(cart));
-  renderCart(); renderStats(); toast('✅ কার্টে যোগ হয়েছে');
-}
-function renderCart() {
-  if (!cart.length) {
-    $('cartList').innerHTML = '<div class="empty"><div class="e">🛒</div>কার্ট খালি</div>';
-    $('cartTotal').innerHTML = '';
-    return;
-  }
-  $('cartList').innerHTML = cart.map((c, i) =>
-    '<div class="prod"><div style="flex:1"><div class="t">' + esc(c.title) + '</div>'
-    + '<div class="p">' + money(c.price) + '</div></div>'
-    + '<div style="display:flex;align-items:center;gap:7px">'
-    + '<button class="btn ghost sm" onclick="qty(' + i + ',-1)">−</button>'
-    + '<b>' + c.qty + '</b>'
-    + '<button class="btn ghost sm" onclick="qty(' + i + ',1)">+</button>'
-    + '<button class="btn red sm" onclick="qty(' + i + ',0)">✕</button></div></div>').join('');
-  const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
-  $('cartTotal').innerHTML = '<div class="card"><div class="row"><span class="k">মোট</span>'
-    + '<span class="k money">' + money(total) + '</span></div>'
-    + '<button class="btn blk" style="margin-top:12px" onclick="checkoutCart()">✅ চেকআউট</button></div>';
-}
-function qty(i, d) {
-  if (d === 0) cart.splice(i, 1); else { cart[i].qty += d; if (cart[i].qty < 1) cart.splice(i, 1); }
-  localStorage.setItem('adbox_cart', JSON.stringify(cart));
-  renderCart(); renderStats();
-}
-window.qty = qty;
-function checkoutCart() {
-  const items = cart.map(c => S.products.find(p => p.id === c.id)).filter(Boolean);
-  if (!items.length) return toast('কার্টে প্রোডাক্ট নেই');
-  checkout(items, false);
-}
-window.checkoutCart = checkoutCart;
-
-/* ═════════ চেকআউট (প্রতি প্রোডাক্ট আলাদা অর্ডার) ═════════ */
-async function checkout(items, single) {
-  const total = items.reduce((s, p) => s + p.price, 0);
-  const bal = parseFloat((meData.user && meData.user.walletBalance) || 0);
-  const canWallet = bal >= total;
-  modal('<h3 style="margin:0 0 6px;font-size:1rem">পেমেন্ট</h3>'
-    + '<div style="font-size:.82rem;color:var(--mut);margin-bottom:10px">' + items.length + 'টি আইটেম · মোট ' + money(total) + '</div>'
-    + '<label>পেমেন্ট মাধ্যম</label><select id="payType">'
-    + (canWallet ? '<option value="wallet">💰 ওয়ালেট (' + money(bal) + ')</option>' : '')
-    + '<option value="manual">🏦 বিকাশ/নগদ (অ্যাডমিন যাচাই করবে)</option></select>'
-    + '<div id="manualBox"><label>যে নাম্বার থেকে পাঠিয়েছেন</label><input class="inp" id="senderNum" inputmode="tel">'
-    + '<label>ট্রানজেকশন আইডি (TrxID)</label><input class="inp" id="trxId">'
-    + '<label>কুপন কোড (থাকলে)</label><input class="inp" id="coupon" style="text-transform:uppercase"></div>',
-    [{ t: '✅ অর্ডার নিশ্চিত করুন', cls: 'btn ok', fn: () => placeOrder(items, single) }]);
-
-  setTimeout(() => {
-    const sel = $('payType');
-    const sync = () => { $('manualBox').style.display = sel.value === 'wallet' ? 'none' : ''; };
-    if (sel) { sel.onchange = sync; sync(); }
-  }, 30);
-}
-window.checkout = checkout;
-
-async function placeOrder(items, single) {
-  const payType = ($('payType') || {}).value || 'manual';
-  const btn = document.querySelector('#mBtns button, .btn.ok');
-  const payloadBase = {
-    paymentType: payType,
-    senderNumber: ($('senderNum') || {}).value || '',
-    trxId: ($('trxId') || {}).value || '',
-    couponCode: ($('coupon') || {}).value || '',
-  };
-  try {
-    if (btn) btn.disabled = true;
-    let done = 0, err = '';
-    for (const p of items) {
-      try {
-        const j = await api('buy', Object.assign({ productId: p.id }, payloadBase));
-        done++;
-        if (done === 1 && j.deliveredData) {
-          setTimeout(() => modal('<h3 style="margin:0 0 8px">✅ ডেলিভারি প্রস্তুত</h3>'
-            + '<div style="font-size:.8rem;color:var(--mut);margin-bottom:8px">' + esc(p.title) + '</div>'
-            + '<div style="background:var(--card2);border-radius:10px;padding:11px;font-size:.8rem;word-break:break-all">'
-            + esc(j.deliveredData) + '</div>', []), 400);
-        }
-      } catch (e) { err = e.message; }
-    }
-    closeModal();
-    if (single) cart = cart.filter(c => !items.some(p => p.id === c.id));
-    else cart = [];
-    localStorage.setItem('adbox_cart', JSON.stringify(cart));
-    renderCart(); await refreshLight();
-    if (done) toast('✅ ' + done + 'টি অর্ডার জমা হয়েছে' + (err ? ' · ' + err : ''));
-    else toast('❌ ' + err, 4000);
-    go('orders');
-  } catch (e) { toast('❌ ' + e.message, 4000); }
-}
-
-/* ═════════ অর্ডার ═════════ */
-let orderFilter = 'all';
-async function loadOrders() {
-  $('orderTabs').innerHTML = [['all', 'সব'], ['pending', '⏳ অপেক্ষমাণ'], ['completed', '✅ সম্পন্ন'], ['rejected', '❌ বাতিল']]
-    .map(([k, t]) => '<button class="' + (k === orderFilter ? 'on' : '') + '" onclick="setOrderFilter(\'' + k + '\')">' + t + '</button>').join('');
-  try {
-    const j = await api('orders');
-    const rows = (j.orders || []).filter(o => orderFilter === 'all' || o.status === orderFilter);
-    $('orderList').innerHTML = rows.length ? rows.map(o =>
-      '<div class="card" style="padding:12px">'
-      + '<div style="display:flex;justify-content:space-between;gap:8px"><b style="font-size:.85rem">' + esc(o.productTitle) + '</b>'
-      + '<span class="pill ' + (o.status === 'completed' ? 'ok' : o.status === 'rejected' ? 'red' : 'warn') + '">'
-      + (o.status === 'completed' ? 'সম্পন্ন' : o.status === 'rejected' ? 'বাতিল' : 'অপেক্ষমাণ') + '</span></div>'
-      + '<div style="font-size:.74rem;color:var(--mut);margin-top:5px">' + money(o.amount) + ' · ' + dt(o.timestamp) + '</div>'
-      + (o.deliveredData ? '<div style="margin-top:9px;background:var(--card2);border-radius:9px;padding:9px;font-size:.76rem;word-break:break-all">🔗 ' + esc(o.deliveredData) + '</div>' : '')
-      + '</div>').join('') : '<div class="empty"><div class="e">📦</div>কোনো অর্ডার নেই</div>';
-  } catch (e) { $('orderList').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
-}
-function setOrderFilter(f) { orderFilter = f; loadOrders(); }
-window.setOrderFilter = setOrderFilter;
-
-/* ═════════ ওয়ালেট ═════════ */
-async function loadWallet() {
-  await refreshLight();
+async function refreshMe() {
   try {
     const j = await api('me');
-    const u = j.user || {};
-    const txs = Object.entries(u.transactions || {}).map(([k, v]) => Object.assign({ id: k }, v))
-      .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 30);
-    $('walletHist').innerHTML = txs.length ? '<h3 style="font-size:.85rem;margin:14px 0 8px">লেনদেন</h3>' + txs.map(t =>
-      '<div class="row"><div><div class="k">' + esc(t.title || t.type || 'লেনদেন') + '</div>'
-      + '<div style="font-size:.68rem;color:var(--mut)">' + dt(t.at) + '</div></div>'
-      + '<div class="v money" style="color:' + (t.amount >= 0 ? '#4ADE80' : '#F87171') + '">'
-      + (t.amount >= 0 ? '+' : '') + money(t.amount) + '</div></div>').join('') : '';
+    S.user = j.user || {}; S.isAdmin = !!j.isAdmin;
+    S.notices = j.notices || [];
+    paintHeader();
+    renderBadge(j.unread || 0);
+    if (!document.getElementById('profile-page').classList.contains('active')) return;
+    $('profile-wallet-balance').textContent = moneyPlain(S.user.walletBalance);
   } catch (e) {}
 }
-function openDeposit() {
-  const cfg = S.store.features || {};
-  $('depositBox').classList.remove('hide');
-  $('depositBox').innerHTML = '<div class="card"><h3 style="margin:0 0 8px;font-size:.9rem">💰 ডিপোজিট</h3>'
-    + '<p style="font-size:.78rem;color:var(--mut);line-height:1.7">বিকাশ/নগদ পার্সোনালে টাকা পাঠিয়ে TrxID দিন — অ্যাডমিন যাচাই করে ব্যালেন্স যোগ করবেন।</p>'
-    + '<label>পরিমাণ (৳)</label><input class="inp" id="depAmt" inputmode="numeric">'
-    + '<label>TrxID</label><input class="inp" id="depTrx">'
-    + '<button class="btn blk" style="margin-top:12px" onclick="sendDeposit()">📨 পাঠান</button></div>';
-}
-window.openDeposit = openDeposit;
-async function sendDeposit() {
-  const amt = parseFloat($('depAmt').value || 0), trx = $('depTrx').value.trim();
-  if (!amt || !trx) return toast('পরিমাণ ও TrxID দিন');
-  try {
-    await api('depositRequest', { amount: amt, trxId: trx });
-    toast('✅ অনুরোধ পাঠানো হয়েছে — অ্যাডমিন যাচাই করবেন');
-    $('depositBox').classList.add('hide');
-  } catch (e) { toast('❌ ' + e.message, 4000); }
-}
-window.sendDeposit = sendDeposit;
-function openWithdraw() { modal('<h3 style="margin:0 0 8px">🏦 উইথড্র</h3><p style="font-size:.8rem;color:var(--mut)">অ্যাডমিনের সাথে যোগাযোগ করুন — @' + BOT + '</p>', []); }
-window.openWithdraw = openWithdraw;
 
-/* ═════════ প্রোফাইল ═════════ */
-async function loadProfile() {
+/* ───────── নেভিগেশন ───────── */
+function setupNav() {
+  document.querySelectorAll('.nav-item').forEach(btn => {
+    btn.addEventListener('click', () => switchPage(btn.dataset.page));
+  });
+}
+function switchPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const pg = $(id); if (pg) pg.classList.add('active');
+  const nav = document.querySelector('.nav-item[data-page="' + id + '"]');
+  if (nav) nav.classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'profile-page') renderProfile();
+  if (id === 'orders-page') renderOrdersTab('pending');
+  if (id === 'wishlist-page') renderWishlist();
+  if (id === 'admin-page') admTab('dash', document.querySelector('#adminTabs .tab-btn'));
+}
+window.switchPage = switchPage;
+
+/* ───────── প্রোডাক্ট ───────── */
+let activeCat = 'all';
+
+function renderCategories() {
+  const cats = S.store.categories || [];
+  let html = '<li class="cat-item active" onclick="filterCat(\'all\',this)"><i class="fas fa-layer-group"></i> সব</li>';
+  cats.forEach(c => {
+    if (!c) return;
+    html += '<li class="cat-item" onclick="filterCat(\'' + esc(c.id || c.name) + '\',this)">' + esc(c.name || c.id) + '</li>';
+  });
+  $('category-list').innerHTML = html;
+}
+function filterCat(id, el) {
+  activeCat = id;
+  document.querySelectorAll('.cat-item').forEach(x => x.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderProducts(id === 'all' ? S.products : S.products.filter(p => String(p.category) === String(id)), 'product-list');
+}
+window.filterCat = filterCat;
+
+function productCard(p) {
+  const hasDis = p.discountPrice > 0 && p.discountPrice < p.regularPrice;
+  const cat = (S.store.categories || []).find(c => String(c.id) === String(p.category));
+  return '<div class="product-card" onclick="openProductModal(\'' + p.id + '\')">'
+    + '<div class="product-img-box">'
+    + (cat && cat.tag ? '<span class="category-tag"><i class="fas fa-fire" style="margin-right:2px;color:#FCD34D"></i>' + esc(cat.tag) + '</span>' : '')
+    + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<span style="font-size:2rem">🛍</span>')
+    + (hasDis ? '<span class="sale-badge">Sale</span>' : '')
+    + '</div>'
+    + '<div class="product-info">'
+    + '<h4 class="product-title">' + esc(p.title) + '</h4>'
+    + (p.sellerId ? '<div style="font-size:.68rem;color:#9CA3AF;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">by ' + esc(p.sellerName || 'Seller') + '</div>' : '')
+    + '<div class="flex-between" style="align-items:flex-end">'
+    + '<div>' + money(p.price) + (hasDis ? '<div style="font-size:.7rem;color:#9CA3AF;text-decoration:line-through">' + moneyPlain(p.regularPrice) + '</div>' : '') + '</div>'
+    + '<div class="text-muted" style="font-size:.68rem;background:rgba(255,255,255,.05);padding:3px 5px;border-radius:6px"><i class="fas fa-shopping-cart"></i> ' + (p.soldCount || 0) + '</div>'
+    + '</div></div></div>';
+}
+
+function renderProducts(list, containerId) {
+  const box = $(containerId); if (!box) return;
+  const addCard = containerId === 'product-list'
+    ? '<div class="add-product-grid-card" onclick="openSellerAdd()">'
+      + '<div class="add-prod-icon-circle"><i class="fas fa-cloud-upload-alt"></i></div>'
+      + '<h4 style="font-size:.88rem;font-weight:800;margin-bottom:4px">নিজের প্রোডাক্ট বিক্রি করুন</h4>'
+      + '<p style="font-size:.7rem;color:#9CA3AF;line-height:1.35;margin-bottom:9px">ডিজিটাল প্রোডাক্ট আপলোড করে আয় করুন</p>'
+      + '<span class="badge bg-success" style="padding:5px 10px;border-radius:20px"><i class="fas fa-plus"></i> যোগ করুন</span></div>'
+    : '';
+  if (!list || !list.length) {
+    box.innerHTML = addCard || '<div class="empty" style="grid-column:span 2"><div class="e"><i class="fas fa-box-open"></i></div>কোনো প্রোডাক্ট নেই</div>';
+    return;
+  }
+  box.innerHTML = list.map(productCard).join('') + addCard;
+}
+
+function renderTopSelling() {
+  const top = S.products.slice().sort((a, b) => (b.soldCount || 0) - (a.soldCount || 0)).slice(0, 10);
+  renderProducts(top, 'top-selling-list');
+}
+function renderWishlist() {
+  const ids = S.user.wishlist || [];
+  renderProducts(S.products.filter(p => ids.indexOf(p.id) !== -1), 'wishlist-list');
+}
+
+/* সার্চ */
+document.addEventListener('DOMContentLoaded', function () {
+  const inp = $('product-search');
+  if (inp) inp.addEventListener('input', function () {
+    const q = this.value.toLowerCase().trim();
+    const base = activeCat === 'all' ? S.products : S.products.filter(p => String(p.category) === String(activeCat));
+    if (!q) return renderProducts(base, 'product-list');
+    renderProducts(base.filter(p => (p.title + ' ' + p.description).toLowerCase().indexOf(q) !== -1), 'product-list');
+  });
+});
+
+/* ───────── প্রোডাক্ট মোডাল ───────── */
+function openProductModal(id) {
+  const p = S.products.find(x => x.id === id);
+  if (!p) return toast('প্রোডাক্ট পাওয়া যায়নি');
+  S.cartSel = p;
+
+  $('modal-product-img').src = p.thumb || '';
+  $('modal-product-img').style.display = p.thumb ? 'block' : 'none';
+  $('modal-product-title').textContent = p.title;
+  const hasDis = p.discountPrice > 0 && p.discountPrice < p.regularPrice;
+  $('modal-discount-price').textContent = moneyPlain(p.price);
+  $('modal-regular-price').textContent = moneyPlain(p.regularPrice);
+  $('modal-regular-price').style.display = hasDis ? 'inline' : 'none';
+  $('modal-sold-count').textContent = p.soldCount || 0;
+  $('modal-product-desc').innerHTML = p.description || 'বিবরণ নেই।';
+
+  const wl = S.user.wishlist || [];
+  $('modal-wishlist-btn').innerHTML = wl.indexOf(p.id) !== -1 ? '<i class="fas fa-heart text-danger"></i>' : '<i class="far fa-heart"></i>';
+  $('modal-wishlist-btn').onclick = () => toggleWishlist(p.id);
+
+  $('modal-demo-btn').style.display = p.demoLink ? 'inline-flex' : 'none';
+  $('modal-demo-btn').onclick = () => { try { tg.openLink(p.demoLink); } catch (e) { window.open(p.demoLink, '_blank'); } };
+
+  $('modal-share-btn').onclick = () => {
+    const bot = S.store.botUsername || 'adboxshopbot';
+    const deep = 'https://t.me/' + bot + '/app?startapp=' + S.uid + '_' + p.id;
+    try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(deep) + '&text=' + encodeURIComponent('ADBOX — ' + p.title)); }
+    catch (e) { copyText(deep); }
+  };
+
+  $('modal-buy-btn').onclick = () => { closeProductModal(); openCheckoutModal(p); };
+
+  /* সেলার কার্ড + রিভিউ */
+  $('modal-seller-card').innerHTML = p.sellerId
+    ? '<div style="background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.35);border-radius:12px;padding:10px;font-size:.82rem;display:flex;align-items:center;gap:7px">🏪 বিক্রেতা: <strong>' + esc(p.sellerName || 'Seller') + '</strong></div>'
+    : '<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.35);border-radius:12px;padding:10px;font-size:.82rem">🏬 <strong>' + esc(S.store.storeName || 'Official') + '</strong> <span style="color:#F59E0B;font-weight:700">✅ অফিসিয়াল</span></div>';
+  loadReviews(p.id);
+
+  openModal('product-modal');
+}
+window.openProductModal = openProductModal;
+function closeProductModal() { closeModal('product-modal'); }
+window.closeProductModal = closeProductModal;
+
+async function loadReviews(productId) {
+  $('modal-reviews-list').innerHTML = '<div class="text-muted" style="font-size:.78rem"><i class="fas fa-spinner fa-spin"></i> লোড হচ্ছে…</div>';
   try {
-    const j = await api('me');
-    const u = j.user || {};
-    meData = j;
-    $('pName').textContent = u.firstName || u.username || 'User';
-    $('pTg').textContent = u.telegramUsername ? '@' + u.telegramUsername : (u.telegramId ? 'ID ' + u.telegramId : '');
-    $('avatar').innerHTML = u.photoUrl ? '<img src="' + esc(u.photoUrl) + '" style="width:100%;height:100%;object-fit:cover">' : '👤';
-    $('fName').value = u.firstName || ''; $('fUser').value = u.username || '';
-    $('fPhone').value = u.phone || ''; $('fAddr').value = u.address || '';
-    $('referBox').innerHTML = '<div style="font-size:.8rem;color:var(--mut);line-height:1.8">'
-      + 'আপনার রেফারেল কোড: <b style="color:var(--txt)">' + (u.referCode || (u.uid || S.uid).slice(-6).toUpperCase()) + '</b><br>'
-      + 'মোট রেফার: <b style="color:var(--txt)">' + (u.totalRefers || 0) + '</b> · আয়: <b style="color:#4ADE80">' + money(u.referEarnings || 0) + '</b><br>'
-      + 'শেয়ার করুন: t.me/' + BOT + '?start=' + (u.referCode || S.uid.slice(-6)) + '</div>'
-      + '<button class="btn blk" style="margin-top:12px" onclick="shareRef()">📤 শেয়ার করুন</button>';
-    loadSeller();
+    const j = await api('reviewsFor', { productId });
+    const stars = (n) => '★'.repeat(Math.round(n)) + '☆'.repeat(5 - Math.round(n));
+    $('modal-rating-line').innerHTML = j.count ? stars(j.avg) + ' ' + j.avg.toFixed(1) + ' <span style="color:#9CA3AF">(' + j.count + ')</span>' : '<span style="color:#9CA3AF">রিভিউ নেই</span>';
+    $('modal-review-summary').textContent = j.count ? j.avg.toFixed(1) + ' / 5' : '';
+    $('modal-reviews-list').innerHTML = j.reviews.length ? j.reviews.map(r =>
+      '<div class="review-item"><div class="flex-between"><strong style="font-size:.8rem">' + esc(r.buyerName) + '</strong>'
+      + '<span class="text-warning" style="font-size:.82rem">' + stars(r.rating) + '</span></div>'
+      + (r.comment ? '<div style="font-size:.8rem;color:#CBD5E1;margin-top:4px;line-height:1.5">' + esc(r.comment) + '</div>' : '')
+      + '<div class="text-muted" style="font-size:.66rem;margin-top:3px">' + dOf(r.at) + '</div></div>').join('')
+      : '<div class="text-muted" style="font-size:.8rem">এখনো কোনো রিভিউ নেই।</div>';
+  } catch (e) { $('modal-reviews-list').innerHTML = ''; }
+}
+
+async function toggleWishlist(pid) {
+  try {
+    const j = await api('wishlistToggle', { productId: pid });
+    S.user.wishlist = j.wishlist || [];
+    $('modal-wishlist-btn').innerHTML = j.added ? '<i class="fas fa-heart text-danger"></i>' : '<i class="far fa-heart"></i>';
+    toast(j.added ? '❤️ উইশলিস্টে যোগ হয়েছে' : 'উইশলিস্ট থেকে বাদ');
+    renderWishlist();
   } catch (e) { toast('❌ ' + e.message); }
 }
-function profTab(t, el) {
-  ['info', 'refer', 'seller', 'support'].forEach(x => $('prof-' + x).classList.toggle('hide', x !== t));
-  document.querySelectorAll('#profTabs button').forEach(b => b.classList.remove('on'));
-  if (el) el.classList.add('on');
+window.toggleWishlist = toggleWishlist;
+
+/* ───────── চেকআউট ───────── */
+let basePrice = 0, finalPrice = 0, appliedCoupon = null, payMethodData = {};
+
+function openCheckoutModal(p) {
+  S.cartSel = p;
+  const hasDis = p.discountPrice > 0 && p.discountPrice < p.regularPrice;
+  basePrice = hasDis ? p.discountPrice : p.price;
+  finalPrice = basePrice;
+  appliedCoupon = null;
+
+  $('checkout-item-name').textContent = p.title;
+  $('checkout-total-price').textContent = moneyPlain(finalPrice);
+  $('checkout-coupon-code').value = '';
+  $('coupon-message').textContent = '';
+  $('coupon-input-group').classList.add('hide');
+
+  goToStep1();
+  $('step1-confirm-check').checked = false;
+  $('next-step-btn').disabled = true;
+  $('checkout-sender-number').value = '';
+  $('checkout-trxid').value = '';
+  $('checkout-message').value = '';
+  $('checkout-confirm-check').checked = false;
+  $('submit-order-btn').disabled = true;
+  $('admin-payment-info').classList.add('hide');
+
+  const sel = $('checkout-payment-method');
+  sel.innerHTML = '<option value="">-- মেথড বাছুন --</option>';
+  (S.store.paymentMethods || []).forEach((m, i) => {
+    const opt = document.createElement('option');
+    opt.value = m.name; opt.textContent = m.name;
+    opt.dataset.number = m.number || '';
+    opt.dataset.desc = m.desc || '';
+    sel.appendChild(opt);
+  });
+
+  refreshWalletBox();
+  loadAvailableCoupons(p);
+  openModal('checkout-modal');
 }
-window.profTab = profTab;
-async function saveProfile() {
+window.openCheckoutModal = openCheckoutModal;
+
+function refreshWalletBox() {
+  const bal = parseFloat(S.user.walletBalance) || 0;
+  $('checkout-wallet-bal').textContent = moneyPlain(bal);
+  const btn = $('direct-wallet-pay-btn');
+  if (bal >= finalPrice) {
+    $('wallet-pay-status-text').innerHTML = '✅ পর্যাপ্ত ব্যালেন্স। <strong style="color:#10B981">' + moneyPlain(finalPrice) + '</strong> কাটা হবে (বাকি: ' + moneyPlain(bal - finalPrice) + ')';
+    btn.className = 'action-btn btn-success block-btn';
+    btn.innerHTML = '<i class="fas fa-bolt"></i> ' + moneyPlain(finalPrice) + ' ওয়ালেট দিয়ে কিনুন';
+    btn.disabled = false;
+  } else {
+    $('wallet-pay-status-text').innerHTML = '⚠️ আরও <strong style="color:#FCD34D">' + moneyPlain(finalPrice - bal) + '</strong> দরকার';
+    btn.className = 'action-btn btn-primary block-btn';
+    btn.innerHTML = '<i class="fas fa-plus-circle"></i> ' + moneyPlain(finalPrice - bal) + ' ডিপোজিট করুন';
+    btn.disabled = false;
+  }
+}
+
+async function loadAvailableCoupons(product) {
+  const box = $('available-coupons-container');
+  box.innerHTML = '<small class="text-muted">চেক করা হচ্ছে…</small>';
+  const badges = [];
+  const rc = (S.store.referralCoupons || []);
+  for (const c of rc) {
+    if (!c) continue;
+    let ids = Array.isArray(c.productIds) ? c.productIds : (c.productId ? [c.productId] : []);
+    if (ids.length && ids.indexOf(product.id) === -1) continue;
+    const cc = S.user.claimedCoupons || {};
+    const claimed = Array.isArray(cc) ? cc.indexOf(c.code) !== -1 : !!cc[c.code];
+    if (!claimed) continue;
+    const dis = c.discountType === 'percentage' ? c.discount + '%' : S.cur + c.discount;
+    badges.push({ code: c.code, label: c.code + ' (-' + dis + ')' });
+  }
+  const custom = (S.store.customCoupons || []);
+  box.innerHTML = badges.length
+    ? badges.map(b => '<span class="badge bg-success" style="cursor:pointer;padding:6px 10px;border:1px dashed #10B981" onclick="quickCoupon(\'' + b.code + '\')"><i class="fas fa-gift"></i> ' + esc(b.label) + '</span>').join('')
+    : '<small class="text-muted" style="font-size:.72rem">এই প্রোডাক্টে কোনো কুপন নেই।</small>';
+}
+function quickCoupon(code) { $('checkout-coupon-code').value = code; applyCouponCode(); }
+window.quickCoupon = quickCoupon;
+
+async function applyCouponCode() {
+  const code = ($('checkout-coupon-code').value || '').trim().toUpperCase();
+  const msg = $('coupon-message');
+  if (!code) { msg.textContent = 'কোড দিন'; msg.className = 'text-danger'; return; }
+  msg.textContent = 'চেক করা হচ্ছে…'; msg.className = 'text-muted';
   try {
-    await api('updateProfile', {
-      firstName: $('fName').value, username: $('fUser').value,
-      phone: $('fPhone').value, address: $('fAddr').value,
-    });
+    const j = await api('couponCheck', { code, productId: S.cartSel.id, base: basePrice });
+    finalPrice = j.final; appliedCoupon = j.code;
+    $('checkout-total-price').textContent = moneyPlain(finalPrice);
+    msg.textContent = '✅ ' + (j.percent ? j.percent + '% ' : moneyPlain(j.discount) + ' ') + 'ছাড় প্রয়োগ হয়েছে';
+    msg.className = 'text-success';
+    refreshWalletBox();
+    haptic();
+  } catch (e) { msg.textContent = '❌ ' + e.message; msg.className = 'text-danger'; }
+}
+window.applyCouponCode = applyCouponCode;
+
+function onPayMethodChange() {
+  const sel = $('checkout-payment-method');
+  const opt = sel.options[sel.selectedIndex];
+  const method = opt.value, lower = method.toLowerCase();
+  const num = opt.dataset.number || '', desc = opt.dataset.desc || '';
+
+  if (!method) { $('admin-payment-info').classList.add('hide'); $('next-step-btn').disabled = true; return; }
+
+  $('admin-payment-info').classList.remove('hide');
+  $('admin-target-number').textContent = num || '—';
+  $('checkout-sender-number').value = savedMethods[method] || '';
+
+  const dbox = $('admin-payment-desc');
+  if (desc) { dbox.innerHTML = '<i class="fas fa-info-circle"></i> ' + esc(desc); dbox.classList.remove('hide'); }
+  else dbox.classList.add('hide');
+
+  const isCrypto = lower.indexOf('binance') !== -1 || lower.indexOf('usdt') !== -1;
+  $('trx-group').style.display = isCrypto ? 'none' : 'block';
+
+  if (lower.indexOf('bkash') !== -1) { $('admin-instruction-text').textContent = 'এই বিকাশ নম্বরে Send Money করুন:'; $('sender-label').innerHTML = 'আপনার বিকাশ নম্বর <span class="text-danger">*</span>'; }
+  else if (lower.indexOf('nagad') !== -1) { $('admin-instruction-text').textContent = 'এই নগদ নম্বরে Send Money করুন:'; $('sender-label').innerHTML = 'আপনার নগদ নম্বর <span class="text-danger">*</span>'; }
+  else if (lower.indexOf('binance') !== -1) { $('admin-instruction-text').textContent = 'এই Binance Pay ID-তে পাঠান:'; $('sender-label').innerHTML = 'আপনার Binance Pay ID <span class="text-danger">*</span>'; }
+  else if (lower.indexOf('usdt') !== -1) { $('admin-instruction-text').textContent = 'এই USDT(BEP20) ঠিকানায় পাঠান:'; $('sender-label').innerHTML = 'আপনার USDT ঠিকানা <span class="text-danger">*</span>'; }
+  else { $('admin-instruction-text').textContent = 'এই নম্বর/আইডিতে পাঠান:'; $('sender-label').innerHTML = 'আপনার অ্যাকাউন্ট নম্বর <span class="text-danger">*</span>'; }
+
+  const shown = isCrypto ? '$' + (finalPrice / 125).toFixed(2) + ' USDT' : moneyPlain(finalPrice);
+  $('dynamic-confirm-text').innerHTML = 'আমি সঠিকভাবে <strong class="text-success">' + shown + '</strong> পাঠিয়েছি। ভুয়া দাবি করলে অ্যাকাউন্ট ব্লক হবে।';
+  checkStep1();
+}
+window.onPayMethodChange = onPayMethodChange;
+
+function checkStep1() {
+  const method = $('checkout-payment-method').value;
+  $('next-step-btn').disabled = !(method && $('step1-confirm-check').checked);
+}
+window.checkStep1 = checkStep1;
+
+function checkStep2() {
+  const method = $('checkout-payment-method').value.toLowerCase();
+  const sender = ($('checkout-sender-number').value || '').trim();
+  const trxHidden = $('trx-group').style.display === 'none';
+  const trx = ($('checkout-trxid').value || '').trim();
+  const checked = $('checkout-confirm-check').checked;
+
+  let okSender = false, okTrx = true;
+  if (sender.length) {
+    if (method.indexOf('bkash') !== -1 || method.indexOf('nagad') !== -1) okSender = /^01[3-9]\d{8}$/.test(sender);
+    else if (method.indexOf('binance') !== -1) okSender = /^\d{8,12}$/.test(sender);
+    else if (method.indexOf('usdt') !== -1) okSender = /^(T[A-Za-z1-9]{33}|0x[a-fA-F0-9]{40})$/.test(sender);
+    else okSender = sender.length >= 4;
+    if (/^(\d)\1+$/.test(sender)) okSender = false;
+  }
+  if (!trxHidden) okTrx = trx.length >= 5 && !/^(\w)\1+$/.test(trx);
+
+  $('submit-order-btn').disabled = !(okSender && okTrx && checked);
+}
+window.checkStep2 = checkStep2;
+
+function goToStep1() { $('checkout-step-1').classList.remove('hide'); $('checkout-step-2').classList.add('hide'); }
+function goToStep2() { $('checkout-step-1').classList.add('hide'); $('checkout-step-2').classList.remove('hide'); }
+window.goToStep1 = goToStep1; window.goToStep2 = goToStep2;
+function closeCheckoutModal() { closeModal('checkout-modal'); }
+window.closeCheckoutModal = closeCheckoutModal;
+function copyPayNumber() { copyText($('admin-target-number').textContent); }
+window.copyPayNumber = copyPayNumber;
+
+function orderPayload(extra) {
+  return Object.assign({
+    productId: S.cartSel.id,
+    couponCode: appliedCoupon || '',
+    directReferrerId: currentDirectReferrer || '',
+  }, extra || {});
+}
+
+async function submitOrder() {
+  const btn = $('submit-order-btn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> প্রসেসিং…';
+  try {
+    const method = $('checkout-payment-method').value;
+    const trxHidden = $('trx-group').style.display === 'none';
+    const j = await api('buy', orderPayload({
+      paymentType: 'manual', paymentMethod: method,
+      senderNumber: $('checkout-sender-number').value.trim(),
+      trxId: trxHidden ? 'Not Required' : $('checkout-trxid').value.trim(),
+      message: $('checkout-message').value.trim(),
+    }));
+    closeCheckoutModal();
+    haptic();
+    await refreshMe();
+    switchPage('orders-page'); renderOrdersTab('pending');
+    if (S.cartSel.extraInfoRequired) setTimeout(() => openExtraInfo(j.orderId, S.cartSel), 500);
+    else toast('✅ অর্ডার জমা হয়েছে — অ্যাডমিন অনুমোদনের অপেক্ষায়', 3500);
+  } catch (e) {
+    toast('❌ ' + e.message, 4000);
+    btn.disabled = false; btn.innerHTML = 'নিশ্চিত করুন';
+  }
+}
+window.submitOrder = submitOrder;
+
+async function processWalletInstantOrder() {
+  const bal = parseFloat(S.user.walletBalance) || 0;
+  if (bal < finalPrice) {
+    closeCheckoutModal(); openDepositModal();
+    $('deposit-amount-input').value = Math.ceil(finalPrice - bal);
+    return;
+  }
+  const btn = $('direct-wallet-pay-btn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> প্রসেসিং…';
+  try {
+    const j = await api('buy', orderPayload({ paymentType: 'wallet' }));
+    closeCheckoutModal(); haptic();
+    await refreshMe();
+    switchPage('orders-page');
+    renderOrdersTab(j.status === 'completed' ? 'completed' : 'pending');
+    if (S.cartSel.extraInfoRequired) setTimeout(() => openExtraInfo(j.orderId, S.cartSel), 500);
+    else if (j.deliveredData) {
+      openModal('product-modal');
+      $('modal-product-title').textContent = '✅ ডেলিভারি প্রস্তুত';
+      $('modal-product-desc').innerHTML = '<div style="background:rgba(16,185,129,.1);border:1px dashed #10B981;padding:12px;border-radius:10px;word-break:break-all">' + esc(j.deliveredData) + '</div>';
+      $('modal-product-img').style.display = 'none';
+      $('modal-reviews-list').innerHTML = '';
+      $('modal-buy-btn').onclick = () => closeProductModal();
+    } else toast('✅ ওয়ালেট পেমেন্ট সফল — ডেলিভারি প্রস্তুত হচ্ছে', 3500);
+  } catch (e) {
+    toast('❌ ' + e.message, 4000);
+    btn.disabled = false; refreshWalletBox();
+  }
+}
+window.processWalletInstantOrder = processWalletInstantOrder;
+
+/* ───────── অর্ডার ───────── */
+let ordersCache = [];
+async function renderOrdersTab(status) {
+  document.querySelectorAll('#orders-page .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === status));
+  const box = $('orders-list');
+  box.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> লোড হচ্ছে…</div>';
+  try {
+    const j = await api('orders');
+    ordersCache = j.orders || [];
+    const list = ordersCache.filter(o => o.status === status);
+    if (!list.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-box-open"></i></div>কোনো অর্ডার নেই</div>'; return; }
+    box.innerHTML = list.map(o => {
+      const dateStr = dtOf(o.timestamp);
+      const cls = o.status === 'completed' ? 'success' : (o.status === 'rejected' ? 'danger' : 'warning');
+      const ic = o.status === 'completed' ? 'check-circle' : (o.status === 'rejected' ? 'times-circle' : 'clock');
+      let extra = '';
+      if (status === 'completed') {
+        extra = '<button class="action-btn btn-secondary w-100 mt-2" style="font-size:.82rem;padding:9px;color:#FCD34D" onclick="openReviewModal(\'' + o.id + '\')"><i class="fas fa-star"></i> রেটিং দিন</button>';
+      } else if (status === 'pending' && o.extraRequired && !o.extraGiven) {
+        extra = '<button class="action-btn w-100 mt-2" style="font-size:.82rem;padding:9px;background:#F59E0B;color:#fff" onclick="openExtraInfo(\'' + o.id + '\')"><i class="fas fa-exclamation-triangle"></i> তথ্য দিন</button>';
+      }
+      return '<div class="order-card">'
+        + '<div class="flex-between mb-2 pb-2 border-bottom">'
+        + '<span style="font-size:.76rem;color:#9CA3AF">অর্ডার #' + esc(o.id.slice(-8)) + '</span>'
+        + '<span class="badge bg-' + cls + '"><i class="fas fa-' + ic + '"></i> ' + (o.status === 'completed' ? 'সম্পন্ন' : o.status === 'rejected' ? 'বাতিল' : 'অপেক্ষমাণ') + '</span></div>'
+        + '<div style="display:flex;gap:11px;align-items:center">'
+        + (o.productLogo ? '<img src="' + esc(o.productLogo) + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover">' : '<div style="width:52px;height:52px;border-radius:10px;background:#0F172A;display:grid;place-items:center;font-size:1.3rem">🛍</div>')
+        + '<div style="flex:1;min-width:0"><h4 style="font-size:.9rem;margin-bottom:4px">' + esc(o.productTitle) + '</h4>'
+        + '<strong class="text-success">' + moneyPlain(o.amount) + '</strong></div></div>'
+        + (o.deliveredData ? '<div style="margin-top:9px;background:rgba(16,185,129,.1);border:1px dashed #10B981;border-radius:9px;padding:9px;font-size:.76rem;word-break:break-all">🔗 <a href="' + esc(o.deliveredData) + '" target="_blank" style="color:#4ADE80">' + esc(o.deliveredData) + '</a></div>' : '')
+        + '<div style="font-size:.72rem;color:#64748B;margin-top:8px">' + dateStr + '</div>'
+        + extra + '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.renderOrdersTab = renderOrdersTab;
+
+/* ───────── রিভিউ ───────── */
+function openReviewModal(orderId) {
+  const o = ordersCache.find(x => x.id === orderId);
+  if (!o) return;
+  $('rv-order-id').value = orderId;
+  $('rv-product-title').textContent = o.productTitle;
+  $('rv-comment').value = '';
+  setStars(0);
+  openModal('review-modal');
+}
+window.openReviewModal = openReviewModal;
+function setStars(n) {
+  S.reviewRating = n;
+  let h = '';
+  for (let i = 1; i <= 5; i++) h += '<span onclick="setStars(' + i + ')">' + (i <= n ? '★' : '☆') + '</span>';
+  $('rv-stars').innerHTML = h;
+}
+window.setStars = setStars;
+async function submitReview() {
+  if (!S.reviewRating) return toast('স্টার সিলেক্ট করুন');
+  try {
+    await api('submitReview', { orderId: $('rv-order-id').value, rating: S.reviewRating, comment: $('rv-comment').value.trim() });
+    closeModal('review-modal'); haptic();
+    toast('✅ রিভিউ দেওয়ার জন্য ধন্যবাদ');
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.submitReview = submitReview;
+
+/* ───────── অতিরিক্ত তথ্য ───────── */
+function openExtraInfo(orderId, product) {
+  const p = product || S.products.find(x => x.id === (ordersCache.find(o => o.id === orderId) || {}).productId);
+  $('extra-order-id').value = orderId;
+  $('extra-admin-req').innerHTML = (p && p.extraInfoRequired) || 'অ্যাডমিন আপনার কাছ থেকে অতিরিক্ত তথ্য চাইছেন।';
+  $('extra-text').value = '';
+  openModal('extra-info-modal');
+}
+window.openExtraInfo = openExtraInfo;
+async function submitExtraInfo() {
+  try {
+    await api('submitExtraInfo', { orderId: $('extra-order-id').value, text: $('extra-text').value.trim() });
+    closeModal('extra-info-modal');
+    toast('✅ তথ্য পাঠানো হয়েছে');
+    renderOrdersTab('pending');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.submitExtraInfo = submitExtraInfo;
+
+/* ───────── প্রোফাইল ───────── */
+function renderProfile() {
+  const u = S.user;
+  $('profile-name').textContent = u.firstName || u.username || 'User';
+  $('profile-join-date').textContent = dOf(u.joinDate);
+  $('profile-wallet-balance').textContent = moneyPlain(u.walletBalance);
+  setAvatar('profile-large-photo', u.photoUrl, u.firstName || u.username);
+  const bot = S.store.botUsername || 'adboxshopbot';
+  $('affiliate-link').value = 'https://t.me/' + bot + '/app?startapp=' + S.uid;
+  $('total-refers').textContent = (u.totalRefers || 0) + ' (' + Math.max(0, (u.totalRefers || 0) - (u.spentRefers || 0)) + ' উপলব্ধ)';
+  renderCoupons();
+  const sel = $('user-currency-pref'); if (sel) sel.value = userPrefCurrency;
+}
+function changeCurrencyPref(v) {
+  try { localStorage.setItem('pref_currency', v); } catch (e) {}
+  userPrefCurrency = v;
+  renderProducts(S.products, 'product-list');
+  renderTopSelling();
+  if (S.cartSel) openProductModal(S.cartSel.id);
+  toast('✅ ' + v + ' সিলেক্টেড');
+}
+window.changeCurrencyPref = changeCurrencyPref;
+window.showToast = toast;
+function copyRef() { copyText($('affiliate-link').value); }
+window.copyRef = copyRef;
+
+function renderCoupons() {
+  const box = $('coupon-list-container');
+  const list = (S.store.referralCoupons || []).filter(Boolean);
+  const avail = Math.max(0, (S.user.totalRefers || 0) - (S.user.spentRefers || 0));
+  if (!list.length) { box.innerHTML = '<div class="text-muted text-center py-4" style="font-size:.8rem">এখনো কোনো কুপন ক্যাম্পেইন নেই।</div>'; return; }
+  box.innerHTML = list.map(c => {
+    const target = parseInt(c.target) || 0;
+    const dis = c.discountType === 'percentage' ? c.discount + '%' : S.cur + c.discount;
+    const cc = S.user.claimedCoupons || {};
+    const claimed = Array.isArray(cc) ? cc.indexOf(c.code) !== -1 : !!cc[c.code];
+    if (claimed) {
+      return '<div class="coupon-card" style="background:rgba(16,185,129,.1);border:1px dashed #10B981">'
+        + '<div class="flex-between"><div><strong class="text-success"><i class="fas fa-check-circle"></i> আনলকড</strong>'
+        + '<div style="font-size:.78rem;margin-top:3px;color:#A7F3D0">কোড: <strong style="letter-spacing:1px;user-select:all">' + esc(c.code) + '</strong></div></div>'
+        + '<div style="text-align:right"><h3 class="text-success" style="margin:0">' + dis + '</h3>'
+        + '<button class="action-btn btn-secondary" style="padding:4px 9px;font-size:.7rem;margin-top:4px" onclick="copyText(\'' + esc(c.code) + '\')">কপি</button></div></div></div>';
+    }
+    if (avail >= target) {
+      return '<div class="coupon-card" style="background:rgba(59,130,246,.1);border:1px solid #3B82F6">'
+        + '<div class="flex-between"><div><strong class="text-primary"><i class="fas fa-gift"></i> টার্গেট: ' + target + ' রেফার</strong>'
+        + '<div style="font-size:.78rem;margin-top:3px">ছাড়: ' + dis + '</div></div>'
+        + '<button class="action-btn btn-primary" style="padding:6px 11px;font-size:.8rem" onclick="claimCoupon(\'' + esc(c.id || c.code) + '\')">আনলক</button></div></div>';
+    }
+    const pct = target ? Math.min(100, (avail / target) * 100) : 0;
+    return '<div class="coupon-card" style="background:rgba(255,255,255,.05);border:1px dashed #334155">'
+      + '<div class="flex-between mb-2"><span style="font-size:.82rem;color:#9CA3AF"><i class="fas fa-lock"></i> ' + target + ' রেফার দরকার</span>'
+      + '<strong class="text-warning">' + dis + ' ছাড়</strong></div>'
+      + '<div style="background:#0F172A;height:6px;border-radius:5px;overflow:hidden;border:1px solid #334155">'
+      + '<div style="background:#F59E0B;width:' + pct + '%;height:100%"></div></div>'
+      + '<div style="font-size:.72rem;text-align:right;margin-top:4px;color:#64748B">' + avail + ' / ' + target + '</div></div>';
+  }).join('');
+}
+async function claimCoupon(campaignId) {
+  try {
+    const j = await api('claimReferralCoupon', { campaignId });
+    haptic();
+    toast(j.already ? 'কুপন আগেই নেওয়া হয়েছে: ' + j.code : '🎉 আনলকড! কোড: ' + j.code, 5000);
+    await refreshMe();
+    renderProfile();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.claimCoupon = claimCoupon;
+
+async function saveMyBio() {
+  try {
+    await api('updateProfile', { bio: $('my-seller-bio').value.trim() });
     toast('✅ সেভ হয়েছে');
   } catch (e) { toast('❌ ' + e.message); }
 }
-window.saveProfile = saveProfile;
-function shareRef() {
-  const link = 'https://t.me/' + BOT + '?start=' + S.uid.slice(-6);
-  if (tg && tg.openTelegramLink) tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent('ADBOX Tele Shop — ডিজিটাল প্রোডাক্ট'));
-  else navigator.clipboard && navigator.clipboard.writeText(link);
-  toast('লিংক শেয়ার করুন');
-}
-window.shareRef = shareRef;
+window.saveMyBio = saveMyBio;
 
-async function loadSeller() {
+function contactSupport() {
+  const link = S.store.supportLink || S.store.support || '';
+  if (!link) return toast('সাপোর্ট লিংক সেট করা নেই');
+  try { tg.openLink(link); } catch (e) { window.open(link, '_blank'); }
+}
+window.contactSupport = contactSupport;
+
+/* ───────── ওয়ালেট ───────── */
+function openDepositModal() {
+  $('deposit-error-msg').style.display = 'none';
+  $('deposit-amount-input').value = '';
+  $('deposit-sender-input').value = '';
+  $('deposit-trx-input').value = '';
+  $('deposit-admin-info').classList.add('hide');
+  const sel = $('deposit-method-select');
+  sel.innerHTML = '<option value="">-- মেথড বাছুন --</option>';
+  (S.store.paymentMethods || []).forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.name; o.textContent = m.name;
+    o.dataset.number = m.number || '';
+    sel.appendChild(o);
+  });
+  sel.onchange = function () {
+    const opt = this.options[this.selectedIndex];
+    const n = opt.dataset.number || '';
+    $('deposit-target-number').textContent = n || '—';
+    $('deposit-admin-info').classList.toggle('hide', !n);
+    const lower = (opt.value || '').toLowerCase();
+    $('deposit-trx-group').style.display = (lower.indexOf('binance') !== -1 || lower.indexOf('usdt') !== -1) ? 'none' : 'block';
+  };
+  openModal('deposit-modal');
+}
+window.openDepositModal = openDepositModal;
+
+async function submitDeposit() {
+  const amount = parseFloat($('deposit-amount-input').value);
+  const method = $('deposit-method-select').value.trim();
+  const sender = $('deposit-sender-input').value.trim();
+  const trxHidden = $('deposit-trx-group').style.display === 'none';
+  const trx = trxHidden ? 'Not Required' : $('deposit-trx-input').value.trim();
+  const err = $('deposit-error-msg');
+  const fail = (m) => { err.textContent = m; err.style.display = 'block'; };
+
+  if (!amount || amount < 10) return fail('সর্বনিম্ন ১০ টাকা');
+  if (!method) return fail('মেথড বাছুন');
+  if (!sender || sender.length < 4) return fail('প্রেরকের নম্বর দিন');
+  if (!trxHidden && (!trx || trx.length < 5)) return fail('TrxID দিন');
+
+  const btn = $('submit-deposit-btn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠানো হচ্ছে…';
   try {
-    const j = await api('sellerStats');
-    $('sellerBox').innerHTML = '<div class="grid3" style="margin-bottom:10px">'
-      + '<div class="stat"><b>' + j.products + '</b><span>প্রোডাক্ট</span></div>'
-      + '<div class="stat"><b>' + j.orders + '</b><span>সেল</span></div>'
-      + '<div class="stat"><b class="money">' + money(j.earned) + '</b><span>আয়</span></div></div>'
-      + '<button class="btn blk" onclick="newProduct()">➕ নতুন প্রোডাক্ট</button>';
+    await api('depositRequest', { amount, method, trxId: trx, senderNumber: sender });
+    closeModal('deposit-modal'); haptic();
+    toast('✅ ডিপোজিট অনুরোধ পাঠানো হয়েছে — অ্যাডমিন যাচাই করবেন', 3500);
+  } catch (e) { fail('❌ ' + e.message); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-check-circle"></i> ডিপোজিট অনুরোধ পাঠান';
+}
+window.submitDeposit = submitDeposit;
+
+function openWithdrawModal() {
+  if (S.store.withdrawEnabled === false) return toast('⚠️ উইথড্র সিস্টেম বন্ধ আছে');
+  const bal = parseFloat(S.user.walletBalance) || 0;
+  $('withdraw-modal-balance').textContent = moneyPlain(bal);
+  $('withdraw-modal-min').textContent = moneyPlain(S.store.minWithdraw || 0);
+  $('withdraw-account-input').value = '';
+  $('withdraw-amount-input').value = '';
+  $('withdraw-error-msg').style.display = 'none';
+  const sel = $('withdraw-method-select');
+  sel.innerHTML = '<option value="">-- মেথড বাছুন --</option>';
+  let list = S.store.withdrawMethods || [];
+  if (typeof list === 'string') list = list.split(',').map(n => ({ name: n.trim() }));
+  if (Array.isArray(list)) {
+    list.filter(m => m && m.active !== false).forEach(m => {
+      const o = document.createElement('option');
+      o.value = m.name; o.textContent = m.name; o.dataset.desc = m.desc || '';
+      sel.appendChild(o);
+    });
+  }
+  if (sel.options.length <= 1) return toast('⚠️ কোনো উইথড্র মেথড চালু নেই');
+  sel.onchange = onWithdrawMethodChange;
+  openModal('withdraw-modal');
+}
+window.openWithdrawModal = openWithdrawModal;
+function onWithdrawMethodChange() {
+  const sel = $('withdraw-method-select');
+  const m = (sel.options[sel.selectedIndex].value || '').toLowerCase();
+  $('withdraw-account-input').value = savedMethods[sel.value] || '';
+  if (m.indexOf('binance') !== -1) $('withdraw-account-label').innerHTML = 'Binance Pay ID <span class="text-danger">*</span>';
+  else if (m.indexOf('usdt') !== -1) $('withdraw-account-label').innerHTML = 'USDT ঠিকানা <span class="text-danger">*</span>';
+  else $('withdraw-account-label').innerHTML = 'অ্যাকাউন্ট নম্বর <span class="text-danger">*</span>';
+}
+window.onWithdrawMethodChange = onWithdrawMethodChange;
+function setMaxWithdraw() { $('withdraw-amount-input').value = (parseFloat(S.user.walletBalance) || 0).toFixed(2); }
+window.setMaxWithdraw = setMaxWithdraw;
+
+async function submitWithdraw() {
+  const method = $('withdraw-method-select').value;
+  const account = $('withdraw-account-input').value.trim();
+  const amount = parseFloat($('withdraw-amount-input').value);
+  const err = $('withdraw-error-msg');
+  const fail = (m) => { err.textContent = m; err.style.display = 'block'; };
+  if (!method) return fail('মেথড বাছুন');
+  if (!account) return fail('অ্যাকাউন্ট নম্বর দিন');
+  if (!amount || amount <= 0) return fail('সঠিক পরিমাণ দিন');
+  const btn = $('submit-withdraw-btn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> প্রসেসিং…';
+  try {
+    const j = await api('withdrawRequest', { method, account, amount });
+    S.user.walletBalance = j.balance;
+    paintHeader();
+    closeModal('withdraw-modal'); haptic();
+    toast('✅ উইথড্র অনুরোধ পাঠানো হয়েছে', 3500);
+  } catch (e) { fail('❌ ' + e.message); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-check-circle"></i> অনুরোধ পাঠান';
+}
+window.submitWithdraw = submitWithdraw;
+
+function openWalletHistory() { openModal('wallet-history-modal'); switchWalletTab('withdraw'); }
+window.openWalletHistory = openWalletHistory;
+async function switchWalletTab(tab) {
+  $('tab-hist-withdraw').classList.toggle('active', tab === 'withdraw');
+  $('tab-hist-deposit').classList.toggle('active', tab === 'deposit');
+  const box = $('wallet-hist-list');
+  box.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('walletHistory');
+    const list = tab === 'withdraw' ? (j.withdrawals || []) : (j.deposits || []);
+    if (!list.length) { box.innerHTML = '<div class="empty">কোনো রেকর্ড নেই</div>'; return; }
+    box.innerHTML = list.map(r => {
+      const cls = r.status === 'approved' ? 'success' : (r.status === 'rejected' ? 'danger' : 'warning');
+      return '<div class="order-card" style="padding:11px">'
+        + '<div class="flex-between mb-1"><strong style="color:#FCD34D;font-size:.86rem">' + esc(r.method) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + r.status.toUpperCase() + '</span></div>'
+        + '<div class="flex-between"><small class="text-muted" style="font-size:.72rem">'
+        + (tab === 'withdraw' ? 'অ্যাকাউন্ট: ' + esc(r.account) : 'TrxID: ' + esc(r.trxId)) + '<br>' + dtOf(r.at) + '</small>'
+        + '<strong style="color:' + (tab === 'withdraw' ? '#10B981' : '#60A5FA') + '">' + (tab === 'withdraw' ? '-' : '+') + moneyPlain(r.amount) + '</strong></div>'
+        + (r.note ? '<div style="margin-top:7px;background:rgba(59,130,246,.1);border-left:3px solid #3B82F6;padding:7px;border-radius:6px;font-size:.72rem">অ্যাডমিন: ' + esc(r.note) + '</div>' : '')
+        + '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.switchWalletTab = switchWalletTab;
+
+/* ───────── সেভ করা পেমেন্ট ───────── */
+function openSavedMethods() {
+  const box = $('dynamic-saved-methods');
+  const methods = S.store.paymentMethods || [];
+  if (!methods.length) { box.innerHTML = '<p class="text-muted text-center py-4">অ্যাডমিন কোনো মেথড সেট করেননি।</p>'; }
+  else box.innerHTML = methods.map(m =>
+    '<div class="form-group"><label>' + esc(m.name) + '</label>'
+    + '<input type="text" class="clean-input sp-method" data-name="' + esc(m.name) + '" value="' + esc(savedMethods[m.name] || '') + '" placeholder="নম্বর/আইডি"></div>').join('');
+  openModal('saved-methods-modal');
+}
+window.openSavedMethods = openSavedMethods;
+function saveSavedMethods() {
+  document.querySelectorAll('.sp-method').forEach(i => { savedMethods[i.dataset.name] = i.value.trim(); });
+  try { localStorage.setItem('saved_methods_' + S.uid, JSON.stringify(savedMethods)); } catch (e) {}
+  haptic(); toast('✅ সেভ হয়েছে');
+  closeModal('saved-methods-modal');
+}
+window.saveSavedMethods = saveSavedMethods;
+
+/* ───────── নোটিশ ───────── */
+function renderBadge(n) {
+  const b = $('notice-badge');
+  if (n > 0) { b.textContent = n > 99 ? '99+' : n; b.style.display = 'block'; }
+  else b.style.display = 'none';
+}
+async function loadNotices() {
+  try {
+    const j = await api('notices');
+    S.notices = j.notices || [];
+    renderBadge(j.unread || 0);
+    renderNoticeList();
   } catch (e) {}
 }
-async function sendTicket() {
-  const m = $('ticketMsg').value.trim();
-  if (!m) return toast('বার্তা লিখুন');
-  try {
-    await fetch('/api/data', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'createTicket', idToken: S.token, message: m }),
-    });
-    $('ticketMsg').value = ''; toast('✅ পাঠানো হয়েছে');
-  } catch (e) { toast('❌ ' + e.message); }
+function startNoticePoll() { loadNotices(); setInterval(loadNotices, 120000); }
+
+function noteCat(n) {
+  if (n.type === 'wallet') return 'wallet';
+  if (n.type === 'order') return 'orders';
+  if (n.type === 'earn' || n.type === 'referral') return 'earn';
+  return 'alerts';
 }
-window.sendTicket = sendTicket;
+function renderNoticeList() {
+  const box = $('notice-items-container');
+  if (!box) return;
+  const items = S.notices.filter(n => S.noticeTab === 'all' || noteCat(n) === S.noticeTab)
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
+  if (!items.length) { box.innerHTML = '<div class="empty">নোটিফিকেশন নেই</div>'; return; }
+  box.innerHTML = items.map(n => {
+    const color = n.level === 'success' ? '#10B981' : n.level === 'error' ? '#EF4444' : n.level === 'warning' ? '#F59E0B' : '#3B82F6';
+    return '<div class="notice-card" style="border-left:4px solid ' + color + ';opacity:' + (n.read ? '.6' : '1') + '" onclick="openNotice(\'' + n.id + '\')">'
+      + '<div class="flex-between mb-1" style="align-items:flex-start;gap:8px">'
+      + '<strong style="color:' + (n.read ? '#CBD5E1' : color) + ';font-size:.86rem;line-height:1.3">' + esc(n.title || 'নোটিশ') + '</strong>'
+      + (!n.read ? '<span style="width:8px;height:8px;background:' + color + ';border-radius:50%;flex-shrink:0;margin-top:4px"></span>' : '')
+      + '</div><div style="font-size:.8rem;color:#9CA3AF;line-height:1.5;word-wrap:break-word">' + (n.message || '') + '</div>'
+      + '<small class="text-muted" style="font-size:.66rem">' + dtOf(n.at) + '</small></div>';
+  }).join('');
+}
+function openNoticeModal() { openModal('notice-modal'); loadNotices(); renderNoticeList(); }
+window.openNoticeModal = openNoticeModal;
+function closeNoticeModal() { closeModal('notice-modal'); }
+window.closeNoticeModal = closeNoticeModal;
+function switchNoticeTab(t) {
+  S.noticeTab = t;
+  document.querySelectorAll('#notice-tabs .lang-btn').forEach(b => b.classList.toggle('active', b.dataset.ntab === t));
+  renderNoticeList();
+}
+window.switchNoticeTab = switchNoticeTab;
+function openNotice(id) {
+  const n = S.notices.find(x => x.id === id);
+  if (!n) return;
+  if (n.link && n.link.indexOf('orders-') === 0) { closeNoticeModal(); switchPage('orders-page'); renderOrdersTab(n.link.split('-')[1]); }
+  else if (n.link === 'wallet-deposit' || n.link === 'wallet-withdraw') { closeNoticeModal(); switchPage('profile-page'); openWalletHistory(); switchWalletTab(n.link.split('-')[1]); }
+  else if (n.link === 'seller-products' || n.link === 'seller-sales') { closeNoticeModal(); openSellerDash(); setTimeout(() => switchSellerTab(n.link.split('-')[1]), 300); }
+  else if (n.link === 'profile') { closeNoticeModal(); switchPage('profile-page'); }
+  else renderNoticeList();
+}
+window.openNotice = openNotice;
+async function markAllNoticesRead() {
+  try { await api('noticesRead'); await loadNotices(); toast('✅ সব পড়া হয়েছে'); } catch (e) {}
+}
+window.markAllNoticesRead = markAllNoticesRead;
+
+/* ───────── শর্তাবলী ───────── */
+function openTermsModal() { openModal('terms-modal'); switchTermsLang(document.documentElement.lang === 'bn' ? 'bn' : 'en'); }
+window.openTermsModal = openTermsModal;
+function switchTermsLang(lang) {
+  const t = S.store.terms || {};
+  const body = t[lang] || t.bn || t.en || '<p>শর্তাবলী এখনো যোগ করা হয়নি।</p>';
+  $('terms-content').innerHTML = body;
+  $('terms-en-btn').classList.toggle('active', lang === 'en');
+  $('terms-bn-btn').classList.toggle('active', lang === 'bn');
+}
+window.switchTermsLang = switchTermsLang;
+
+/* ───────── সেলার ───────── */
+function openSellerAdd() {
+  const sel = $('sp-category');
+  sel.innerHTML = '<option value="all">সাধারণ</option>';
+  (S.store.categories || []).forEach(c => { if (c) sel.innerHTML += '<option value="' + esc(c.id || c.name) + '">' + esc(c.name || c.id) + '</option>'; });
+  ['sp-title','sp-thumb','sp-reg','sp-dis','sp-demo','sp-desc','sp-delivery'].forEach(id => { if ($(id)) $(id).value = ''; });
+  $('sp-terms-check').checked = false;
+  const hasTerms = S.store.sellerTerms && (S.store.sellerTerms.bn || S.store.sellerTerms.en);
+  $('seller-terms-box').classList.toggle('hide', !hasTerms);
+  $('submit-seller-btn').disabled = !!hasTerms;
+  openModal('seller-add-modal');
+}
+window.openSellerAdd = openSellerAdd;
+function updateSellerSubmit() { $('submit-seller-btn').disabled = !$('sp-terms-check').checked; }
+window.updateSellerSubmit = updateSellerSubmit;
+function openSellerTerms() {
+  const t = S.store.sellerTerms || {};
+  $('seller-terms-content').innerHTML = t.bn || t.en || 'শর্তাবলী নেই।';
+  openModal('seller-terms-modal');
+}
+window.openSellerTerms = openSellerTerms;
+function acceptSellerTerms() { $('sp-terms-check').checked = true; updateSellerSubmit(); closeModal('seller-terms-modal'); }
+window.acceptSellerTerms = acceptSellerTerms;
+
+async function submitSellerProduct() {
+  const data = {
+    title: $('sp-title').value.trim(),
+    category: $('sp-category').value,
+    thumb: $('sp-thumb').value.trim(),
+    regularPrice: parseFloat($('sp-reg').value),
+    discountPrice: parseFloat($('sp-dis').value) || 0,
+    demoLink: $('sp-demo').value.trim(),
+    description: $('sp-desc').value.trim(),
+    deliveryLink: $('sp-delivery').value.trim(),
+  };
+  if (!data.title) return toast('নাম দিন');
+  if (!data.thumb) return toast('ছবির লিংক দিন');
+  if (!data.regularPrice) return toast('দাম দিন');
+  if (!data.description) return toast('বিবরণ দিন');
+  if (!data.deliveryLink) return toast('ডেলিভারি লিংক দিন');
+  const btn = $('submit-seller-btn');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠানো হচ্ছে…';
+  try {
+    await api('sellerSubmit', { product: data });
+    closeModal('seller-add-modal'); haptic();
+    toast('✅ অনুমোদনের জন্য পাঠানো হয়েছে', 3500);
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+  btn.disabled = false; btn.innerHTML = '<i class="fas fa-paper-plane"></i> অনুমোদনের জন্য পাঠান';
+}
+window.submitSellerProduct = submitSellerProduct;
+
+async function openSellerDash() {
+  openModal('seller-dash-modal');
+  try {
+    const j = await api('sellerStats');
+    S.seller = j;
+    $('seller-stat-pending').textContent = moneyPlain(j.pending);
+    $('seller-stat-approved').textContent = moneyPlain(j.approved);
+    switchSellerTab('products');
+  } catch (e) { $('seller-dash-content').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+  try { const m = await api('me'); $('my-seller-bio').value = (m.user && m.user.bio) || ''; } catch (e) {}
+}
+window.openSellerDash = openSellerDash;
+
+function switchSellerTab(tab) {
+  $('tab-seller-prods').classList.toggle('active', tab === 'products');
+  $('tab-seller-sales').classList.toggle('active', tab === 'sales');
+  const box = $('seller-dash-content');
+  const j = S.seller || {};
+  if (tab === 'products') {
+    const list = (j.myProducts || []).concat((j.submissions || []).map(s => ({ id: s.id, title: s.title, price: s.price, thumb: s.thumb, status: s.status, note: s.note })));
+    if (!list.length) { box.innerHTML = '<div class="empty">এখনো কোনো প্রোডাক্ট নেই</div>'; return; }
+    box.innerHTML = list.map(p => {
+      const cls = p.status === 'approved' || p.status === 'active' ? 'success' : (p.status === 'rejected' ? 'danger' : 'warning');
+      const label = p.status === 'approved' || p.status === 'active' ? '<i class="fas fa-circle text-success"></i> লাইভ' : p.status === 'rejected' ? '<i class="fas fa-circle text-danger"></i> বাতিল' : '<i class="fas fa-clock text-warning"></i> অপেক্ষমাণ';
+      return '<div class="order-card" style="padding:11px;display:flex;gap:9px;align-items:center">'
+        + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:46px;height:46px;border-radius:8px;object-fit:cover">' : '<div style="width:46px;height:46px;border-radius:8px;background:#0F172A;display:grid;place-items:center">🛍</div>')
+        + '<div style="flex:1;min-width:0"><div class="flex-between"><strong style="font-size:.85rem">' + esc(p.title) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + label + '</span></div>'
+        + '<div style="font-size:.78rem;color:#10B981;font-weight:700;margin-top:3px">' + moneyPlain(p.price) + '</div>'
+        + (p.note ? '<div style="font-size:.72rem;color:#FCA5A5;margin-top:3px">' + esc(p.note) + '</div>' : '')
+        + '</div></div>';
+    }).join('');
+  } else {
+    const list = j.logs || [];
+    if (!list.length) { box.innerHTML = '<div class="empty">এখনো কোনো সেল নেই</div>'; return; }
+    box.innerHTML = list.map(l => {
+      const cls = l.status === 'approved' ? 'success' : l.status === 'rejected' ? 'danger' : 'warning';
+      return '<div class="order-card" style="padding:11px">'
+        + '<div class="flex-between mb-1"><strong style="font-size:.82rem;color:#C4B5FD">' + esc(l.productTitle) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + l.status + '</span></div>'
+        + '<div class="flex-between"><small class="text-muted" style="font-size:.7rem">' + esc(l.buyerName || '') + '<br>' + dtOf(l.at) + '</small>'
+        + '<strong style="color:#10B981">+' + moneyPlain(l.amount) + '</strong></div></div>';
+    }).join('');
+  }
+}
+window.switchSellerTab = switchSellerTab;
 
 /* ═════════ অ্যাডমিন ═════════ */
-function admTab(t, el) {
-  ['dash', 'orders', 'deposits', 'users', 'products', 'settings', 'broadcast'].forEach(x => $('a-' + x).classList.toggle('hide', x !== t));
-  document.querySelectorAll('#adminTabs button').forEach(b => b.classList.remove('on'));
-  if (el) el.classList.add('on');
-  if (t === 'dash') admDash();
-  if (t === 'orders') admOrders();
-  if (t === 'deposits') admDeposits();
-  if (t === 'users') admUsers();
-  if (t === 'products') admProducts();
-  if (t === 'settings') admSettings();
-  if (t === 'broadcast') admBroadcast();
+function admTab(tab, el) {
+  ['dash','orders','deposits','withdrawals','users','products','submissions','settings','broadcast'].forEach(x => {
+    const e = $('a-' + x); if (e) e.classList.toggle('hide', x !== tab);
+  });
+  document.querySelectorAll('#adminTabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (tab === 'dash') admDash();
+  if (tab === 'orders') admOrders();
+  if (tab === 'deposits') admDeposits();
+  if (tab === 'withdrawals') admWithdrawals();
+  if (tab === 'users') admUsers();
+  if (tab === 'products') admProducts();
+  if (tab === 'submissions') admSubmissions();
+  if (tab === 'settings') admSettings();
+  if (tab === 'broadcast') admBroadcast();
 }
 window.admTab = admTab;
 
 async function admDash() {
-  const box = $('a-dash'); box.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  const box = $('a-dash'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
     const j = await api('adminOverview');
-    box.innerHTML = '<div class="grid2" style="margin-bottom:12px">'
-      + '<div class="stat"><b>' + j.counts.users + '</b><span>ইউজার</span></div>'
-      + '<div class="stat"><b>' + j.counts.orders + '</b><span>অর্ডার</span></div>'
-      + '<div class="stat"><b>' + j.counts.pending + '</b><span>অপেক্ষমাণ</span></div>'
-      + '<div class="stat"><b class="money">' + money(j.revenue) + '</b><span>আয়</span></div></div>'
-      + '<h3 style="font-size:.86rem;margin:6px 0 8px">সাম্প্রতিক অর্ডার</h3>'
-      + (j.recentOrders || []).map(o => '<div class="row"><div><div class="k">' + esc(o.title || '') + '</div>'
-        + '<div style="font-size:.68rem;color:var(--mut)">' + esc(o.user || '') + ' · ' + dt(o.at) + '</div></div>'
-        + '<div class="v money">' + money(o.amount) + '</div></div>').join('');
+    const c = j.counts;
+    box.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px">'
+      + '<div class="stat-box"><div class="l">ইউজার</div><div class="v">' + c.users + '</div></div>'
+      + '<div class="stat-box"><div class="l">অর্ডার</div><div class="v">' + c.orders + '</div></div>'
+      + '<div class="stat-box"><div class="l">অপেক্ষমাণ</div><div class="v" style="color:#FCD34D">' + c.pending + '</div></div>'
+      + '<div class="stat-box"><div class="l">আয়</div><div class="v" style="color:#10B981">' + moneyPlain(j.revenue) + '</div></div>'
+      + '<div class="stat-box"><div class="l">ডিপোজিট</div><div class="v" style="color:#60A5FA">' + c.deposits + '</div></div>'
+      + '<div class="stat-box"><div class="l">উইথড্র</div><div class="v" style="color:#F87171">' + c.withdrawals + '</div></div>'
+      + '</div>'
+      + '<h3 style="font-size:.88rem;margin-bottom:9px">সাম্প্রতিক অর্ডার</h3>'
+      + (j.recentOrders || []).map(o => '<div class="flex-between" style="padding:9px 0;border-bottom:1px solid var(--line)">'
+        + '<div><div style="font-size:.82rem;font-weight:600">' + esc(o.title || '') + '</div>'
+        + '<div style="font-size:.68rem;color:#9CA3AF">' + esc(o.user || '') + ' · ' + dtOf(o.at) + '</div></div>'
+        + '<div class="text-success" style="font-size:.8rem;font-weight:700">' + moneyPlain(o.amount) + '</div></div>').join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
 
 async function admOrders() {
-  const box = $('a-orders'); box.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  const box = $('a-orders'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
     const j = await api('adminOrders');
-    box.innerHTML = (j.orders || []).length ? j.orders.map(o =>
-      '<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between;gap:8px">'
-      + '<b style="font-size:.83rem">' + esc(o.title) + '</b>'
-      + '<span class="pill ' + (o.status === 'completed' ? 'ok' : o.status === 'rejected' ? 'red' : 'warn') + '">' + o.status + '</span></div>'
-      + '<div style="font-size:.72rem;color:var(--mut);margin:5px 0">' + esc(o.user) + ' · ' + money(o.amount) + ' · ' + dt(o.at) + '</div>'
-      + (o.trxId ? '<div style="font-size:.7rem;color:var(--mut)">TrxID: ' + esc(o.trxId) + '</div>' : '')
-      + (o.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
-        + '<button class="btn ok sm" onclick="setOrder(\'' + o.id + '\',\'completed\')">✅ ডেলিভার</button>'
-        + '<button class="btn red sm" onclick="setOrder(\'' + o.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
-      + '</div>').join('') : '<div class="empty"><div class="e">📦</div>কোনো অর্ডার নেই</div>';
+    if (!j.orders.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-box-open"></i></div>কোনো অর্ডার নেই</div>'; return; }
+    box.innerHTML = j.orders.map(o => {
+      const cls = o.status === 'completed' ? 'success' : o.status === 'rejected' ? 'danger' : 'warning';
+      return '<div class="order-card">'
+        + '<div class="flex-between mb-1"><strong style="font-size:.86rem">' + esc(o.title) + '</strong><span class="badge bg-' + cls + '">' + o.status + '</span></div>'
+        + '<div style="font-size:.72rem;color:#9CA3AF;margin:4px 0">' + esc(o.user) + ' · ' + moneyPlain(o.amount) + ' · ' + dtOf(o.at) + '</div>'
+        + (o.trxId ? '<div style="font-size:.7rem;color:#9CA3AF">TrxID: ' + esc(o.trxId) + ' · ' + esc(o.method) + '</div>' : '')
+        + (o.extra ? '<div style="margin-top:6px;background:rgba(245,158,11,.1);padding:7px;border-radius:6px;font-size:.74rem">👤 ' + esc(o.extra) + '</div>' : '')
+        + (o.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
+          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetOrder(\'' + o.id + '\',\'completed\')">✅ ডেলিভার</button>'
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetOrder(\'' + o.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+        + '</div>';
+    }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
-async function setOrder(id, status) {
+async function admSetOrder(id, status) {
   let deliver = '';
-  if (status === 'completed') {
-    deliver = prompt('ডেলিভারি লিংক/কোড (ঐচ্ছিক):') || '';
-  }
+  if (status === 'completed') deliver = prompt('ডেলিভারি লিংক/কোড (খালি রাখলে প্রোডাক্টের লিংক যাবে):') || '';
   try { await api('adminSetOrder', { id, status, deliver }); toast('✅ আপডেট হয়েছে'); admOrders(); }
   catch (e) { toast('❌ ' + e.message); }
 }
-window.setOrder = setOrder;
+window.admSetOrder = admSetOrder;
 
 async function admDeposits() {
-  const box = $('a-deposits'); box.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  const box = $('a-deposits'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
     const j = await api('adminDeposits');
-    box.innerHTML = (j.deposits || []).length ? j.deposits.map(d =>
-      '<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between;gap:8px">'
-      + '<b class="money">' + money(d.amount) + '</b>'
-      + '<span class="pill ' + (d.status === 'approved' ? 'ok' : d.status === 'rejected' ? 'red' : 'warn') + '">' + d.status + '</span></div>'
-      + '<div style="font-size:.72rem;color:var(--mut);margin:5px 0">TrxID: ' + esc(d.trxId) + ' · ' + dt(d.at) + '</div>'
-      + (d.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
-        + '<button class="btn ok sm" onclick="setDeposit(\'' + d.id + '\',\'approved\')">✅ অনুমোদন</button>'
-        + '<button class="btn red sm" onclick="setDeposit(\'' + d.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
-      + '</div>').join('') : '<div class="empty"><div class="e">💰</div>কোনো ডিপোজিট নেই</div>';
+    if (!j.deposits.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-wallet"></i></div>কোনো ডিপোজিট নেই</div>'; return; }
+    box.innerHTML = j.deposits.map(d => {
+      const cls = d.status === 'approved' ? 'success' : d.status === 'rejected' ? 'danger' : 'warning';
+      return '<div class="order-card"><div class="flex-between mb-1"><strong style="font-size:.9rem">' + moneyPlain(d.amount) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + d.status + '</span></div>'
+        + '<div style="font-size:.72rem;color:#9CA3AF">' + esc(d.user) + ' · ' + esc(d.method) + ' · TrxID ' + esc(d.trxId) + '<br>' + dtOf(d.at) + '</div>'
+        + (d.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
+          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetDeposit(\'' + d.id + '\',\'approved\')">✅ অনুমোদন</button>'
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetDeposit(\'' + d.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+        + '</div>';
+    }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
-async function setDeposit(id, status) {
+async function admSetDeposit(id, status) {
   try { await api('adminSetDeposit', { id, status }); toast('✅ আপডেট'); admDeposits(); }
   catch (e) { toast('❌ ' + e.message); }
 }
-window.setDeposit = setDeposit;
+window.admSetDeposit = admSetDeposit;
 
-async function admUsers() {
-  const box = $('a-users'); box.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+async function admWithdrawals() {
+  const box = $('a-withdrawals'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
-    const j = await api('adminUsers');
-    box.innerHTML = '<input class="inp" placeholder="🔍 খুঁজুন…" oninput="filterUsers(this.value)" style="margin-bottom:10px">'
-      + '<div id="userRows">' + (j.users || []).map(u =>
-        '<div class="row"><div><div class="k">' + esc(u.name || u.uid) + '</div>'
-        + '<div style="font-size:.68rem;color:var(--mut)">TG ' + esc(u.tg || '—') + ' · ' + money(u.balance) + '</div></div>'
-        + '<button class="btn ghost sm" onclick="editUser(\'' + u.uid + '\',' + u.balance + ')">✏️</button></div>').join('') + '</div>';
+    const j = await api('adminWithdrawals');
+    if (!j.withdrawals.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-arrow-up-from-bracket"></i></div>কোনো উইথড্র নেই</div>'; return; }
+    box.innerHTML = j.withdrawals.map(w => {
+      const cls = w.status === 'approved' ? 'success' : w.status === 'rejected' ? 'danger' : 'warning';
+      return '<div class="order-card"><div class="flex-between mb-1"><strong style="font-size:.9rem">' + moneyPlain(w.amount) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + w.status + '</span></div>'
+        + '<div style="font-size:.72rem;color:#9CA3AF">' + esc(w.user) + ' · ' + esc(w.method) + ' · ' + esc(w.account) + '<br>' + dtOf(w.at) + '</div>'
+        + (w.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
+          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetWithdraw(\'' + w.id + '\',\'approved\')">✅ পেইড</button>'
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetWithdraw(\'' + w.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+        + '</div>';
+    }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
-function filterUsers(q) {
-  q = (q || '').toLowerCase();
-  document.querySelectorAll('#userRows .row').forEach(r => {
-    r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none';
-  });
-}
-window.filterUsers = filterUsers;
-async function editUser(uid, bal) {
-  const v = prompt('নতুন ব্যালেন্স (৳):', bal);
-  if (v === null) return;
-  try { await api('adminSetUser', { uid, balance: parseFloat(v) || 0 }); toast('✅ আপডেট'); admUsers(); }
+async function admSetWithdraw(id, status) {
+  try { await api('adminSetWithdraw', { id, status }); toast('✅ আপডেট'); admWithdrawals(); }
   catch (e) { toast('❌ ' + e.message); }
 }
-window.editUser = editUser;
+window.admSetWithdraw = admSetWithdraw;
+
+async function admUsers() {
+  const box = $('a-users'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminUsers');
+    box.innerHTML = '<input class="clean-input" placeholder="🔍 খুঁজুন…" oninput="filterRows(this.value)">'
+      + '<div id="userRows">' + j.users.map(u =>
+      '<div class="order-card" style="padding:11px"><div class="flex-between">'
+      + '<div><div style="font-size:.85rem;font-weight:700">' + esc(u.name || u.uid) + (u.isAdmin ? ' 🛡️' : '') + '</div>'
+      + '<div style="font-size:.7rem;color:#9CA3AF">TG ' + esc(u.tg || '—') + ' · ' + moneyPlain(u.balance) + '</div></div>'
+      + '<div style="display:flex;gap:6px">'
+      + '<button class="action-btn btn-secondary" style="padding:7px;font-size:.74rem" onclick="admEditUser(\'' + u.uid + '\',' + u.balance + ',' + (u.isAdmin ? 'true' : 'false') + ')">✏️</button></div>'
+      + '</div></div>').join('') + '</div>';
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+function filterRows(q) {
+  q = (q || '').toLowerCase();
+  document.querySelectorAll('#userRows .order-card').forEach(r => { r.style.display = r.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none'; });
+}
+window.filterRows = filterRows;
+async function admEditUser(uid, bal, isAdm) {
+  const v = prompt('নতুন ব্যালেন্স (৳):', bal);
+  if (v === null) return;
+  const makeAdmin = confirm('এই ইউজারকে অ্যাডমিন বানাবেন?\n(OK = হ্যাঁ, Cancel = না)');
+  try {
+    await api('adminSetUser', { uid, balance: parseFloat(v) || 0, isAdmin: makeAdmin });
+    toast('✅ আপডেট'); admUsers();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.admEditUser = admEditUser;
 
 async function admProducts() {
   const box = $('a-products');
-  const all = await api('store').catch(() => ({ products: [] }));
-  box.innerHTML = '<button class="btn blk" style="margin-bottom:10px" onclick="newProduct()">➕ নতুন প্রোডাক্ট</button>'
-    + (all.products || []).map(p => '<div class="prod"><div style="flex:1"><div class="t">' + esc(p.title) + '</div>'
-      + '<div class="p">' + money(p.price) + '</div></div>'
-      + '<button class="btn ghost sm" onclick="editProduct(\'' + p.id + '\')">✏️</button></div>').join('');
-}
-function newProduct() { productForm(null); }
-window.newProduct = newProduct;
-function editProduct(id) {
-  const p = S.products.find(x => x.id === id) || {};
-  productForm(p);
-}
-window.editProduct = editProduct;
-function productForm(p) {
-  const isNew = !p || !p.id;
-  modal('<h3 style="margin:0 0 8px">' + (isNew ? 'নতুন প্রোডাক্ট' : 'প্রোডাক্ট সম্পাদনা') + '</h3>'
-    + '<label>নাম</label><input class="inp" id="pT" value="' + esc(p.title || '') + '">'
-    + '<label>বিবরণ</label><textarea class="inp" id="pD" rows="3">' + esc(p.description || '') + '</textarea>'
-    + '<div class="grid2"><div><label>মূল দাম</label><input class="inp" id="pR" inputmode="decimal" value="' + (p.regularPrice || '') + '"></div>'
-    + '<div><label>ছাড়ের দাম</label><input class="inp" id="pS" inputmode="decimal" value="' + (p.discountPrice || '') + '"></div></div>'
-    + '<label>ছবির লিংক</label><input class="inp" id="pI" value="' + esc(p.thumb || '') + '">'
-    + '<label>ক্যাটাগরি</label><input class="inp" id="pC" value="' + esc(p.category || '') + '">'
-    + '<label>স্টক</label><input class="inp" id="pSt" inputmode="numeric" value="' + (p.stock || 0) + '">'
-    + '<label>ডেলিভারি লিংক (অটো-ডেলিভারি)</label><input class="inp" id="pL" value="' + esc(p.deliveryLink || '') + '">',
-    [{ t: '💾 সেভ করুন', cls: 'btn ok', fn: () => saveProduct(p) }]);
-}
-async function saveProduct(p) {
-  const body = {
-    id: p && p.id ? p.id : undefined,
-    product: {
-      title: $('pT').value, description: $('pD').value,
-      regularPrice: $('pR').value, discountPrice: $('pS').value,
-      thumb: $('pI').value, category: $('pC').value, stock: $('pSt').value,
-      deliveryLink: $('pL').value, deliveryType: $('pL').value ? 'auto' : 'manual', status: 'active',
-    },
-  };
+  box.innerHTML = '<button class="action-btn btn-primary block-btn mb-2" onclick="openProductForm()"><i class="fas fa-plus"></i> নতুন প্রোডাক্ট</button>'
+    + '<div id="admProdList"></div>';
   try {
-    await api('saveProduct', body);
-    closeModal(); toast('✅ সেভ হয়েছে');
-    await loadStore(); renderAll(); admProducts();
+    const j = await api('store');
+    $('admProdList').innerHTML = (j.products || []).map(p =>
+      '<div class="order-card" style="padding:11px;display:flex;gap:9px;align-items:center">'
+      + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:44px;height:44px;border-radius:8px;object-fit:cover">' : '<div style="width:44px;height:44px;border-radius:8px;background:#0F172A;display:grid;place-items:center">🛍</div>')
+      + '<div style="flex:1;min-width:0"><div style="font-size:.84rem;font-weight:700">' + esc(p.title) + '</div>'
+      + '<div style="font-size:.76rem;color:#10B981">' + moneyPlain(p.price) + '</div></div>'
+      + '<button class="action-btn btn-secondary" style="padding:7px" onclick="openProductForm(\'' + p.id + '\')">✏️</button></div>').join('');
+  } catch (e) { $('admProdList').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.admProducts = admProducts;
+function openProductForm(id) {
+  const p = id ? (S.products.find(x => x.id === id) || {}) : {};
+  const field = (label, key, val, type) =>
+    '<div class="form-group"><label>' + label + '</label><input id="pf-' + key + '" class="clean-input" type="' + (type || 'text') + '" value="' + esc(val || '') + '"></div>';
+  const html = '<div class="popup-overlay show" id="pf-modal" onclick="if(event.target.id===\'pf-modal\')closeModal(\'pf-modal\')"><div class="popup-content">'
+    + '<div class="flex-between mb-3 border-bottom pb-2"><h3>' + (id ? 'প্রোডাক্ট সম্পাদনা' : 'নতুন প্রোডাক্ট') + '</h3>'
+    + '<span class="modal-close-btn" onclick="closeModal(\'pf-modal\')"><i class="fas fa-times"></i></span></div>'
+    + field('নাম *', 'title', p.title)
+    + '<div class="form-group"><label>বিবরণ</label><textarea id="pf-description" class="clean-input" rows="3">' + esc(p.description || '') + '</textarea></div>'
+    + '<div style="display:flex;gap:9px">' + field('মূল দাম *', 'regularPrice', p.regularPrice, 'number') + field('ছাড়ের দাম', 'discountPrice', p.discountPrice, 'number') + '</div>'
+    + field('ছবির লিংক', 'thumb', p.thumb)
+    + field('ক্যাটাগরি', 'category', p.category)
+    + field('স্টক', 'stock', p.stock, 'number')
+    + field('ডেলিভারি লিংক (অটো)', 'deliveryLink', p.deliveryLink)
+    + field('ডেমো লিংক', 'demoLink', p.demoLink)
+    + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveProductForm(' + (id ? "'" + id + "'" : 'null') + ')"><i class="fas fa-save"></i> সেভ করুন</button>'
+    + '</div></div>';
+  const d = document.createElement('div');
+  d.innerHTML = html;
+  document.body.appendChild(d);
+}
+window.openProductForm = openProductForm;
+async function saveProductForm(id) {
+  const g = (k) => ($('pf-' + k) || {}).value || '';
+  const product = {
+    title: g('title'), description: g('description'),
+    regularPrice: parseFloat(g('regularPrice')) || 0, discountPrice: parseFloat(g('discountPrice')) || 0,
+    thumb: g('thumb'), category: g('category'), stock: parseInt(g('stock') || 0, 10),
+    deliveryLink: g('deliveryLink'), demoLink: g('demoLink'), status: 'active',
+  };
+  if (!product.title || !product.regularPrice) return toast('নাম ও দাম দিন');
+  try {
+    await api('saveProduct', { id: id || undefined, product });
+    closeModal('pf-modal');
+    const m = document.getElementById('pf-modal'); if (m) m.parentNode.remove();
+    toast('✅ সেভ হয়েছে');
+    await loadStore(); renderProducts(S.products, 'product-list'); renderTopSelling(); admProducts();
   } catch (e) { toast('❌ ' + e.message); }
 }
+window.saveProductForm = saveProductForm;
+
+async function admSubmissions() {
+  const box = $('a-submissions'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminSubmissions');
+    if (!j.submissions.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-inbox"></i></div>কোনো সেলার সাবমিশন নেই</div>'; return; }
+    box.innerHTML = j.submissions.map(s => {
+      const cls = s.status === 'approved' ? 'success' : s.status === 'rejected' ? 'danger' : 'warning';
+      return '<div class="order-card"><div class="flex-between mb-1"><strong style="font-size:.85rem">' + esc(s.title) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + s.status + '</span></div>'
+        + '<div style="font-size:.72rem;color:#9CA3AF">' + esc(s.seller) + ' · ' + moneyPlain(s.price) + ' · ' + dtOf(s.at) + '</div>'
+        + (s.description ? '<div style="font-size:.74rem;color:#CBD5E1;margin-top:6px;max-height:60px;overflow:hidden">' + esc(String(s.description).slice(0, 200)) + '</div>' : '')
+        + (s.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
+          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admReviewSub(\'' + s.id + '\',\'approved\')">✅ অনুমোদন</button>'
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admReviewSub(\'' + s.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+        + '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admReviewSub(id, st) {
+  const note = st === 'rejected' ? (prompt('বাতিলের কারণ:') || '') : '';
+  try {
+    await api('adminReviewSubmission', { id, status: st, note });
+    toast(st === 'approved' ? '✅ প্রোডাক্ট লাইভ হয়েছে' : '❌ বাতিল হয়েছে');
+    admSubmissions();
+    await loadStore(); renderProducts(S.products, 'product-list');
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.admReviewSub = admReviewSub;
 
 async function admSettings() {
-  const box = $('a-settings'); box.innerHTML = '<div class="empty">লোড হচ্ছে…</div>';
+  const box = $('a-settings'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
     const j = await api('adminOverview');
     const c = j.config || {};
-    box.innerHTML = '<div class="card">'
-      + '<label>স্টোরের নাম</label><input class="inp" id="cName" value="' + esc(c.storeName || '') + '">'
-      + '<label>কারেন্সি চিহ্ন</label><input class="inp" id="cCur" value="' + esc(c.currencySymbol || '৳') + '">'
-      + '<label>চ্যানেল (@name)</label><input class="inp" id="cCh" value="' + esc(c.channel || '') + '">'
-      + '<label>নোটিফিকেশন চ্যাট আইডি</label><input class="inp" id="cNotify" value="' + esc(c.notifyChatId || '') + '">'
-      + '<label>বট ইউজারনেম</label><input class="inp" id="cBot" value="' + esc(c.botUsername || BOT) + '">'
-      + '<label>সেলার কমিশন (%)</label><input class="inp" id="cFee" inputmode="decimal" value="' + (c.sellerPlatformFee || 20) + '">'
-      + '<button class="btn blk" style="margin-top:14px" onclick="saveSettings()">💾 সেভ করুন</button></div>'
-      + '<div class="card"><div class="row"><span class="k">🔁 অটো-ব্রডকাস্ট</span>'
-      + '<label class="sw"><input type="checkbox" id="cAuto" ' + (c.autoBroadcast === true ? 'checked' : '') + ' onchange="saveAuto()"><i></i></label></div>'
-      + '<label>কত ঘণ্টা পরপর?</label><input class="inp" id="cInt" inputmode="numeric" value="' + (c.broadcastIntervalHours || 6) + '">'
-      + '<div style="font-size:.7rem;color:var(--mut);margin-top:8px">Vercel Cron প্রতি ঘণ্টায় চেক করে, সময় হলে নিজেই পোস্ট করবে।</div></div>';
+    const f = (label, key, val, type) =>
+      '<div class="form-group"><label>' + label + '</label><input id="cf-' + key + '" class="clean-input" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '"></div>';
+    box.innerHTML = '<div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-store text-primary"></i> স্টোর</h3>'
+      + f('স্টোরের নাম', 'storeName', c.storeName)
+      + f('কারেন্সি চিহ্ন', 'currencySymbol', c.currencySymbol)
+      + f('বট ইউজারনেম', 'botUsername', c.botUsername)
+      + f('সাপোর্ট লিংক', 'supportLink', c.supportLink)
+      + f('মার্কি লেখা', 'marquee', c.marquee)
+      + '</div><div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-credit-card text-success"></i> পেমেন্ট</h3>'
+      + f('চ্যানেল (@name)', 'channel', c.channel)
+      + f('নোটিফিকেশন চ্যাট আইডি', 'notifyChatId', c.notifyChatId)
+      + f('সেলার কমিশন (%)', 'sellerPlatformFee', c.sellerPlatformFee, 'number')
+      + f('ডাইরেক্ট কমিশন (%)', 'directCommission', c.directCommission, 'number')
+      + f('লাইফটাইম কমিশন (%)', 'lifetimeCommission', c.lifetimeCommission, 'number')
+      + f('সর্বনিম্ন উইথড্র', 'minWithdraw', c.minWithdraw, 'number')
+      + '</div><div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-rotate text-warning"></i> অটো-ব্রডকাস্ট (GAS ছাড়াই)</h3>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">'
+      + '<span style="font-size:.86rem;font-weight:600">চালু আছে?</span>'
+      + '<input type="checkbox" id="cf-autoBroadcast" ' + (c.autoBroadcast === true ? 'checked' : '') + ' style="width:44px;height:24px"></label>'
+      + f('কত ঘণ্টা পরপর', 'broadcastIntervalHours', c.broadcastIntervalHours || 6, 'number')
+      + '<div style="font-size:.7rem;color:#9CA3AF;margin-top:6px">Vercel Cron প্রতি ঘণ্টায় চেক করে, সময় হলে নিজেই পোস্ট করবে।</div>'
+      + '</div>'
+      + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveAdmSettings()"><i class="fas fa-save"></i> সব সেভ করুন</button>';
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
-async function saveSettings() {
+async function saveAdmSettings() {
+  const g = (k) => ($('cf-' + k) || {}).value;
+  const config = {
+    storeName: g('storeName'), currencySymbol: g('currencySymbol'), botUsername: g('botUsername'),
+    supportLink: g('supportLink'), marquee: g('marquee'), channel: g('channel'),
+    notifyChatId: g('notifyChatId'),
+    sellerPlatformFee: parseFloat(g('sellerPlatformFee')) || 20,
+    directCommission: parseFloat(g('directCommission')) || 0,
+    lifetimeCommission: parseFloat(g('lifetimeCommission')) || 0,
+    minWithdraw: parseFloat(g('minWithdraw')) || 0,
+    broadcastIntervalHours: parseFloat(g('broadcastIntervalHours')) || 6,
+    autoBroadcast: !!($('cf-autoBroadcast') || {}).checked,
+  };
   try {
-    await api('adminSaveConfig', { config: {
-      storeName: $('cName').value, currencySymbol: $('cCur').value, channel: $('cCh').value,
-      notifyChatId: $('cNotify').value, botUsername: $('cBot').value,
-      sellerPlatformFee: parseFloat($('cFee').value) || 20,
-    } });
-    toast('✅ সেভ হয়েছে'); await loadStore(); renderAll();
-    $('storeName').textContent = $('cName').value;
+    await api('adminSaveConfig', { config });
+    toast('✅ সেটিংস সেভ হয়েছে');
+    await loadStore();
+    $('marqueeText').textContent = S.store.marquee || '';
+    $('marqueeText2').textContent = S.store.marquee || '';
   } catch (e) { toast('❌ ' + e.message); }
 }
-window.saveSettings = saveSettings;
-async function saveAuto() {
-  try {
-    await api('adminSaveConfig', { config: {
-      autoBroadcast: $('cAuto').checked, broadcastIntervalHours: parseFloat($('cInt').value) || 6,
-    } });
-    toast($('cAuto').checked ? '✅ অটো-ব্রডকাস্ট চালু' : '⏹ বন্ধ');
-  } catch (e) { toast('❌ ' + e.message); }
-}
-window.saveAuto = saveAuto;
+window.saveAdmSettings = saveAdmSettings;
 
 async function admBroadcast() {
-  const box = $('a-broadcast');
-  box.innerHTML = '<div class="card"><label>বার্তা (HTML চলে)</label>'
-    + '<textarea class="inp" id="bcText" rows="5" placeholder="আজকের অফার…"></textarea>'
-    + '<label>ছবির লিংক (ঐচ্ছিক)</label><input class="inp" id="bcPhoto">'
-    + '<label>কোথায়?</label><select id="bcTarget"><option value="channel">চ্যানেল</option><option value="chat">নোটিফিকেশন চ্যাট</option></select>'
-    + '<button class="btn blk" style="margin-top:12px" onclick="sendBroadcast()">📤 এখনই পাঠান</button></div>';
+  $('a-broadcast').innerHTML = '<div class="premium-card">'
+    + '<label style="font-size:.8rem">বার্তা (HTML চলে)</label>'
+    + '<textarea id="bc-text" class="clean-input" rows="5" placeholder="আজকের অফার…"></textarea>'
+    + '<div class="form-group"><label>ছবির লিংক (ঐচ্ছিক)</label><input id="bc-photo" class="clean-input"></div>'
+    + '<div class="form-group"><label>কোথায়?</label><select id="bc-target" class="clean-input">'
+    + '<option value="channel">চ্যানেল</option><option value="chat">নোটিফিকেশন চ্যাট</option></select></div>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:13px" onclick="sendBroadcast()"><i class="fas fa-paper-plane"></i> এখনই পাঠান</button></div>'
+    + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px">📢 সব ইউজারকে নোটিশ</h3>'
+    + '<input id="nt-title" class="clean-input" placeholder="শিরোনাম (ঐচ্ছিক)">'
+    + '<textarea id="nt-message" class="clean-input" rows="3" placeholder="বার্তা…"></textarea>'
+    + '<button class="action-btn btn-secondary block-btn" style="padding:11px" onclick="sendNoticeAll()"><i class="fas fa-bell"></i> নোটিশ পাঠান</button></div>';
 }
 window.admBroadcast = admBroadcast;
 async function sendBroadcast() {
   try {
-    const j = await api('adminBroadcast', {
-      text: $('bcText').value, photo: $('bcPhoto').value, target: $('bcTarget').value,
-    });
+    const j = await api('adminBroadcast', { text: $('bc-text').value, photo: $('bc-photo').value.trim(), target: $('bc-target').value });
     toast('✅ পাঠানো হয়েছে → ' + (j.chatId || ''));
-  } catch (e) { toast('❌ ' + e.message); }
+  } catch (e) { toast('❌ ' + e.message, 4000); }
 }
 window.sendBroadcast = sendBroadcast;
+async function sendNoticeAll() {
+  const msg = $('nt-message').value.trim();
+  if (!msg) return toast('বার্তা লিখুন');
+  try {
+    const j = await api('adminNotice', { uid: 'all', title: $('nt-title').value.trim(), message: msg });
+    toast('✅ ' + j.sent + ' জনকে নোটিশ পাঠানো হয়েছে');
+    $('nt-message').value = '';
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.sendNoticeAll = sendNoticeAll;
 
-/* ───────── শুরু ───────── */
-try { console.info('[ADBOX v2] build', APP_BUILD); } catch (e) {}
+/* ───────── টোকেন রিফ্রেশ (৫৫ মিনিটে) ───────── */
+setInterval(async function () {
+  if (!S.refresh) return;
+  try {
+    const r = await fetch('/api/auth', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: (tg && tg.initData) || '' }),
+    });
+    const j = await r.json();
+    if (j.ok && j.token) {
+      S.token = j.token; S.refresh = j.refreshToken;
+      S.exp = Date.now() + (parseInt(j.expiresIn || '3600', 10) * 1000);
+    }
+  } catch (e) {}
+}, 55 * 60 * 1000);
+
+/* ───────── চালু ───────── */
+try {
+  savedMethods = JSON.parse(localStorage.getItem('saved_methods_' + (S.uid || '')) || '{}') || {};
+} catch (e) { savedMethods = {}; }
+try { console.info('[ADBOX] build', BUILD); } catch (e) {}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => boot());
 else boot();
 </script>
