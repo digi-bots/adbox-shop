@@ -625,7 +625,7 @@ function esc_(s) {
    FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
    config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
    ══════════════════════════════════════════════════════════════════ */
-var GAS_VERSION = 'v2026-12-01-i';
+var GAS_VERSION = 'v2026-12-01-j';
 
 var FEATURE_DEFAULTS_ = {
   botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
@@ -2902,6 +2902,25 @@ function doPost(e) {
 }
 
 function doGet(e) {
+  // 🩺 ?diag=1 — ব্রাউজারে খুলেই বোঝা যাবে নতুন কোড ডেপ্লয় হয়েছে কি না (টোকেন ছাপে না)
+  try {
+    if (e && e.parameter && (e.parameter.diag === '1' || e.parameter.diag === 'true')) {
+      return jsonOut_({
+        ok: true, service: 'adbox-gas', time: Date.now(),
+        version: GAS_VERSION,
+        webAppUrl: getProp_('WEBAPP_URL', ''),
+        hasBotToken: !!getProp_('BOT_TOKEN', ''),
+        hasBackendPassword: !!getProp_('BACKEND_PASSWORD', ''),
+        hmacArgs: (function () {
+          // ২-আর্গুমেন্ট না ৩-আর্গুমেন্ট — লাইভে যাচাই (পুরনো কোড = ৩)
+          try { Utilities.computeHmacSha256Signature('a', 'b', Utilities.Charset.UTF_8); return 3; }
+          catch (err) { return 2; }
+        })(),
+        publishSite: L_publishSite(),
+        siteUrl: (linkStyle_().siteUrl || '(বন্ধ)')
+      });
+    }
+  } catch (err) {}
   return jsonOut_({ ok: true, service: 'adbox-gas', time: Date.now() });
 }
 
@@ -3056,8 +3075,22 @@ function telegramWidgetAuth_(body) {
 
 /* ---------- ACTION: telegramAuth (Mini App) ---------- */
 function telegramAuth_(body) {
-  const check = verifyTelegramInitData_(body.initData);
-  if (!check.ok) return { ok: false, error: check.error };
+  const check = verifyTelegramInitData_(String(body.initData || ''));
+  if (!check.ok) {
+    // 🩺 কোথায় আটকাচ্ছে বোঝার জন্য ছোট ডায়াগনস্টিক (কোনো গোপন তথ্য নেই)
+    var diag = {
+      initDataLen: String(body.initData || '').length,
+      hasBotToken: !!getProp_('BOT_TOKEN', ''),
+      botTokenShape: (/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(getProp_('BOT_TOKEN', '')) ? 'ok' : 'ভুল ফরম্যাট / নতুন টোকেন / ফাঁকা'),
+      gasVersion: GAS_VERSION
+    };
+    if (!diag.hasBotToken) check.error += ' — Script Properties-এ BOT_TOKEN দেওয়া নেই';
+    else if (diag.botTokenShape !== 'ok') check.error += ' — BOT_TOKEN-এর ফরম্যাট ঠিক নয় (BotFather থেকে পুরো টোকেন কপি করুন)';
+    else if (diag.initDataLen < 20) check.error += ' — initData খালি এসেছে (বটে /start দিয়ে আবার খুলুন)';
+    else if (/Invalid Telegram signature/.test(check.error))
+      check.error += ' — BOT_TOKEN আর এই মিনি-অ্যাপের বট এক নয়, অথবা GAS পুরনো version চলছে';
+    return { ok: false, error: check.error, diag: diag };
+  }
   return authenticateTelegramUser_(check.user);
 }
 

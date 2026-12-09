@@ -781,6 +781,7 @@ tr:hover td{background:var(--panel2)}
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button class="btn btn-indigo btn-sm" id="sa-save"><i class="fas fa-check"></i> সেভ করুন</button>
             <button class="btn btn-ghost btn-sm" id="sa-test"><i class="fab fa-telegram"></i> টেস্ট মেসেজ</button>
+            <button class="btn btn-ghost btn-sm" id="sa-gascheck"><i class="fas fa-stethoscope"></i> GAS অবস্থা দেখুন</button>
           </div>
           <div id="sa-out" style="font-size:.74rem;color:var(--muted);margin-top:8px;"></div>
         </div>
@@ -1113,7 +1114,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-i';
+const PANEL_BUILD = 'v2026-12-01-j';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
@@ -2160,8 +2161,39 @@ async function saTest() {
   } catch (e) { $('sa-out').textContent = '❌ ' + (e.message || e); }
 }
 
+/* 🩺 GAS অবস্থা: কোন version চলছে, HMAC ২-আর্গুমেন্ট না ৩ — লাইভ দেখি */
+async function saGasCheck() {
+  $('sa-out').innerHTML = '<i class="fas fa-spinner fa-spin"></i> GAS-এর অবস্থা দেখছি…';
+  try {
+    const res = await fetch(GAS_URL + (GAS_URL.indexOf('?') > -1 ? '&' : '?') + 'diag=1');
+    const txt = await res.text();
+    let d = null;
+    try { d = JSON.parse(txt); } catch (e) {}
+    if (!d || !d.ok) {
+      $('sa-out').innerHTML = '<span style="color:#FCA5A5;">❌ GAS সাড়া দিচ্ছে না — Deploy ঠিক আছে?<br><code>' +
+        esc(String(txt || '').slice(0, 120)) + '</code></span>';
+      return;
+    }
+    const verOk = String(d.version || '') >= 'v2026-12-01';   // পুরনো ৩-আর্গুমেন্ট যুগের চেয়ে নতুন কি না
+    const hmacOk = d.hmacArgs === 2;
+    $('sa-out').innerHTML =
+      '<div style="line-height:1.9;">' +
+      (verOk ? '🟢' : '🔴') + ' GAS version: <b>' + esc(d.version || '?') + '</b>' +
+      (verOk ? '' : ' <span style="color:#FCA5A5;">← পুরনো! নতুন Code.gs পেস্ট করে New version দিন</span>') + '<br>' +
+      (hmacOk ? '🟢' : '🔴') + ' HMAC আর্গুমেন্ট: <b>' + (d.hmacArgs === 3 ? '৩টি (পুরনো বাগ)' : '২টি (ঠিক)') + '</b><br>' +
+      (d.hasBotToken ? '🟢' : '🔴') + ' BOT_TOKEN: ' + (d.hasBotToken ? 'আছে' : 'নেই') + '<br>' +
+      (d.hasBackendPassword ? '🟢' : '🔴') + ' BACKEND_PASSWORD: ' + (d.hasBackendPassword ? 'আছে' : 'নেই') + '<br>' +
+      (d.publishSite ? '🟢' : '🔴') + ' সাইট লিংক পাবলিশ: ' + (d.publishSite ? 'চালু' : 'বন্ধ') + '<br>' +
+      '🌐 সাইট URL: <code>' + esc(d.siteUrl || '') + '</code>' +
+      '</div>';
+  } catch (e) {
+    $('sa-out').innerHTML = '<span style="color:#FCA5A5;">❌ নেটওয়ার্ক এরর: ' + esc(e.message || e) + '</span>';
+  }
+}
+
 if ($('sa-save')) {
   $('sa-save').addEventListener('click', saSave);
+  if ($('sa-gascheck')) $('sa-gascheck').addEventListener('click', saGasCheck);
   $('sa-find').addEventListener('click', saFind);
   $('sa-check').addEventListener('click', saCheck);
   $('sa-test').addEventListener('click', saTest);

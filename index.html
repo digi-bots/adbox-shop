@@ -1469,14 +1469,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         return;
       }
-      showAuthGate({ error: 'Telegram verify ব্যর্থ: ' + (r.error || '') });
+      // 🩺 GAS পুরনো version চললে (যেমন পুরনো ৩-আর্গুমেন্ট HMAC বাগ) এখানেই ধরা পড়বে
+      const d = r.diag || {};
+      const hint = d.gasVersion ? ' [GAS ' + d.gasVersion + ']' : ' [GAS version অজানা — পুরনো ডেপ্লয়মেন্ট]';
+      showAuthGate({ error: 'Telegram verify ব্যর্থ: ' + (r.error || '') + hint });
     } catch (e) {
-      showAuthGate({ error: 'Network error — Telegram sign-in সম্ভব হয়নি।' });
+      showAuthGate({ error: 'Network error — Telegram sign-in সম্ভব হয়নি। চাইলে নিচে username/password দিয়ে সাইন ইন করুন।' });
     }
   }
 });
 
-const APP_BUILD = 'v2026-12-01-i';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-j';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[AdBox] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
