@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "config": { ".read": true },
+
+    "products": {
+      ".read": true,
+      ".indexOn": ["category", "soldCount"]
+    },
+    "feed": { ".read": true },
+
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "walletBalance": { ".write": false },
+        "status": { ".write": false },
+        "seller_logs": { ".write": false },
+        "purchased_links": { ".write": false }
+      }
+    },
+    "orders": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || query.orderByChild === 'userId')",
+      ".indexOn": ["userId", "status", "timestamp", "sellerId"]
+    },
+    "notices": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+    },
+    "admins": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+    },
+    "telegram_links": { ".read": false, ".write": false },
+    "tg_auth": { ".read": false, ".write": false },
+    "deposits": { ".read": false, ".write": false },
+    "support_tickets": { ".read": false, ".write": false },
+    "referrals": { ".read": false, ".write": false }
+  }
+}

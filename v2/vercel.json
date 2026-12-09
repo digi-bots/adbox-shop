@@ -1,0 +1,9 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "crons": [{ "path": "/api/cron", "schedule": "0 * * * *" }],
+  "headers": [
+    { "source": "/api/(.*)", "headers": [{ "Cache-Control": "no-store" }] },
+    { "source": "/(.*)", "headers": [{ "X-Content-Type-Options": "nosniff" }] }
+  ]
+}
