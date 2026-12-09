@@ -1113,7 +1113,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-h';
+const PANEL_BUILD = 'v2026-12-01-i';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
@@ -2325,7 +2325,7 @@ async function previewLinkStyle(sendMe) {
 async function postPromoNow() {
   if (!confirm('এখনই একটি প্রোডাক্ট কার্ড চ্যানেলে/অ্যাডমিন চ্যাটে পাঠাবেন?')) return;
   try {
-    const r = await gas('autoPromo', { kind: 'featured' });
+    const r = await gas('autoPromo', { kind: 'featured', force: true });   // ম্যানুয়াল = সবসময় যাবে
     if (r.ok) toast('✅ পাঠানো হয়েছে → ' + (r.chat || 'চ্যানেল'));
     else toast('❌ ' + (r.error || 'পাঠানো যায়নি'), true);
   } catch (e) { toast('❌ ' + (e.message || e), true); }
@@ -2974,7 +2974,7 @@ const FEATURE_MAP = [
     ['spinWheel', 'স্পিন হুইল', 'লটারি/রিওয়ার্ড'],
     ['flashSale', 'ফ্ল্যাশ সেল টাইমার', 'সীমিত সময়ের অফার'],
     ['cartReminder', 'কার্ট রিমাইন্ডার', '২ ঘণ্টা পর Telegram-এ মনে করিয়ে দেবে'],
-    ['autoBroadcast', 'অটো ব্রডকাস্ট', 'সাপ্তাহিক অফার নিজে থেকে']
+    ['autoBroadcast', 'অটো ব্রডকাস্ট', 'দিনে ১ বার প্রোডাক্ট প্রোমো নিজে থেকে (ফিচার/বেস্ট/নতুন/অফার ঘুরে ঘুরে)']
   ]},
   { g: '🛡️ অ্যাডমিন ও নিরাপত্তা', icon: 'fa-shield-halved', items: [
     ['rbac', 'রোল-বেইজড অ্যাডমিন', 'Owner / Moderator আলাদা ক্ষমতা'],

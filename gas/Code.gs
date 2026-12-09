@@ -625,7 +625,7 @@ function esc_(s) {
    FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
    config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
    ══════════════════════════════════════════════════════════════════ */
-var GAS_VERSION = 'v2026-12-01-h';
+var GAS_VERSION = 'v2026-12-01-i';
 
 var FEATURE_DEFAULTS_ = {
   botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
@@ -1262,6 +1262,11 @@ function fmtNum_(n) {
  */
 function autoPromo_(body) {
   body = body || {};
+  // 🔁 অটো প্রোমো সুইচ (প্যানেল → ফিচার কন্ট্রোল → "অটো ব্রডকাস্ট")
+  //    force ছাড়া ডাকা মানেই অটো/ট্রিগার পথ — বন্ধ থাকলে কিছুই যাবে না
+  if (body.force !== true && !featureOn_('autoBroadcast')) {
+    return { ok: false, error: 'অটো ব্রডকাস্ট বন্ধ আছে (প্যানেল → ফিচার কন্ট্রোল → অটো ব্রডকাস্ট চালু করুন)' };
+  }
   var L = linkStyle_();
   var kind = String(body.kind || 'featured');
   var cfg = dbGet_('config') || {};
@@ -3506,7 +3511,8 @@ function boostSales_(body) {
   // 🎁 এখন সত্যিকারের প্রোডাক্ট কার্ড (ছবি + দাম + সাইট/বট বাটন) যায় চ্যানেলে/অ্যাডমিনকে
   var kind = String((body && body.kind) || 'featured');
   var chatId = (body && body.chatId) || '';
-  var r = autoPromo_({ kind: kind, chatId: chatId });
+  // ম্যানুয়াল প্রোমো (প্যানেলে 'এখনই প্রোমো পোস্ট') সবসময়ই যাবে — সুইচ শুধু অটো ট্রিগারের জন্য
+  var r = autoPromo_({ kind: kind, chatId: chatId, force: true });
   // পুরনো soldCount বুস্টও (মার্কেটিং সোশ্যাল প্রুফ) — চাইলে বন্ধ করা যায়
   try {
     var cfg = dbGet_('config') || {};
@@ -4252,7 +4258,38 @@ function setupConfigDefaults() {
  */
 function triggerScheduledPosts() { return scheduledPosts_({ idToken: backendIdToken_() }); }
 function triggerDailyReport() { return dailyReport_({ idToken: backendIdToken_() }); }
-function triggerBoostSales() { return boostSales_({ idToken: backendIdToken_() }); }
+function triggerBoostSales() { return autoBroadcastTick_(); }
+
+/**
+ * 🔁 অটো ব্রডকাস্ট (দিনে ১টি) — ট্রিগার থেকে চলে, body.force দিয়ে প্যানেল থেকে যেকোনো সময়
+ *   • featureOn_('autoBroadcast') বন্ধ থাকলে কিছুই করে না
+ *   • একই দিনে আগেই পাঠানো হলে আর পাঠায় না (lastPromoAt দেখে)
+ *   • kind লাইন ধরে ঘোরে: featured → best → newarrival → offer (একই প্রোডাক্ট বারবার নয়)
+ */
+function autoBroadcastTick_() {
+  if (!featureOn_('autoBroadcast')) return { ok: false, error: 'autoBroadcast বন্ধ', skipped: true };
+  var ls = linkCfgRaw_();
+  var gapH = Math.max(6, parseFloat(ls.promoGapHours || 24));      // ডিফল্ট: দিনে একবার
+  var last = parseFloat(ls.lastPromoAt || 0);
+  if (last && (Date.now() - last) < gapH * 3600000) {
+    return { ok: false, error: 'এখনো সময় হয়নি', skipped: true, nextInMin: Math.round((gapH * 3600000 - (Date.now() - last)) / 60000) };
+  }
+  var kinds = ['featured', 'best', 'newarrival', 'offer'];
+  var lastKind = String(ls.lastPromoKind || '');
+  var idx = (kinds.indexOf(lastKind) + 1) % kinds.length;         // পরের ধরন
+  var kind = kinds[idx] || 'featured';
+  try {
+    var r = autoPromo_(Object.assign({}, ls, { kind: kind, force: true }));   // autoPromo_ নিজেই lastPromoAt লেখে
+    if (r && r.ok) return { ok: true, kind: kind, productId: r.productId, chat: r.chat, sent: true };
+    // Telegram ব্যর্থ হলে পরের ধরনে আরেকবার চেষ্টা (একবার)
+    if (r && /কার্ড|প্রোডাক্ট/.test(String(r.error || ''))) return r;
+    var r2 = autoPromo_(Object.assign({}, ls, { kind: kinds[(idx + 1) % kinds.length], force: true }));
+    return r2 && r2.ok ? { ok: true, kind: kinds[(idx + 1) % kinds.length], productId: r2.productId, sent: true, retried: true } : (r2 || r);
+  } catch (e) {
+    logErr_('autoBroadcastTick', e);
+    return { ok: false, error: String(e.message || e) };
+  }
+}
 function triggerCartReminder() { return cartReminder_(); }
 function triggerWeeklyBackup() { return backupDb_(); }
 function triggerLeaderboard() { return refreshLeaderboard_(); }
