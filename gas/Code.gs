@@ -625,7 +625,7 @@ function esc_(s) {
    FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
    config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
    ══════════════════════════════════════════════════════════════════ */
-var GAS_VERSION = 'v2026-12-01-g';
+var GAS_VERSION = 'v2026-12-01-h';
 
 var FEATURE_DEFAULTS_ = {
   botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
@@ -2253,6 +2253,47 @@ function diag_(body) {
  *    SITE_URL = https://adbox-shop.vercel.app
  *    CHANNEL  = @yourchannel
  */
+/**
+ * 🚀 setupAll() — এক ক্লিকে পুরো সেটআপ (GAS editor → এই ফাংশন বেছে ▶ Run)
+ *  ১) ডিফল্ট কনফিগ  ২) সাইট/বট লিংক  ৩) ৯টি ট্রিগার  ৪) selfTest রিপোর্ট
+ *  বারবার চালালেও ক্ষতি নেই (idempotent)।
+ */
+function setupAll() {
+  var out = [];
+  try { setupConfigDefaults(); out.push('✅ ডিফল্ট কনফিগ বসানো হলো'); }
+  catch (e) { out.push('❌ কনফিগ: ' + (e.message || e)); }
+  try {
+    var L = setupLinkStyle();
+    out.push('✅ লিংক: 🌐 ' + (L.siteUrl || '(বন্ধ)') + ' · 🤖 ' + L.botUrl +
+             ' · 📢 ' + (L.channel || 'সেট হয়নি') +
+             ' · সাইট পাবলিশ: ' + (L.publishSite === false ? '❌ বন্ধ' : '✅ চালু'));
+  } catch (e2) { out.push('❌ লিংক: ' + (e2.message || e2)); }
+  try {
+    var t = installAllTriggers();
+    out.push('✅ ট্রিগার: ' + (t && t.installed !== undefined ? t.installed : '?') + 'টি');
+  } catch (e3) { out.push('❌ ট্রিগার: ' + (e3.message || e3)); }
+  try { selfTest(); out.push('✅ selfTest চালানো হলো (নিচের লগ দেখুন)'); }
+  catch (e4) { out.push('❌ selfTest: ' + (e4.message || e4)); }
+  Logger.log('═══ setupAll ═══\n' + out.join('\n'));
+  return out;
+}
+
+/** 🔒 সাইটের লিংক বন্ধ (ব্রডকাস্টে সাইট URL যাবে না, শুধু বট/চ্যানেল) */
+function siteLinkOff() {
+  var cur = (dbGet_('config') || {}).linkStyle || {};
+  dbPut_('config/linkStyle', Object.assign({}, cur, { publishSite: false }));
+  var r = '🔴 সাইটের লিংক বন্ধ — এখন কোনো পোস্টে/বাটনে সাইট URL যাবে না।';
+  Logger.log(r); return r;
+}
+
+/** 🌐 সাইটের লিংক আবার চালু */
+function siteLinkOn() {
+  var cur = (dbGet_('config') || {}).linkStyle || {};
+  dbPut_('config/linkStyle', Object.assign({}, cur, { publishSite: true }));
+  var r = '🟢 সাইটের লিংক চালু — ব্রডকাস্ট/বাটনে আবার সাইট URL যাবে।';
+  Logger.log(r); return r;
+}
+
 function setupLinkStyle() {
   var site = getProp_('SITE_URL', 'https://adbox-shop.vercel.app').replace(/\/+$/, '');
   var chan = getProp_('CHANNEL', '');
