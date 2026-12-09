@@ -1044,10 +1044,10 @@ const firebaseConfig = {
   appId: "1:348113788108:web:b4cc843964f143fe59b669"
 };
 const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_EuyisOy1yU0kfenz4wkpvEegARZz7F8xWbG-SOnA9wt4xoM/exec";
-const AUTH_EMAIL_DOMAIN = "adbox.pro.bd";
+const AUTH_EMAIL_DOMAIN = "adbox-shop.app";
 /* Login Widget-এর জন্য বটের username (@ ছাড়া)। GAS-এ BOT_TOKEN থাকলেই যথেষ্ট,
    এখানে শুধু স্ক্রিপ্ট তৈরি করার জন্য দরকার। বদলালে শুধু এই লাইনটাই বদলাবেন। */
-const BOT_USERNAME = "adboxshopbot";
+const BOT_USERNAME = "PASTE_BOT_USERNAME";
 
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -1186,6 +1186,12 @@ function parseRefParams() {
     // direct share: startapp=<uid>_<productId> → referrer uid (কমিশনের জন্য), product auto-open
     if (ref) pendingRef = ref;
     if (!pendingRef && currentDirectReferrer) pendingRef = currentDirectReferrer;
+    // 🛒 ?p=<productId> — বট/চ্যানেলের "কিনুন" বাটনের ডিপ লিংক
+    const pid = urlP.get('p') || urlP.get('product');
+    if (pid) window._targetProductId = String(pid);
+    // nav=wallet / orders → অ্যাপ খোলার পর সেই পেজে যাও
+    const nav = urlP.get('nav');
+    if (nav) window._targetNav = String(nav);
   } catch (e) { console.warn('ref parse', e); }
 }
 // claimReferral শুধু নতুন account-এ, একবার
@@ -1326,7 +1332,14 @@ window.onTelegramWidgetAuth = async function (tgUser) {
   if (!tgUser || !tgUser.hash) return;
   showAuthError('');
   try {
-    const r = await gas('telegramWidgetAuth', { payload: tgUser });
+    // ⚠️ আমাদের gas() নিজেই {action, idToken} যোগ করে — সেগুলো hash-এর হিসাবে
+    // ঢুকে গেলে Telegram সিগনেচার ভেঙে যেত। তাই শুধু Telegram-এর ফিল্ড পাঠাই।
+    const tgPayload = {};
+    Object.keys(tgUser).forEach(function (k) {
+      if (['id','first_name','last_name','username','photo_url','auth_date','hash'].indexOf(k) > -1)
+        tgPayload[k] = tgUser[k];
+    });
+    const r = await gas('telegramWidgetAuth', { payload: tgPayload });
     if (!r.ok) return showAuthError('❌ Telegram লগইন ব্যর্থ: ' + (r.error || 'unknown'));
     tgCreds = { email: r.email, password: r.password };
     tgIsAdmin = r.isAdmin === true;
@@ -1463,7 +1476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2025-12-05-e';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-g';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[AdBox] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
@@ -1565,6 +1578,18 @@ async function enterApp() {
     // product deep link?
     if (window._targetProductId) {
       setTimeout(() => { const p = allProducts.find(x => x.id === window._targetProductId); if (p) openProductModal(p.id); }, 700);
+    }
+    // ?nav=wallet|orders|profile → সরাসরি সেই পেজ (বটের বাটন এটা ব্যবহার করে)
+    if (window._targetNav) {
+      setTimeout(() => {
+        try {
+          const map = { wallet: 'profile-page', profile: 'profile-page', orders: 'orders-page',
+                        home: 'home-page', wishlist: 'wishlist-page', top: 'top-selling-page',
+                        'top-selling': 'top-selling-page' };
+          const target = map[String(window._targetNav)] || String(window._targetNav);
+          if (typeof window._navigateTo === 'function') window._navigateTo(target);
+        } catch (e) {}
+      }, 900);
     }
   } catch (err) {
     console.error('enterApp', err);

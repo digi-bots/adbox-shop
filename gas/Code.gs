@@ -269,8 +269,33 @@ function dbPatchOpen_(path, value) {
   return safeParse_(res.getContentText() || '{}');
 }
 
+/**
+ * Firebase RTDB-তে একটা না-থাকা নোডের উত্তর আসে `null`, কিন্তু GAS-এ
+ * httpGet_ সেটাকে `{}` বানিয়ে ফেলে। তাই স্কেলার (আইডি/ফ্ল্যাগ) পড়ার সময়
+ * `{}` কে "কিছু নেই" ধরতে হয় — নাহলে String({}) = "[object Object]" হয়ে
+ * পুরো লিংক/অ্যাডমিন-চেক ভেঙে যায়।
+ */
+function dbScalar_(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'object') return '';
+  return String(v);
+}
+
+/** স্কেলার নোড পড়া — না থাকলে '' */
+function dbGetScalar_(path) {
+  try { return dbScalar_(httpGet_(dbUrl_(path))); } catch (e) { return ''; }
+}
+
+/** নোডটা সত্যিই আছে কি না — না-থাকা নোড GAS-এ `{}` আসে, তাই ফাঁকা অবজেক্ট = নেই */
+function dbExists_(v) {
+  if (v === null || v === undefined || v === false || v === '') return false;
+  if (typeof v === 'object') return Object.keys(v).length > 0;
+  return true;
+}
+
 function dbGet_(path) {
-  return httpGet_(dbUrl_(path));
+  const v = httpGet_(dbUrl_(path));
+  return v;
 }
 
 function dbPut_(path, value) {
@@ -313,7 +338,9 @@ function verifyIdToken_(idToken) {
 function isAdminUid_(uid) {
   if (!uid) return false;
   const v = dbGet_('admins/' + uid);
-  return v === true || (v && v !== null);
+  if (v === true) return true;
+  if (!v || typeof v !== 'object') return false;   // না-থাকা নোড = {} → অ্যাডমিন না
+  return Object.keys(v).length > 0;
 }
 
 /* ============================ BOT MESSAGES ============================ */
@@ -598,7 +625,7 @@ function esc_(s) {
    FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
    config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
    ══════════════════════════════════════════════════════════════════ */
-var GAS_VERSION = 'v2025-12-05-e';
+var GAS_VERSION = 'v2026-12-01-g';
 
 var FEATURE_DEFAULTS_ = {
   botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
@@ -725,6 +752,16 @@ function doPostTelegram_(e) {
     }
   } catch (err) {}
 
+  // 🔒 একই update দুইবার এলে (Telegram retry / GAS timeout) আরেকবার মেসেজ যাবে না
+  try {
+    var uKey = 'upd_' + String(update.update_id || '');
+    if (update.update_id) {
+      var c2 = CacheService.getScriptCache();
+      if (c2.get(uKey)) return okJson_();
+      c2.put(uKey, '1', 600);
+    }
+  } catch (err) {}
+
   try {
     if (update.inline_query) { handleInlineQuery_(update.inline_query, token); return okJson_(); }
     var msg = update.message || update.edited_message;
@@ -744,7 +781,16 @@ function tgSend_(token, chatId, text, keyboard) {
 }
 
 function webAppUrl_() {
-  return getProp_('WEBAPP_URL', 'https://adbox-shop.vercel.app/');
+  // ⚠️ Telegram-এ web_app বাটনের URL হুবহু মিলতে হয় (ফাঁকা/?startup= হলে 404 NOT_FOUND)
+  return String(getProp_('WEBAPP_URL', 'https://adbox-shop.vercel.app/')).trim();
+}
+/** web_app বাটন বানানোর একক জায়গা — সাইট বন্ধ থাকলে null (বটের লিংক ব্যবহার হবে) */
+function webAppButton_(text, suffix) {
+  if (!L_publishSite()) return null;
+  var base = webAppUrl_();
+  if (!base) return null;
+  if (suffix) base = base + (base.indexOf('?') > -1 ? '&' : '?') + suffix;
+  return { text: text, web_app: { url: base } };
 }
 
 function handleBotMessage_(msg, token) {
@@ -764,12 +810,23 @@ function handleBotMessage_(msg, token) {
       '<b>' + esc_(cfg.storeName || 'AdBox Shop') + '</b> — প্রিমিয়াম ডিজিটাল প্রোডাক্টের দোকান।'];
     if (!user) lines.push('', '🆕 নিচের বাটনে চাপ দিলে অ্যাকাউন্ট নিজে থেকেই তৈরি হয়ে যাবে।');
     if (payload && payload.indexOf('ref') === 0) lines.push('', '🎁 রেফারেল কোড প্রয়োগ হবে: <code>' + esc_(payload.slice(4, 24)) + '</code>');
-    tgSend_(token, chatId, lines.join('\n'), {
-      inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }],
-      [featureOn_('cmd.wallet') ? { text: '💰 ওয়ালেট', callback_data: 'wallet' } : { text: '📞 সাপোর্ট', url: 'https://t.me/' + (cfg.supportHandle || '').replace('@', '') }]]
-    });
+    // 🔒 রিপিট আটকাও: একই ইউজার ৯০ সেকেন্ডে আবার /start চাপলে আরেকবার ওয়েলকাম যাবে না
+    // (Firebase-এর নকল/ডুপ্লিকেট আপডেট বা বারবার /start চাপার কারণে স্প্যাম হচ্ছিল)
+    var greetKey = 'greet_' + chatId;
+    var cache = null, dup = false;
+    try {
+      cache = CacheService.getScriptCache();
+      if (cache.get(greetKey)) dup = true; else cache.put(greetKey, '1', 90);
+    } catch (e) {}
+    if (dup) return;
+
+    var sitePub = L_publishSite(cfg);
+    var kb = [];
+    if (sitePub) kb.push([{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }]);
+    else kb.push([{ text: '🛍 শপ খুলুন', url: linkStyle_().botUrl }]);
+    kb.push([featureOn_('cmd.wallet') ? { text: '💰 ওয়ালেট', callback_data: 'wallet' } : { text: '📞 সাপোর্ট', url: 'https://t.me/' + (cfg.supportHandle || '').replace('@', '') }]);
+    tgSend_(token, chatId, lines.join('\n'), { inline_keyboard: kb, disable_web_page_preview: true });
     // 🆔 /start চাপলেই অ্যাকাউন্ট তৈরি/লিংক — যাতে telegramId সেভ হয়
-    // (আগে অ্যাপ না খুললে telegramId থাকত না, তাই admin কে মেসেজ যেত না)
     try {
       if (!user && msg.from) {
         authenticateTelegramUser_({ id: msg.from.id, first_name: msg.from.first_name || '', username: msg.from.username || '', language_code: msg.from.language_code || 'bn' });
@@ -779,7 +836,7 @@ function handleBotMessage_(msg, token) {
   }
 
   if (!featureOn_('gateNewUsers') && cmd !== '/help' && !findUserByTelegramId_(uid)) {
-    tgSend_(token, chatId, 'প্রথমে নিচের বাটনে চাপ দিয়ে শপ খুলুন 👇', { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }]] });
+    tgSend_(token, chatId, 'প্রথমে নিচের বাটনে চাপ দিয়ে শপ খুলুন 👇', { inline_keyboard: [siteOrBotRow_('🛍 শপ খুলুন')] });
     return;
   }
 
@@ -790,11 +847,11 @@ function handleBotMessage_(msg, token) {
     var mine = Object.keys(orders).map(function (k) { return orders[k]; })
       .filter(function (o) { return o && String(o.userId) === String(user.__uid); })
       .sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 5);
-    if (!mine.length) { tgSend_(token, chatId, '📦 এখনো কোনো অর্ডার নেই।\n\nশপে গিয়ে প্রথম অর্ডার করুন!', { inline_keyboard: [[{ text: '🛍 শপ', web_app: { url: webAppUrl_() } }]] }); return; }
+    if (!mine.length) { tgSend_(token, chatId, '📦 এখনো কোনো অর্ডার নেই।\n\nশপে গিয়ে প্রথম অর্ডার করুন!', { inline_keyboard: [siteOrBotRow_('🛍 শপ')] }); return; }
     var icon = { pending: '⏳', completed: '✅', rejected: '❌' };
     tgSend_(token, chatId, '📦 <b>আপনার শেষ ৫টি অর্ডার</b>\n\n' + mine.map(function (o) {
       return (icon[o.status] || '•') + ' ' + esc_(o.productTitle || '') + '\n   ' + currency + parseFloat(o.exactPriceNum || o.price || 0).toFixed(0) + ' · ' + (o.status || 'pending');
-    }).join('\n\n'), { inline_keyboard: [[{ text: '📋 সব অর্ডার', web_app: { url: webAppUrl_() + '?nav=orders' } }]] });
+    }).join('\n\n'), { inline_keyboard: [siteOrBotRow_('📋 সব অর্ডার', 'nav=orders')] });
     return;
   }
 
@@ -804,7 +861,7 @@ function handleBotMessage_(msg, token) {
     tgSend_(token, chatId, '💰 <b>আপনার ওয়ালেট</b>\n\nব্যালেন্স: <b>' + currency + bal.toFixed(2) + '</b>'
       + (pend > 0 ? '\nপেন্ডিং: ' + currency + pend.toFixed(2) : '')
       + '\n\nডিপোজিট বা উইথড্র করতে নিচের বাটনে চাপ দিন।',
-      { inline_keyboard: [[{ text: '➕ ডিপোজিট', web_app: { url: webAppUrl_() + '?nav=wallet' } }, { text: '💸 উইথড্র', web_app: { url: webAppUrl_() + '?nav=wallet' } }]] });
+      { inline_keyboard: [siteOrBotRow_('➕ ডিপোজিট', 'nav=wallet') || { text: '➕ ডিপোজিট', url: linkStyle_().botUrl }, siteOrBotRow_('💸 উইথড্র', 'nav=wallet') || { text: '💸 উইথড্র', url: linkStyle_().botUrl }].filter(Boolean) });
     return;
   }
 
@@ -825,7 +882,7 @@ function handleBotMessage_(msg, token) {
   }
 
   // অজানা টেক্সট → শপ
-  tgSend_(token, chatId, 'বোঝা যায়নি 🙂\n\n/help লিখে সব কমান্ড দেখুন, বা শপ খুলুন 👇', { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: webAppUrl_() } }]] });
+  tgSend_(token, chatId, 'বোঝা যায়নি 🙂\n\n/help লিখে সব কমান্ড দেখুন, বা শপ খুলুন 👇', { inline_keyboard: [siteOrBotRow_('🛍 শপ খুলুন')] });
 }
 
 function findUserByTelegramId_(tgId) {
@@ -955,7 +1012,7 @@ function cartReminder_() {
     var total = keys.reduce(function (a, k) { return a + parseFloat((items[k] || {}).price || 0); }, 0);
     sendBotMessage_(u.telegramId, '🛒 <b>আপনার কার্টে ' + keys.length + 'টি পণ্য অপেক্ষা করছে!</b>\n\nমোট: ' + currency + total.toFixed(0)
       + '\n\n_স্টক শেষ হওয়ার আগেই অর্ডার করে ফেলুন._',
-      { inline_keyboard: [[{ text: '🛍 কার্টে ফিরুন', web_app: { url: webAppUrl_() + '?nav=cart' } }]] });
+      { inline_keyboard: [siteOrBotRow_('🛍 কার্টে ফিরুন', 'nav=cart')] });
     dbPatch_('carts/' + uid, { remindedAt: Date.now() });
     sent++;
   });
@@ -1032,6 +1089,7 @@ function audienceUids_(target) {
   Object.keys(users).forEach(function (uid) {
     var u = users[uid] || {};
     if (u.status === 'merged') return;
+    if (isAdminUid_(uid) && target !== 'admins') return;   // অ্যাডমিনকে ব্রডকাস্ট যায় না (টেস্ট = onlyAdmin)
     if (u.status === 'banned' && target !== 'banned') return;
     var tid = String(u.telegramId || '');
     var hasTg = /^-?[0-9]{5,}$/.test(tid);
@@ -1081,7 +1139,7 @@ function linkStyle_() {
   var bot = cfg.botUrl || ('https://t.me/' + (getProp_('BOT_USERNAME', 'adboxshopbot')).replace(/^@/, ''));
   var site = String(cfg.siteUrl || '').replace(/\/+$/, '');
   var b = cfg.buttons || {};
-  return {
+  var out = {
     siteUrl: site,
     botUrl: bot,
     channel: cfg.channel || '',
@@ -1095,6 +1153,32 @@ function linkStyle_() {
     footer: cfg.footer || '',
     theme: Object.assign({ showPrice: true, showButtons: true, showSale: true, showStock: true }, cfg.theme || {})
   };
+  /* 🔒 publishSite OFF → সাইটের লিংক কোথাও যায় না (শুধু বট/চ্যানেল)
+     ভবিষ্যতে ভালো ডোমেইন এলে প্যানেলের একটা সুইচেই আবার সব জায়গায় চালু */
+  if (!L_publishSite(cfg)) { out.siteUrl = ''; out.showSite = false; }
+  return out;
+}
+
+/** সাইট লিংক পাবলিশ করা হবে কি না (ডিফল্ট: চালু) */
+function linkCfgRaw_() {
+  var cfg = {};
+  try { cfg = dbGet_('config') || {}; } catch (e) {}
+  return cfg.linkStyle || {};
+}
+function L_publishSite(cfg) {
+  var ls = (cfg && cfg.linkStyle) || linkCfgRaw_();
+  return ls.publishSite !== false;
+}
+/** বট/চ্যানেলের বাটন — সাইট বন্ধ থাকলে সাইটের বাটন বাদ পড়ে */
+function siteButtonAllowed_() {
+  return !!linkStyle_().siteUrl;
+}
+
+/** বাটন-সারি: সাইট চালু থাকলে web_app (মিনি অ্যাপ), বন্ধ থাকলে বটের লিংক */
+function siteOrBotRow_(text, suffix) {
+  var b = webAppButton_(text, suffix);
+  if (b) return [b];
+  return [{ text: text, url: linkStyle_().botUrl || ('https://t.me/' + getProp_('BOT_USERNAME', 'adboxshopbot').replace(/^@/, '')) }];
 }
 
 /** স্ট্যান্ডার্ড ২-বাটন সারি: সাইট + বট (যেটা সেট করা আছে সেটাই আসে) */
@@ -1215,7 +1299,12 @@ function autoPromo_(body) {
 function getLinkStyle_(body) {
   var uid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
-  return { ok: true, linkStyle: linkStyle_(), botUsername: getProp_('BOT_USERNAME', '') };
+  var raw = linkCfgRaw_();
+  var L = linkStyle_();
+  // ⚠️ publishSite বন্ধ থাকলে linkStyle_().siteUrl '' আসে — প্যানেলের ইনপুটে আসল URL দেখাতে আলাদা করে পাঠাই
+  L.editSiteUrl = String(raw.siteUrl || '');
+  L.publishSite = raw.publishSite !== false;
+  return { ok: true, linkStyle: L, botUsername: getProp_('BOT_USERNAME', '') };
 }
 function saveLinkStyle_(body) {
   var uid = verifyIdToken_(body.idToken);
@@ -1228,9 +1317,21 @@ function saveLinkStyle_(body) {
   if (inc.buttons) next.buttons = Object.assign({}, cur.buttons || {}, inc.buttons);
   if (inc.theme) next.theme = Object.assign({}, cur.theme || {}, inc.theme);
   if (inc.footer !== undefined) next.footer = String(inc.footer || '').slice(0, 120);
+  // 🔒 সাইট লিংক কোথাও ছাপানো হবে কি না (ভবিষ্যতে ডোমেইন বদলালে এক সুইচেই)
+  if (inc.publishSite !== undefined) next.publishSite = inc.publishSite !== false;
+  // ⚠️ web_app URL-এ ফাঁকা query (?startup=) থাকলে Telegram 404 দেখায় — সেভ করার আগেই ছেঁটে দিই
+  // ফাঁকা query (?startup= / &) থাকলে Telegram-এ 404 — সেভের আগেই ছেঁটে দিই
+  if (next.siteUrl) {
+    next.siteUrl = String(next.siteUrl).trim()
+      .replace(/[?&][A-Za-z0-9_]*=\s*$/, '')   // শেষের ""/?x= / &y=  → বাদ
+      .replace(/[?&]+$/, '')
+      .replace(/\/+$/, '');
+  }
   dbPut_('config/linkStyle', next);
   adminAudit_(uid, 'link_style', JSON.stringify(next).slice(0, 300));
-  return { ok: true, linkStyle: linkStyle_(), inline_keyboard: standardButtons_() };
+  return { ok: true, linkStyle: linkStyle_(), publishSite: next.publishSite !== false,
+           inline_keyboard: standardButtons_(),
+           note: next.publishSite === false ? 'সাইটের লিংক এখন কোথাও যাবে না (শুধু বট/চ্যানেল)' : '' };
 }
 
 /** ACTION: previewPromo — পাঠানোর আগে দেখা + নিজেকে টেস্ট */
@@ -1254,7 +1355,8 @@ function previewPromo_(body) {
   return {
     ok: true, linkStyle: L, buttons: rows,
     sampleCard: sample ? { photo: sample.photo ? 'আছে' : 'নেই', caption: sample.caption } : null,
-    haveSite: !!L.siteUrl, haveBot: !!L.botUrl, haveChannel: !!L.channel
+    haveSite: !!L.siteUrl, haveBot: !!L.botUrl, haveChannel: !!L.channel,
+    publishSite: L_publishSite()
   };
 }
 
@@ -1301,13 +1403,8 @@ function deliverOne_(u, msg) {
   if (!kb && linkStyle_().autoButtons) kb = standardButtons_();
   // 🔗 প্রতিটি মেসেজের নিচে সাইটের লিংক
   if (msg.channels && msg.channels.tg !== false) text = withFooter_(text);
-  if (tgId && msg.channels && msg.channels.tg !== false) {
-    var ok = msg.image
-      ? sendBotPhoto_(tgId, msg.image, text, kb)
-      : tgSend_(getProp_('BOT_TOKEN', ''), tgId, text, kb);
-    if (ok) return 'tg';
-  }
-  // অ্যাপের ভেতরের নোটিশ (PWA/ওয়েব সবাই পায়)
+  var sentApp = false;
+  // অ্যাপের ভেতরের নোটিশ — TG-তেও পাঠালেও সাইটে নোটিশ থাকবে (দুই চ্যানেলই কাজ করে)
   if (msg.channels && msg.channels.app !== false) {
     try {
       dbPush_('users/' + u.__uid + '/notices', {
@@ -1321,10 +1418,17 @@ function deliverOne_(u, msg) {
         abRun: msg.abRun || '', variant: msg.variant || '',
         createdAt: Date.now(), expiryTime: Date.now() + 30 * 86400000
       });
-      return 'app';
-    } catch (e) { return 'fail'; }
+      sentApp = true;
+    } catch (e) { /* অ্যাপ নোটিশ ব্যর্থ হলেও TG চেষ্টা চলবে */ }
   }
-  return 'none';
+
+  if (tgId && msg.channels && msg.channels.tg !== false) {
+    var okTg = msg.image
+      ? sendBotPhoto_(tgId, msg.image, text, kb)
+      : tgSend_(getProp_('BOT_TOKEN', ''), tgId, text, kb);
+    if (okTg) return 'tg';
+  }
+  return sentApp ? 'app' : 'none';
 }
 
 /**
@@ -1375,7 +1479,7 @@ function broadcastV2_(body) {
       };
     });
     abRunId = String(body.ab.runId || abRunId_());
-    if (!dbGet_('broadcast_ab/' + abRunId)) {
+    if (!dbExists_('broadcast_ab/' + abRunId)) {
       dbPut_('broadcast_ab/' + abRunId, {
         runId: abRunId, startedAt: Date.now(), variants: abVariants,
         target: body.target || 'tg', channels: msg.channels, link: msg.link,
@@ -1530,6 +1634,17 @@ function pickVariant_(uid, variants) {
 
 function abRunId_() { return 'ab_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
+/**
+ * রাউটার অ্যাকশনের নাম আর অ্যাডমিনের সিদ্ধান্ত — দুটোই `action` কী-তে আসে।
+ * প্যানেল `{ action:'adminDepositStatus', actionStatus:'approve' }` পাঠায়, তাই
+ * সিদ্ধান্ত সবসময় actionStatus থেকে নিই আর রাউটার-নাম হলে খালি ধরি।
+ */
+function resolveActionOp_(body, routerName) {
+  var v = String((body && (body.actionStatus || body.action)) || '').trim();
+  if (!v || v === routerName) return '';
+  return v;
+}
+
 /** ACTION: broadcastAbStats */
 function broadcastAbStats_(body) {
   var uid = verifyIdToken_(body.idToken);
@@ -1537,7 +1652,7 @@ function broadcastAbStats_(body) {
   var runId = String(body.runId || '');
   if (runId) {
     var run = dbGet_('broadcast_ab/' + runId);
-    return { ok: true, run: run || null };
+    return { ok: true, run: dbExists_(run) ? run : null };
   }
   var all = dbGet_('broadcast_ab') || {};
   var rows = Object.keys(all).map(function (k) { var o = all[k] || {}; o.__key = k; return o; })
@@ -1570,7 +1685,7 @@ function broadcastAbFinish_(body) {
   var runId = String(body.runId || '');
   var winner = String(body.winner || 'A');
   var run = dbGet_('broadcast_ab/' + runId);
-  if (!run) return { ok: false, error: 'রান পাওয়া যায়নি' };
+  if (!dbExists_(run)) return { ok: false, error: 'রান পাওয়া যায়নি' };
   var variants = run.variants || [];
   var winIdx = winner === 'B' ? 1 : 0;
   var variant = variants[winIdx];
@@ -2120,6 +2235,9 @@ function diag_(body) {
     ok: true, version: GAS_VERSION,
     hasBotToken: !!token, botUsername: bot || '', botError: botErr,
     siteUrl: L.siteUrl || '', channel: L.channel || '',
+    publishSite: L_publishSite(),
+    miniAppUrl: (function(){ try { return getProp_('WEBAPP_URL', ''); } catch (e) { return ''; } })(),
+    miniAppUrlOk: /^https:\/\/[^?]+\/?$/.test(String(getProp_('WEBAPP_URL', ''))),
     storeName: cfg.storeName || '', notifyChatId: cfg.notifyChatId || '',
     users: Object.keys(users).length, usersWithTelegram: withTg,
     featuresOn: Object.keys(features_()).filter(function (k) { return featureOn_(k) === true; }).length
@@ -2146,7 +2264,8 @@ function setupLinkStyle() {
     storeName: (dbGet_('config') || {}).storeName || 'AdBox Shop',
     autoButtons: true,
     buttons: { site: '🌐 সাইটে দেখুন', bot: '🤖 বটে কিনুন', channel: '📢 চ্যানেল' },
-    theme: { showPrice: true, showSale: true, showStock: true, showButtons: true }
+    theme: { showPrice: true, showSale: true, showStock: true, showButtons: true },
+    publishSite: true
   }, cur);
   next.siteUrl = cur.siteUrl || site;
   next.botUrl = cur.botUrl || ('https://t.me/' + botUser);
@@ -2327,7 +2446,7 @@ function autoLinkByTelegram_(body) {
   if (!/^-?[0-9]{5,}$/.test(tid)) return { ok: false, error: 'Telegram ID ঠিক নয় (শুধু সংখ্যা)' };
 
   var uid = '';
-  try { uid = String(dbGet_('telegram_links/' + tid) || ''); } catch (e) {}
+  uid = dbGetScalar_('telegram_links/' + tid);
   if (!uid) {
     var users = dbGet_('users') || {};
     Object.keys(users).forEach(function (k) {
@@ -2751,7 +2870,7 @@ function authenticateTelegramUser_(tg) {
   const apiKey = getProp_('FIREBASE_API_KEY', '');
   // ইতিমধ্যে কোনো ওয়েব অ্যাকাউন্টের সাথে এই Telegram যুক্ত থাকলে সেটাই ব্যবহার করি
   // (নাহলে একই মানুষের দুটো অ্যাকাউন্ট হয়ে যায়)
-  const linkedUid = dbGet_('telegram_links/' + tg.id);
+  const linkedUid = dbGetScalar_('telegram_links/' + tg.id);
   const creds = linkedUid ? telegramLinkedCredentials_(linkedUid) : telegramCredentials_(tg.id);
 
   const preSign = httpPost_('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + apiKey, {
@@ -2834,8 +2953,12 @@ function verifyTelegramWidget_(payload) {
   const botToken = getProp_('BOT_TOKEN', '');
   if (!botToken) return { ok: false, error: 'BOT_TOKEN not configured' };
 
+  // Telegram widget: hash-এর হিসাবে hash + signature বাদে বাকি সব ফিল্ড, কিন্তু
+  // আমাদের নিজের যোগ করা action/idToken (payload.body.payload হলে) বাদ যাবে
   const fields = Object.keys(payload)
-    .filter(function (k) { return k !== 'hash' && k !== 'action' && k !== 'idToken'; })
+    .filter(function (k) {
+      return k !== 'hash' && k !== 'signature' && payload[k] !== undefined && payload[k] !== null && payload[k] !== '';
+    })
     .sort()
     .map(function (k) { return k + '=' + payload[k]; })
     .join('\n');
@@ -3288,7 +3411,12 @@ function dailyReport_(body) {
 
   const today = new Date();
   const yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-  const yStr = Utilities.formatDate(yesterday, Session.getScriptTimeZone() || 'Asia/Dhaka', 'yyyy-MM-dd');
+  var tz = 'Asia/Dhaka';
+  try { if (typeof Session !== 'undefined' && Session.getScriptTimeZone) tz = Session.getScriptTimeZone() || tz; } catch (e) {}
+  var yStr = '';
+  try { yStr = Utilities.formatDate(yesterday, tz, 'yyyy-MM-dd'); } catch (e) {
+    yStr = yesterday.getFullYear() + '-' + ('0' + (yesterday.getMonth() + 1)).slice(-2) + '-' + ('0' + yesterday.getDate()).slice(-2);
+  }
   const start = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate()).getTime();
   const end = start + 86400000 - 1;
 
@@ -3355,9 +3483,17 @@ function boostSales_(body) {
 /* ---------- ACTION: sendBotNotify (admin only, generic direct DM) ---------- */
 function sendBotNotify_(body) {
   const uid = verifyIdToken_(body.idToken);
-  if (!isAdminUid_(uid)) return { ok: false, error: 'Admin access required' };
-  const chatId = String(body.chatId || '');
+  if (!uid) return { ok: false, error: 'Invalid session' };
   const text = String(body.text || '').slice(0, 4000);
+  var chatId = String(body.chatId || '');
+  // অ্যাডমিন যে-কোনো চ্যাটে; সাধারণ ইউজার শুধু নিজের Telegram-এ
+  if (!isAdminUid_(uid)) {
+    const me = getUserRecord_(uid);
+    const myTg = String(me.telegramId || '');
+    if (!myTg) return { ok: false, error: 'Telegram লিংক করা নেই' };
+    if (chatId && chatId !== myTg) return { ok: false, error: 'Admin access required' };
+    chatId = myTg;
+  }
   if (!chatId || !text) return { ok: false, error: 'chatId and text required' };
   return { ok: sendBotMessage_(chatId, text) };
 }
@@ -3527,7 +3663,7 @@ function linkAccount_(body) {
   if (!check.ok) return { ok: false, error: check.error };
   const tg = check.user;
 
-  const existingLink = dbGet_('telegram_links/' + tg.id);
+  const existingLink = dbGetScalar_('telegram_links/' + tg.id);
   if (existingLink && String(existingLink) !== String(uid)) {
     return { ok: false, error: 'এই Telegram অ্যাকাউন্টটি অন্য একটি সাইট-অ্যাকাউন্টের সাথে যুক্ত।' };
   }
@@ -3589,7 +3725,7 @@ function startAccountLink_(body) {
   const tgId = String(tg.id);
 
   // who currently owns this Telegram id? (reverse index first, then a live scan)
-  let targetUid = dbGet_('telegram_links/' + tgId);
+  let targetUid = dbGetScalar_('telegram_links/' + tgId);
   if (!targetUid) {
     const cand = telegramCredentials_(tgId);
     const signed = httpPost_('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + getProp_('FIREBASE_API_KEY', ''), {
@@ -3756,7 +3892,7 @@ function getTgCredentials_(body) {
   if (!check.ok) return { ok: false, error: check.error };
   const tg = check.user;
   // linked → the *web* account is the single source of truth
-  const linkedUid = dbGet_('telegram_links/' + tg.id);
+  const linkedUid = dbGetScalar_('telegram_links/' + tg.id);
   if (linkedUid) {
     const email = getAuthEmailByUid_(linkedUid);
     if (email) return { ok: true, email: email, password: telegramLinkedPassword_(linkedUid), linked: true };
@@ -3807,12 +3943,12 @@ function adminDepositStatus_(body) {
   if (!isAdminUid_(adminUid)) return { ok: false, error: 'Admin access required' };
   { const __rb = canDoOrFail_(adminUid, 'money'); if (__rb) return __rb; }
   const uid = String(body.uid || ''); const reqId = String(body.reqId || '');
-  const action = String(body.action || '');
+  var action = resolveActionOp_(body, 'adminDepositStatus');
   if (!uid || !reqId) return { ok: false, error: 'uid and reqId required' };
   if (['approve', 'reject'].indexOf(action) === -1) return { ok: false, error: 'Invalid action' };
 
   const req = dbGet_('users/' + uid + '/deposit_requests/' + reqId);
-  if (!req) return { ok: false, error: 'Deposit request not found' };
+  if (!dbExists_(req)) return { ok: false, error: 'Deposit request not found' };
   if (req.status !== 'pending') return { ok: false, error: 'Already processed (' + req.status + ')' };
 
   const config = dbGet_('config') || {};
@@ -3863,12 +3999,12 @@ function adminWithdrawStatus_(body) {
   const adminUid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(adminUid)) return { ok: false, error: 'Admin access required' };
   const uid = String(body.uid || ''); const reqId = String(body.reqId || '');
-  const action = String(body.action || '');
+  var action = resolveActionOp_(body, 'adminWithdrawStatus');
   if (!uid || !reqId) return { ok: false, error: 'uid and reqId required' };
   if (['approve', 'reject'].indexOf(action) === -1) return { ok: false, error: 'Invalid action' };
 
   const req = dbGet_('users/' + uid + '/withdraw_requests/' + reqId);
-  if (!req) return { ok: false, error: 'Withdraw request not found' };
+  if (!dbExists_(req)) return { ok: false, error: 'Withdraw request not found' };
   if (req.status !== 'pending') return { ok: false, error: 'Already processed (' + req.status + ')' };
 
   const config = dbGet_('config') || {};
@@ -3951,12 +4087,12 @@ function adminReviewSellerSubmission_(body) {
   const adminUid = verifyIdToken_(body.idToken);
   if (!isAdminUid_(adminUid)) return { ok: false, error: 'Admin access required' };
   const uid = String(body.uid || ''); const subId = String(body.subId || '');
-  const action = String(body.action || '');
+  var action = resolveActionOp_(body, 'adminReviewSellerSubmission');
   if (!uid || !subId) return { ok: false, error: 'uid and subId required' };
   if (['approve', 'reject'].indexOf(action) === -1) return { ok: false, error: 'Invalid action' };
 
   const sub = dbGet_('users/' + uid + '/submitted_products/' + subId);
-  if (!sub) return { ok: false, error: 'Submission not found' };
+  if (!dbExists_(sub)) return { ok: false, error: 'Submission not found' };
   if (sub.status !== 'pending') return { ok: false, error: 'Already processed (' + sub.status + ')' };
 
   const note = adminNote_(body);
@@ -4416,7 +4552,7 @@ function swapSession_(body) {
 
   const check = verifyTelegramInitData_(body.initData);
   if (!check.ok) return { ok: false, error: check.error };
-  const linkedUid = dbGet_('telegram_links/' + check.user.id);
+  const linkedUid = dbGetScalar_('telegram_links/' + check.user.id);
   if (!linkedUid || String(linkedUid) !== String(uid)) {
     return { ok: false, error: 'Link mismatch — আবার Telegram থেকে খুলুন' };
   }

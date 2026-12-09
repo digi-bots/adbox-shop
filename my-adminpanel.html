@@ -886,6 +886,28 @@ tr:hover td{background:var(--panel2)}
             <button class="btn btn-ghost btn-sm" id="lk-preview"><i class="fas fa-eye"></i> প্রিভিউ</button>
           </div>
           <p style="font-size:.74rem;color:var(--muted);margin:0 0 10px;">বট/চ্যানেলের প্রতিটি পোস্টে এই বাটনগুলো নিজে বসবে — অর্ডার, ব্রডকাস্ট, অটো প্রোমো সবখানে।</p>
+
+          <div style="border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.08);border-radius:12px;padding:10px 12px;margin-bottom:12px;">
+            <label style="display:flex;gap:8px;align-items:flex-start;font-size:.8rem;font-weight:600;">
+              <input type="checkbox" id="lk-publish" style="width:16px;height:16px;margin-top:2px;">
+              <span>🌐 সাইটের লিংক পাবলিক করো (ব্রডকাস্ট/বট পোস্টে দেখাবে)</span>
+            </label>
+            <div style="font-size:.72rem;color:var(--muted);margin:6px 0 0 24px;line-height:1.6;">
+              বন্ধ রাখলে কোনো পোস্টে/বাটনে সাইট URL যাবে না — শুধু <b>বট</b> ও <b>চ্যানেল</b>।
+              ভালো ডোমেইন নিয়ে উপরের <b>সাইটের URL</b> বদলে এই টিকচিহ্ন লাগালেই সব ব্রডকাস্টে আবার সাইট লিংক ফিরে আসবে।
+            </div>
+            <div style="font-size:.72rem;color:#FBBF24;margin:8px 0 0 24px;" id="lk-publish-state"></div>
+          </div>
+
+          <div style="border:1px dashed rgba(255,255,255,.18);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:.73rem;line-height:1.7;">
+            <b>📱 Telegram মিনি-অ্যাপ URL (BotFather-এ এটাই দেবেন):</b><br>
+            <code id="lk-miniurl" style="user-select:all;background:rgba(255,255,255,.08);padding:3px 6px;border-radius:6px;display:inline-block;margin:4px 0;">https://adbox-shop.vercel.app/</code>
+            <button class="btn btn-ghost btn-sm" id="lk-miniurl-copy" style="margin-left:6px;"><i class="fas fa-copy"></i></button>
+            <div style="color:var(--muted);">
+              • <b>?startup=</b> বা অন্য ফাঁকা প্যারামিটার দিলে <b>404 NOT_FOUND</b> আসে — শুধু <code>/</code> বা <code>/app</code> দিন।<br>
+              • সাইটের URL সেভ করার সময় এই ঠিকানাটাই ব্যবহার হবে। <b>Menu Button</b>-এও একই URL।
+            </div>
+          </div>
           <div class="grid-2">
             <div class="field"><label class="f-label">সাইটের URL 🌐</label><input id="lk-site" class="inp" placeholder="https://adbox-shop.vercel.app"></div>
             <div class="field"><label class="f-label">বটের লিংক 🤖</label><input id="lk-bot" class="inp" placeholder="https://t.me/adboxshopbot"></div>
@@ -1067,7 +1089,8 @@ async function gas(action, payload) {
     res = await fetch(GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ action, idToken }, payload || {}))
+      // ⚠️ payload-এ `action` থাকলে (যেমন approve/reject) সেটা রাউটের নাম ঢেকে দিত — তাই payload আগে, রুট নাম পরে
+      body: JSON.stringify(Object.assign({ idToken }, payload || {}, { action }))
     });
     txt = await res.text();
   } catch (netErr) {
@@ -1090,7 +1113,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2025-12-05-e';
+const PANEL_BUILD = 'v2026-12-01-g';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
@@ -2224,7 +2247,7 @@ async function loadLinkStyle() {
     const r = await gas('getLinkStyle', {});
     if (!r.ok) return;
     const L = r.linkStyle || {};
-    if ($('lk-site')) $('lk-site').value = L.siteUrl || '';
+    if ($('lk-site')) $('lk-site').value = L.editSiteUrl || L.siteUrl || '';   // বন্ধ থাকলেও আসল URL ইনপুটে থাকে
     if ($('lk-bot')) $('lk-bot').value = L.botUrl || ('https://t.me/' + (r.botUsername || ''));
     if ($('lk-channel')) $('lk-channel').value = L.channel || '';
     if ($('lk-store')) $('lk-store').value = L.storeName || '';
@@ -2238,13 +2261,31 @@ async function loadLinkStyle() {
     if ($('lk-show-sale')) $('lk-show-sale').checked = t.showSale !== false;
     if ($('lk-show-stock')) $('lk-show-stock').checked = t.showStock !== false;
     if ($('lk-show-btns')) $('lk-show-btns').checked = t.showButtons !== false;
+    // 🔒 publishSite — লিংকStyle()-এ siteUrl '' হয়ে আসে, তাই আলাদা ফ্ল্যাগই সত্য
+    if ($('lk-publish')) $('lk-publish').checked = L.publishSite !== false;
+    renderPublishState();
+    const mini = cleanSiteUrl($('lk-site').value || (location.origin));
+    if ($('lk-miniurl')) $('lk-miniurl').textContent = mini + '/';
   } catch (e) {}
+}
+function renderPublishState() {
+  if (!$('lk-publish-state')) return;
+  const on = $('lk-publish') ? $('lk-publish').checked : true;
+  $('lk-publish-state').innerHTML = on
+    ? '🟢 এখন চালু — ব্রডকাস্ট/বট পোস্টে সাইটের লিংক যাবে।'
+    : '🔴 এখন বন্ধ — শুধু বট ও চ্যানেলের লিংক যাবে (সাইট URL কোথাও ছাপবে না)।';
+  $('lk-publish-state').style.color = on ? '#34D399' : '#F87171';
 }
 window.loadLinkStyle = loadLinkStyle;
 
+function cleanSiteUrl(u) {
+  // ⚠️ Telegram web_app URL-এ ফাঁকা query (?startup=) থাকলে 404 আসে
+  return String(u || '').trim().replace(/[?&]+$/, '').replace(/\/+$/, '');
+}
 function linkStylePayload() {
   return {
-    siteUrl: $('lk-site').value.trim(),
+    publishSite: $('lk-publish') ? $('lk-publish').checked : true,
+    siteUrl: cleanSiteUrl($('lk-site').value),
     botUrl: $('lk-bot').value.trim(),
     channel: $('lk-channel').value.trim(),
     storeName: $('lk-store').value.trim(),
@@ -2262,7 +2303,9 @@ async function saveLinkStyle() {
   try {
     const r = await gas('saveLinkStyle', { linkStyle: linkStylePayload() });
     if (!r.ok) { toast('❌ ' + (r.error || ''), true); return; }
-    toast('✅ সেভ হয়েছে');
+    renderPublishState();
+    if (r.note) toast('✅ সেভ হয়েছে — ' + r.note);
+    else toast('✅ সেভ হয়েছে');
     loadLinkStyle();
   } catch (e) { toast('❌ ' + (e.message || e), true); }
 }
@@ -2289,6 +2332,14 @@ async function postPromoNow() {
 }
 
 $('lk-save').addEventListener('click', saveLinkStyle);
+if ($('lk-publish')) $('lk-publish').addEventListener('change', renderPublishState);
+if ($('lk-miniurl-copy')) $('lk-miniurl-copy').addEventListener('click', () => {
+  const t = $('lk-miniurl') ? $('lk-miniurl').textContent.trim() : '';
+  navigator.clipboard.writeText(t).then(() => toast('📋 কপি হয়েছে: ' + t)).catch(() => toast('কপি করা যায়নি', true));
+});
+if ($('lk-site')) $('lk-site').addEventListener('input', () => {
+  if ($('lk-miniurl')) $('lk-miniurl').textContent = cleanSiteUrl($('lk-site').value) + '/';
+});
 $('lk-preview').addEventListener('click', () => previewLinkStyle(false));
 $('lk-test').addEventListener('click', () => previewLinkStyle(true));
 $('lk-promo').addEventListener('click', postPromoNow);

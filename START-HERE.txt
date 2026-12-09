@@ -5,3 +5,18 @@ index.html-এ:  const AUTH_EMAIL_DOMAIN = "adbox-shop.app";
 GAS Script Properties-এ AUTH_EMAIL_DOMAIN (একই ডোমেইন) দিতে হবে, নাহলে
 Telegram লগইন আর ব্রাউজার লগইন আলাদা অ্যাকাউন্টে চলে যাবে।
 my-adminpanel.html-এ কিন্তু আসল ইমেইল দিয়েই লগইন (যেমন you@gmail.com)।
+
+--- নতুন (v2026-12-01-f) — কী বদলেছে ---
+১) GAS: adbox-Code.gs পুরোটা পেস্ট করে "Deploy → New version" (শুধু Save নয়)।
+২) বাগ ফিক্স: Telegram লিংক/লগইন, ডিপোজিট-উইথড্র অ্যাপ্রুভ, ব্রডকাস্টে অ্যাপ নোটিশ,
+   অ্যাডমিন ব্রডকাস্ট থেকে বাদ, ওয়েব Telegram লগইন hash — বিস্তারিত VERIFICATION-REPORT.md।
+৩) Vercel-এ index.html + my-adminpanel.html আপলোড → নিচে v2026-12-01-f দেখলেই নতুন কোড।
+
+--- নতুন (v2026-12-01-g) — মিনি-অ্যাপ 404 + স্প্যাম + সাইট লিংক ---
+১) BotFather-এ Web App URL দিন ঠিক এভাবে:  https://adbox-shop.vercel.app/
+   ❌ ভুল: https://adbox-shop.vercel.app/app?startup=   (ফাঁকা ?startup= → 404 NOT_FOUND)
+   প্যানেল → Settings → 🔗 লিংক ও বাটন → "📱 Telegram মিনি-অ্যাপ URL" দেখেই কপি করুন।
+২) Vercel-এ vercel.json-ও আপলোড করুন (এতে /app → index.html রি-রাইট আছে)।
+৩) প্যানেলে নতুন সুইচ: "🌐 সাইটের লিংক পাবলিক করো" — বন্ধ রাখলে কোনো পোস্টে সাইট URL যাবে না।
+৪) /start দুইবার চাপলেও আর ডাবল মেসেজ আসবে না।
+৫) নিচে v2026-12-01-g দেখলেই নতুন কোড চলছে।
