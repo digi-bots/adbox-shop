@@ -51,10 +51,23 @@ function sha256Bytes_(str) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, str, Utilities.Charset.UTF_8);
 }
 
+/** বাইট-অ্যারে (number[]) → আসল বাইটের স্ট্রিং (GAS-এ HMAC-এর key হিসেবে এটাই লাগে)
+ *  নতুন GAS রানটাইম number[] key নেয় না → এরর:
+ *  "The parameters (String,number[]) don't match the method signature for
+ *   Utilities.computeHmacSha256Signature"
+ */
+function bytesToBinStr_(bytes) {
+  var b = (bytes || []).map(function (x) { return String.fromCharCode((x + 256) % 256); }).join('');
+  return Utilities.newBlob(b, 'application/octet-stream').getDataAsString('ISO-8859-1');
+}
+
+/**
+ * ⚠️ দুটোই কাজ করে — key স্ট্রিং হলে স্ট্রিং-ই পাঠাই (Bot API-র নিয়ম),
+ * key বাইট-অ্যারে হলে বাইট-স্ট্রিং বানিয়ে পাঠাই। কখনোই ৩ আর্গুমেন্ট নয়।
+ */
 function hmacSha256_(value, key) {
-  // ⚠️ GAS-এ computeHmacSha256Signature শুধু ২টি আর্গুমেন্ট নেয় —
-  // আগে Charset দিলে "প্যারামিটার ভুল (String, number)" এরর আসত → Telegram verify ফেল করত
-  return Utilities.computeHmacSha256Signature(value, key);
+  var k = (key && typeof key === 'object' && key.length !== undefined) ? bytesToBinStr_(key) : String(key == null ? '' : key);
+  return Utilities.computeHmacSha256Signature(String(value == null ? '' : value), k);
 }
 
 function hex_(bytes) {
@@ -625,7 +638,7 @@ function esc_(s) {
    FEATURE FLAGS — অ্যাডমিন প্যানেল থেকে সব ফিচার On/Off হবে
    config.features.<key> = true|false  (না থাকলে ডিফল্ট মান)
    ══════════════════════════════════════════════════════════════════ */
-var GAS_VERSION = 'v2026-12-01-j';
+var GAS_VERSION = 'v2026-12-01-m';
 
 var FEATURE_DEFAULTS_ = {
   botWebhook: true, gateNewUsers: false, gateMinDeposit: 0,
@@ -2275,7 +2288,9 @@ function setupAll() {
   } catch (e2) { out.push('❌ লিংক: ' + (e2.message || e2)); }
   try {
     var t = installAllTriggers();
-    out.push('✅ ট্রিগার: ' + (t && t.installed !== undefined ? t.installed : '?') + 'টি');
+    out.push('✅ ট্রিগার: ' + (t && t.installed !== undefined ? t.installed : '?') + 'টি বসানো হলো' +
+             (t && t.removed ? ' (পুরনো ' + t.removed + 'টি মুছে)' : ''));
+    if (t && t.schedule) t.schedule.forEach(function (x) { out.push('   • ' + x); });
   } catch (e3) { out.push('❌ ট্রিগার: ' + (e3.message || e3)); }
   try { selfTest(); out.push('✅ selfTest চালানো হলো (নিচের লগ দেখুন)'); }
   catch (e4) { out.push('❌ selfTest: ' + (e4.message || e4)); }
@@ -3029,7 +3044,7 @@ function verifyTelegramWidget_(payload) {
     .join('\n');
 
   const secret = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, botToken, Utilities.Charset.UTF_8);
-  const mac = Utilities.computeHmacSha256Signature(fields, secret);
+  const mac = hmacSha256_(fields, secret);   // ⚠️ secret বাইট-অ্যারে — সরাসরি Utilities-এ দিলে "String,number[]" এরর
   const hex = mac.map(function (b) {
     const v = (b < 0 ? b + 256 : b).toString(16);
     return v.length === 1 ? '0' + v : v;
@@ -4350,8 +4365,19 @@ function installAllTriggers() {
   ScriptApp.newTrigger('triggerWeeklyBackup').timeBased().onWeekDay(ScriptApp.WeekDay.SUNDAY).atHour(1).create();
 
   var n = ScriptApp.getProjectTriggers().length;
-  Logger.log('✅ ' + n + 'টি ট্রিগার বসানো হয়েছে (পুরনো ' + removed + 'টি মুছে)');
-  return { ok: true, installed: n, removed: removed };
+  var schedule = [
+    '⏱ প্রতি ৫ মিনিটে  → শিডিউল ব্রডকাস্ট পাঠানো',
+    '⏱ প্রতি ১৫ মিনিটে → শিডিউল পোস্ট',
+    '⏱ প্রতি ৫ মিনিটে  → সার্ভার জাগিয়ে রাখা (warm-up)',
+    '⏱ প্রতি ১ ঘণ্টায়  → ব্যর্থ নোটিফিকেশন রিট্রাই',
+    '⏱ প্রতি ২ ঘণ্টায়  → কার্ট রিমাইন্ডার',
+    '🕕 প্রতিদিন ১৮:০০  → ডেইলি রিপোর্ট',
+    '🕛 প্রতিদিন ১২:০০  → অটো ব্রডকাস্ট / প্রোমো (দিনে ১ বার)',
+    '🕛 প্রতিদিন ০০:০০  → লিডারবোর্ড রিফ্রেশ',
+    '📦 প্রতি রবি ০১:০০ → সাপ্তাহিক ব্যাকআপ'
+  ];
+  Logger.log('✅ ' + n + 'টি ট্রিগার বসানো হয়েছে (পুরনো ' + removed + 'টি মুছে)\n' + schedule.join('\n'));
+  return { ok: true, installed: n, removed: removed, schedule: schedule };
 }
 
 /** কোন কোন ট্রিগার বসানো আছে দেখতে */

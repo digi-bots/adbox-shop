@@ -37,3 +37,15 @@ GAS editor → ড্রপডাউনে setupAll বেছে ▶ Run → এ
 সমাধান: নতুন Code.gs পেস্ট → Deploy → Manage deployments → ✏️ → New version → Deploy।
 যাচাই: GAS URL-এর শেষে ?diag=1 লাগিয়ে খুলুন → {"version":"v2026-12-01-j","hmacArgs":2} দেখলে ঠিক।
 প্যানেলেও: Settings → 🆔 → 🩺 GAS অবস্থা দেখুন।
+
+--- নতুন (v2026-12-01-k) — ট্রিগারের ক্রম ---
+ক্রম: নতুন Code.gs পেস্ট → Save → setupAll ▶ Run (৯ ট্রিগার নিজেই বসে) → siteLinkOff ▶ Run
+     → Deploy → Manage deployments → ✏️ → New version → Deploy
+পুরনো ৩ ট্রিগার নিজেই মুছে যায় — ডুপ্লিকেট হবে না। বিস্তারিত: TRIGGER-ORDER.md
+
+--- নতুন (v2026-12-01-m) — আসল বাগ: HMAC key number[] ---
+"প্যারামিটারগুলো (String,number[]) … computeHmacSha256Signature" এরর = key হিসেবে বাইট-অ্যারে যাচ্ছিল।
+ঠিক হয়েছে: hmacSha256_ এখন বাইট-অ্যারে হলে বাইট-স্ট্রিং বানিয়ে পাঠায় (কখনো ৩ আর্গুমেন্ট নয়)।
+এতে Telegram লগইন, অ্যাকাউন্ট তৈরি ও অ্যাডমিন টেস্ট মেসেজ আবার কাজ করবে।
+যাচাই: প্যানেল → 🩺 GAS অবস্থা → "HMAC আর্গুমেন্ট: ২টি (ঠিক)" + version v2026-12-01-m।
+বিস্তারিত: HMAC-BUG-REAL-CAUSE.md
