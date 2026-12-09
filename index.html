@@ -221,7 +221,7 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
       <p>Premium Digital Scripts &amp; Mini Apps</p>
     </div>
 
-    <div class="auth-card">
+    <div class="auth-card" id="auth-card">
       <div id="tg-auto-box" style="display:none; text-align:center; padding:8px 0 16px;">
         <div style="font-size:1.6rem; margin-bottom:6px;"><i class="fab fa-telegram" style="color:#229ED9;"></i></div>
         <p style="font-size:.88rem; color:#CBD5E1; margin-bottom:12px;">Telegram user খুঁজে পাওয়া গেছে!</p>
@@ -230,6 +230,25 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
       </div>
 
       <!-- ব্রাউজারে: Telegram Login Widget (Mini App-এর বাইরে) -->
+      <!-- 🔒 Telegram-এর বাইরে থেকে এলে পুরো ফর্মের বদলে এই কার্ডটাই দেখায় -->
+      <div id="tgonly-gate" style="display:none; text-align:center; padding:6px 2px 2px;">
+        <div style="font-size:40px;line-height:1;margin-bottom:10px;">📱</div>
+        <h3 style="font-size:1.02rem;margin-bottom:8px;color:#E2E8F0;">এই স্টোর টেলিগ্রাম মিনি অ্যাপে চলে</h3>
+        <p style="font-size:.84rem;color:#94A3B8;line-height:1.8;margin-bottom:14px;">
+          বাইরের ব্রাউজার থেকে সরাসরি খোলা যায় না — কারণ আপনার Telegram পরিচয়
+          (initData) ছাড়া নিরাপদ লগইন সম্ভব নয়।
+        </p>
+        <a id="tgonly-bot" class="btn btn-block" style="background:#229ED9;color:#fff;padding:12px;display:block;text-decoration:none;border-radius:10px;font-weight:700;">
+          <i class="fab fa-telegram"></i> টেলিগ্রামে খুলুন
+        </a>
+        <button id="tgonly-open" class="btn btn-secondary btn-block" style="margin-top:8px;padding:11px;">
+          <i class="fas fa-rotate"></i> আমি টেলিগ্রামেই আছি — আবার চেষ্টা
+        </button>
+        <p style="font-size:.74rem;color:#64748B;margin-top:12px;line-height:1.7;">
+          টেলিগ্রামে বট খুলে <b>/start</b> → <b>🛍 শপ খুলুন</b> চাপুন।
+        </p>
+      </div>
+
       <div id="tg-widget-box" style="display:none; text-align:center; padding:4px 0 10px;">
         <!-- ⚠️ ব্রাউজারে Telegram Login Widget আর ব্যবহার হচ্ছে না (BotFather /setdomain ছাড়া
              "Bot domain invalid" আসে)। এখন বট → মিনি অ্যাপ — কোনো ডোমেইন সেটআপ লাগে না। -->
@@ -440,8 +459,11 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
             <span class="badge" style="background:rgba(99,102,241,.25);color:#C7D2FE;font-size:.68rem;">ADMIN</span>
           </div>
           <p class="text-muted" style="font-size:.79rem;margin-bottom:10px;">অর্ডার, ডিপোজিট, ব্রডকাস্ট, সেটিংস — সব এক জায়গায়।</p>
-          <button class="btn btn-primary btn-block" style="padding:11px;font-weight:800;" onclick="openAdminPanel()">
-            <i class="fas fa-gauge-high"></i> Admin Panel খুলুন
+          <button class="btn btn-primary btn-block" style="padding:11px;font-weight:800;" onclick="openAdminConsole()">
+            <i class="fas fa-gauge-high"></i> Admin Panel খুলুন (অ্যাপেই)
+          </button>
+          <button class="btn btn-secondary btn-block" style="padding:10px;margin-top:8px;font-size:.82rem;" onclick="openAdminPanel()">
+            <i class="fas fa-up-right-from-square"></i> পূর্ণ প্যানেল নতুন ট্যাবে
           </button>
           <div style="display:flex;gap:8px;margin-top:8px;">
             <button class="btn btn-secondary" style="flex:1;padding:9px;font-size:.78rem;" onclick="adminQuickAction('diag')"><i class="fas fa-stethoscope"></i> সিস্টেম চেক</button>
@@ -606,7 +628,7 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 </div>
 
 <!-- ═══════════ ADMIN QUICK BAR — এখন শুধু Profile-এ (স্টোরফ্রন্ট পরিষ্কার থাকে) ═══════════ -->
-<div id="admin-bar" style="display:none;"></div>
+<div id="admin-bar" style="display:none;position:fixed;top:10px;right:10px;z-index:9000;"></div>
 
 <!-- ═══════════ SUPPORT / TICKETS MODAL ═══════════ -->
 <div id="support-modal" class="popup-overlay" style="display:none; z-index:100025; align-items:center;">
@@ -1088,6 +1110,11 @@ const auth = firebase.auth();
 try { auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); } catch (e) {}
 const db = firebase.database();
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+/* 🔒 স্টোর শুধু টেলিগ্রাম মিনি অ্যাপের ভেতরে। বাইরের ব্রাউজারে খুললে ঢুকতে দেওয়া হয় না,
+   কারণ সেখানে Telegram-এর signed initData থাকে না — অর্থাৎ লগইনই নিরাপদভাবে সম্ভব নয়।
+   (অ্যাডমিন প্যানেল আলাদা — /admin নিজের ইমেইল/পাসওয়ার্ড লগইন রাখে।) */
+const inTelegramApp = !!(tg && tg.initData);
+const TG_BOT_LINK = 'https://t.me/' + String(typeof BOT_USERNAME === 'string' ? BOT_USERNAME : 'adboxshopbot').replace(/^@/, '');
 const inTelegram = !!(tg && tg.initData && tg.initData.length > 20);
 
 /* ═══════════ TELEGRAM MINI APP HARDENING ═══════════
@@ -1391,8 +1418,30 @@ $('logout-btn').addEventListener('click', async () => {
   location.reload();
 });
 
+/* ═══════════ 🔒 Telegram-only গেট ═══════════ */
+/* বাইরের ব্রাউজারে খুললে শুধু "টেলিগ্রামে খুলুন" কার্ড — সাইন-ইন ফর্ম নেই। */
+function enforceTelegramOnly() {
+  if (inTelegramApp) return false;
+  const loader = $('app-loader'); if (loader) loader.style.display = 'none';
+  const admin = $('admin-loader'); if (admin) admin.style.display = 'none';
+  const gate = $('auth-gate'); if (gate) gate.style.display = 'flex';
+  const card = $('auth-card'); if (card) card.style.display = 'none';
+  const box = $('tgonly-gate'); if (box) box.style.display = 'block';
+  const link = $('tgonly-bot');
+  if (link) {
+    link.href = TG_BOT_LINK + '?startapp=store';
+    link.innerHTML = '<i class="fab fa-telegram"></i> @' + String(BOT_USERNAME || 'adboxshopbot').replace(/^@/, '') + ' — টেলিগ্রামে খুলুন';
+  }
+  const again = $('tgonly-open');
+  if (again) again.addEventListener('click', () => location.reload());
+  try { document.getElementById('app') && (document.getElementById('app').style.display = 'none'); } catch (e) {}
+  return true;
+}
+
 /* ═══════════ 3. APP BOOT ═══════════ */
 document.addEventListener('DOMContentLoaded', async () => {
+  /* 🔒 Telegram-এর বাইরে → ফর্ম ছাড়া শুধু "টেলিগ্রামে খুলুন" কার্ড, আর এখানেই থামি */
+  if (typeof enforceTelegramOnly === 'function' && enforceTelegramOnly()) return;
   parseRefParams();
   $('user-currency-pref').value = userPrefCurrency;
 
@@ -1426,15 +1475,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         tgCreds = { email: r.email, password: r.password };
         tgIsAdmin = r.isAdmin === true;
         try { renderAdminBar(); } catch (e) {}
-        if (r.mode === 'created') {
-          // একদম নতুন TG user → auto sign-in
+        /* ⭐ মিনি অ্যাপে ঢুকলেই — নতুন/পুরনো যা-ই হোক — TG আইডি দিয়েই সোজা লগইন।
+           ব্যবহারকারীকে কোনো ফর্ম/পছন্দ দেখানো হয় না। */
+        setLoader(r.mode === 'created' ? 'অ্যাকাউন্ট তৈরি হচ্ছে…' : 'আপনার অ্যাকাউন্টে ঢুকছি…');
+        try {
           await auth.signInWithEmailAndPassword(r.email, r.password);
-        } else {
-          // আগের account আছে → user বেছে নেবে (TG এক-ট্যাপ / username-password)
-          const linkedNote = r.linked
-            ? '💡 এই Telegram আগেই সাইটের একটি অ্যাকাউন্টের সাথে যুক্ত (একই অ্যাকাউন্টে ঢুকবে) — '
-            : '';
-          showAuthGate({ error: linkedNote + 'স্বাগতম! Telegram দিয়ে এক ট্যাপে ঢুকুন অথবা username/password দিন।' });
+          try { tg.ready && tg.ready(); tg.expand && tg.expand(); } catch (e) {}
+        } catch (e) {
+          showAuthGate({ error: 'লগইন করা গেল না: ' + ((e && e.message) || e) });
         }
         return;
       }
@@ -1448,7 +1496,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2026-12-01-tg4';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-tg5';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[ADBOX] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */
@@ -2332,6 +2380,34 @@ window.openWebAccessModal = openWebAccessModal;
  * Mini App-এর ভেতরে window.open() কাজ করে না (Telegram blocks popups)।
  * তাই: Telegram webApp.openLink() → নতুন ইন-অ্যাপ ব্রাউজার; fallback location.href।
  */
+/**
+ * 🛡️ মিনি অ্যাপের ভেতরেই পূর্ণ অ্যাডমিন প্যানেল — আলাদা ট্যাব/ওয়েবসাইট ছাড়াই।
+ * initData আগেই যাচাই হয়েছে, তাই প্যানেল আবার পাসওয়ার্ড চায় না (Telegram দিয়ে ঢুকুন)।
+ */
+function openAdminConsole() {
+  let host = document.getElementById('admin-console');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'admin-console';
+    host.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#0B0F19;display:flex;flex-direction:column;';
+    const bar = 'display:flex;align-items:center;gap:10px;padding:10px 12px;background:#111827;border-bottom:1px solid #1F2937;';
+    host.innerHTML =
+      '<div style="' + bar + '">' +
+        '<button id="admin-console-close" style="border:none;background:#1F2937;color:#E5E7EB;padding:8px 12px;border-radius:9px;font-weight:700;font-size:.82rem;">✕ বন্ধ</button>' +
+        '<b style="color:#E5E7EB;font-size:.9rem;">🛡️ ADMIN — ADBOX Tele Shop</b>' +
+      '</div>' +
+      '<iframe id="admin-console-frame" style="flex:1;width:100%;border:none;background:#0B0F19;" allow="clipboard-write"></iframe>';
+    document.body.appendChild(host);
+    document.getElementById('admin-console-close').addEventListener('click', () => { host.style.display = 'none'; });
+  }
+  host.style.display = 'flex';
+  const ini = (tg && tg.initData) ? tg.initData : '';
+  document.getElementById('admin-console-frame').src =
+    'my-adminpanel.html?embed=1&tginit=' + encodeURIComponent(ini);
+  try { document.getElementById('admin-console-frame').focus(); } catch (e) {}
+}
+window.openAdminConsole = openAdminConsole;
+
 function openAdminPanel() {
   const url = new URL('/my-adminpanel.html', location.origin).href;
   if (inTelegram && tg && tg.openLink) {
@@ -2343,9 +2419,15 @@ window.openAdminPanel = openAdminPanel;
 
 /* ═══════════ ADMIN QUICK BAR (Telegram/ওয়েব অ্যাডমিন হলে) ═══════════ */
 function renderAdminBar() {
-  // স্টোরফ্রন্টের উপরে আর বার দেখাই না — শুধু Profile-এর কার্ড
+  /* 🛡️ অ্যাডমিন হলে স্টোরের উপরে ছোট "Admin" বাটন — এক চাপে অ্যাপের ভেতরেই প্যানেল।
+     অ্যাডমিন না হলে কিছুই দেখাবে না (সাধারণ ইউজার আগের মতোই)। */
   const bar = $('admin-bar');
-  if (bar) bar.style.display = 'none';
+  if (bar) {
+    bar.style.display = tgIsAdmin ? 'flex' : 'none';
+    bar.innerHTML = '<button onclick="openAdminConsole()" style="display:flex;align-items:center;gap:7px;border:none;'
+      + 'background:linear-gradient(135deg,#4F46E5,#8B5CF6);color:#fff;font-weight:800;font-size:.8rem;'
+      + 'padding:9px 13px;border-radius:10px;box-shadow:0 6px 18px rgba(79,70,229,.35);">🛡️ Admin Panel</button>';
+  }
   const card = $('profile-admin-card');
   if (card) card.style.display = tgIsAdmin ? 'block' : 'none';
 }

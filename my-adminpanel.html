@@ -191,6 +191,8 @@ tr:hover td{background:var(--panel2)}
   .table-wrap{margin:0 -14px;padding:0 14px}
   #page-title{font-size:.92rem}
 }
+/* 📱 মিনি অ্যাপের ভেতরে (iframe) খুললে স্ক্রল ঠিক রাখতে */
+html.is-embed, html.is-embed body{overscroll-behavior:contain}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -993,6 +995,9 @@ const firebaseConfig = {
   messagingSenderId: "348113788108",
   appId: "1:348113788108:web:b4cc843964f143fe59b669"
 };
+/* embed মোড — মিনি অ্যাপের ভেতরে চলছে কি না */
+try { if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('is-embed'); } catch (e) {}
+
 const GAS_URL = "https://script.google.com/macros/s/AKfycbxRFJCcDE3APtcI6Q2W_EuyisOy1yU0kfenz4wkpvEegARZz7F8xWbG-SOnA9wt4xoM/exec";
 /* ── First-run guard: placeholder config থাকলে friendly setup screen দেখান ── */
 (function setupGuard() {
@@ -1121,7 +1126,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-tg4';
+const PANEL_BUILD = 'v2026-12-01-tg5';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };
@@ -1236,8 +1241,43 @@ $('denied-copy').addEventListener('click', () => {
   navigator.clipboard.writeText($('denied-json').textContent).then(() => toast('📋 JSON কপি হয়েছে'));
 });
 
+/* ═══════════ 🎫 Telegram-এর ভেতরে খুললে পাসওয়ার্ড ছাড়াই ঢোকা ═══════════
+   - মিনি অ্যাপে (?embed=1&tginit=... বা সোজা Mini App): initData যাচাই → সাইন-ইন
+   - চেষ্টা একবারই হয় (লুপ এড়াতে), ব্যর্থ হলে স্বাভাবিক লগইন ফর্ম দেখায়। */
+let _tgAutoTried = false;
+async function tryTelegramAdminSignIn() {
+  if (_tgAutoTried) return false;
+  _tgAutoTried = true;
+  let ini = new URLSearchParams(location.search).get('tginit') || '';
+  if (!ini && window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) {
+    ini = window.Telegram.WebApp.initData;
+  }
+  if (!ini) return false;
+  try {
+    const r = await gas('telegramAuth', { initData: ini });
+    if (!r || !r.ok) {
+      $('login-error').textContent = '❌ Telegram যাচাই ব্যর্থ: ' + ((r && r.error) || 'unknown');
+      $('login-error').style.display = 'block';
+      return false;
+    }
+    if (!r.isAdmin) {
+      $('admin-login').style.display = 'none';
+      $('access-denied').style.display = 'flex';
+      $('denied-uid').textContent = r.uid || '';
+      return false;
+    }
+    await auth.signInWithEmailAndPassword(r.email, r.password);
+    return true;
+  } catch (e) { return false; }
+}
+
 auth.onAuthStateChanged(async (user) => {
   if (!user) {
+    // টেলিগ্রামের ভেতরে হলে আগে নিজে থেকেই ঢোকার চেষ্টা
+    if (!_tgAutoTried) {
+      const ok = await tryTelegramAdminSignIn().catch(() => false);
+      if (ok) return;    // সাইন-ইন সফল → listener আবার চলবে
+    }
     $('admin-loader').style.display = 'none';
     $('admin-login').style.display = 'flex';
     $('admin-app').style.display = 'none';
