@@ -1121,7 +1121,7 @@ async function gas(action, payload) {
 }
 
 /* RTDB helpers */
-const PANEL_BUILD = 'v2026-12-01-tg3';
+const PANEL_BUILD = 'v2026-12-01-tg4';
 try { document.addEventListener('DOMContentLoaded', function () { var b = document.getElementById('panel-build'); if (b) b.textContent = PANEL_BUILD; }); } catch (e) {}
 
 const getOnce = async (path) => { const s = await db.ref(path).once('value'); return s.val(); };

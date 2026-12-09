@@ -231,12 +231,17 @@ html,body{height:100%;font-family:var(--font),'Hind Siliguri','Noto Sans Bengali
 
       <!-- ব্রাউজারে: Telegram Login Widget (Mini App-এর বাইরে) -->
       <div id="tg-widget-box" style="display:none; text-align:center; padding:4px 0 10px;">
-        <p style="font-size:.82rem; color:#CBD5E1; margin-bottom:10px;">Telegram দিয়েই এক ট্যাপে ঢুকুন</p>
-        <div id="tg-widget-slot" style="display:flex; justify-content:center;"></div>
-        <button id="tg-widget-fallback" class="btn btn-block" style="background:#229ED9;color:#fff;padding:12px;display:none;">
-          <i class="fab fa-telegram"></i> Telegram দিয়ে লগইন
-        </button>
-        <div class="divider">অথবা / OR</div>
+        <!-- ⚠️ ব্রাউজারে Telegram Login Widget আর ব্যবহার হচ্ছে না (BotFather /setdomain ছাড়া
+             "Bot domain invalid" আসে)। এখন বট → মিনি অ্যাপ — কোনো ডোমেইন সেটআপ লাগে না। -->
+        <p style="font-size:.84rem; color:#CBD5E1; margin-bottom:10px; line-height:1.7;">
+          🛍 <b>ADBOX Tele Shop</b> টেলিগ্রাম মিনি অ্যাপে চলে।<br>
+          বটে <b>/start</b> দিয়ে <b>শপ খুলুন</b> বাটনে চাপ দিলেই ঢুকে যাবেন।
+        </p>
+        <a id="go-bot-btn" class="btn btn-block" style="background:#229ED9;color:#fff;padding:12px;display:block;text-decoration:none;border-radius:10px;font-weight:600;"
+           href="#" target="_blank" rel="noopener">
+          <i class="fab fa-telegram"></i> বটে গিয়ে শপ খুলুন
+        </a>
+        <div class="divider">অথবা Username / Password দিয়ে</div>
       </div>
 
       <div class="auth-tabs">
@@ -1064,7 +1069,7 @@ const BOT_USERNAME = "adboxshopbot";
     + '<ol style="text-align:left;color:#CBD5E1;font-size:.83rem;line-height:1.9;margin:0 0 14px;padding-left:22px;">'
     + '<li>Firebase প্রজেক্ট বানিয়ে Realtime Database rules publish করুন (<code>database.rules.json</code>)</li>'
     + '<li>এই ফাইলে <code>firebaseConfig</code>-এর <code>AIzaSyCsEoijt_i9NA8bX7np3ibxE7Kcpa0u6DM</code> ইত্যাদি নিজের values বসান</li>'
-    + '<li>Apps Script (<code>gas/Code.gs</code>) deploy করে <code>GAS_URL</code> বসান</li>'
+    + '<li>Apps Script-এ <code>gas/Code.gs</code> পেস্ট করে <b>New version</b> ডেপ্লয় দিন (GAS নিজেই সাইট হোস্ট করে)</li>'
     + '<li>Vercel/Blogger-এ আবার deploy করুন</li>'
     + '</ol>'
     + '<p style="color:#64748B;font-size:.72rem;margin:0;">বিস্তারিত গাইড: repo-র <strong>README.md</strong></p>'
@@ -1350,57 +1355,21 @@ window.onTelegramWidgetAuth = async function (tgUser) {
   }
 };
 
-(function initTelegramWidget() {
-  const box = $('tg-widget-box');
-  if (!box) return;
-  // Telegram-এর ভেতরে Mini App নিজেই initData দেয় → widget দরকার নেই
-  if (inTelegram) { box.style.display = 'none'; return; }
-  box.style.display = 'block';
-
-  const bot = String(BOT_USERNAME || '');
-  const usable = bot && !/PASTE_|YOUR_/i.test(bot);
-
-  // ফলব্যাক বাটন (স্ক্রিপ্ট ব্লকড হলে/username না থাকলে)
-  const fb = $('tg-widget-fallback');
-  if (fb) {
-    fb.style.display = usable ? 'none' : 'inline-block';
-    fb.addEventListener('click', () => {
-      if (!usable) return showAuthError('⚙️ BOT_USERNAME সেট করা হয়নি — index.html-এ আপনার বটের username বসান।');
-      const url = 'https://oauth.telegram.org/auth?bot_id=' + encodeURIComponent(bot)
-        + '&origin=' + encodeURIComponent(location.origin)
-        + '&embed=1&request_access=write&return_to=' + encodeURIComponent(location.href);
-      window.open(url, 'tg_login', 'width=550,height=470');
-    });
+/* ⚠️ আগে এখানে telegram-widget.js লোড হতো — BotFather-এ ডোমেইন সেট না থাকলে
+   "Bot domain invalid" দেখাত। Telegram-only সেটআপে ওটার দরকারই নেই:
+   ব্যবহারকারী বটে /start দিয়ে মিনি অ্যাপ খুলবে, সেখানে initData নিজেই আসে। */
+(function initBotEntry() {
+  const bot = String(BOT_USERNAME || '').replace(/^@/, '');
+  const link = $('go-bot-btn');
+  if (!link) return;
+  if (bot && !/PASTE_|YOUR_/i.test(bot)) {
+    link.href = 'https://t.me/' + bot + '?startapp=web';
+    link.textContent = '';
+    link.innerHTML = '<i class="fab fa-telegram"></i> @' + bot + ' — বটে গিয়ে শপ খুলুন';
+  } else {
+    link.href = '#';
+    link.addEventListener('click', (e) => { e.preventDefault(); showAuthError('⚙️ BOT_USERNAME সেট করা নেই — index.html-এ আপনার বটের username বসান।'); });
   }
-  if (!usable) return;
-
-  // রেট লিমিট এড়াতে localStorage-এ ৩০ মিনিটের জন্য পেলোড রাখা হয় (Telegram-এর সুপারিশ)
-  const CACHE_KEY = 'tgwidget_' + bot;
-  let cached = null;
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (raw) {
-      const o = JSON.parse(raw);
-      if (o && o.expires > Date.now() && o.account) {
-        cached = o.account;
-        // আগেই লগইন করা পেলোড → চুপচাপ দিয়ে দিই, ইউজারকে আবার ক্লিক করতে হবে না
-        setTimeout(() => window.onTelegramWidgetAuth(cached), 50);
-        return;
-      }
-    }
-  } catch (e) {}
-
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://telegram.org/js/telegram-widget.js?22';
-  script.setAttribute('data-telegram-login', bot);
-  script.setAttribute('data-size', 'large');
-  script.setAttribute('data-radius', '10');
-  script.setAttribute('data-request-access', 'write');
-  script.setAttribute('data-userpic', 'false');
-  script.setAttribute('data-onauth', 'onTelegramWidgetAuth(user)');
-  script.onerror = function () { if (fb) fb.style.display = 'inline-block'; };
-  $('tg-widget-slot').appendChild(script);
 })();
 
 $('tg-retry-btn').addEventListener('click', async () => {
@@ -1479,7 +1448,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 });
 
-const APP_BUILD = 'v2026-12-01-tg3';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
+const APP_BUILD = 'v2026-12-01-tg4';   // কনসোলে দৃশ্যমান — পুরনো ফাইল ধরা পড়বে
 try { console.info('[ADBOX] build', APP_BUILD); } catch (e) {}
 
 /* স্ক্রিনশটেই সমস্যা বোঝার জন্য ছোট ডায়াগনস্টিক লাইন (build + শেষ এরর) */

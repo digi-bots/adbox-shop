@@ -49,10 +49,3 @@ GAS editor → ড্রপডাউনে setupAll বেছে ▶ Run → এ
 এতে Telegram লগইন, অ্যাকাউন্ট তৈরি ও অ্যাডমিন টেস্ট মেসেজ আবার কাজ করবে।
 যাচাই: প্যানেল → 🩺 GAS অবস্থা → "HMAC আর্গুমেন্ট: ২টি (ঠিক)" + version v2026-12-01-m।
 বিস্তারিত: HMAC-BUG-REAL-CAUSE.md
-
---- নতুন (v2026-12-01-tg3) — পুরো সাইট Telegram-ভিত্তিক ---
-দোকান:  https://adbox-shop.vercel.app  (বা /app)
-প্যানেল: https://adbox-shop.vercel.app/admin
-GAS:    /exec = দোকান, /exec?admin=1 = প্যানেল, /exec?diag=1 = অবস্থা, /exec?selftest=1 = পূর্ণ পরীক্ষা
-নাম:    ADBOX Tele Shop · লগইন: Telegram one-tap (/start → শপ খুলুন)
-গাইড:   TELEGRAM-ONLY-REBUILD.md · MINIAPP-USER-FLOW.md
