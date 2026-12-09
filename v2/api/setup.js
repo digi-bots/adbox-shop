@@ -22,7 +22,11 @@ module.exports = async (req, res) => {
         CRON_SECRET: !!L.ENV.cronSecret,
       },
       bot: bot && bot.ok ? { username: bot.result.username, id: bot.result.id } : { error: (bot && bot.description) || 'token নেই' },
-      storeName: cfg.storeName || '', channel: cfg.channel || '', notifyChatId: cfg.notifyChatId || '',
+      storeName: cfg.storeName || '',
+      storeTitle: cfg.storeTitle || 'ADBOX Tele SHOP',
+      storeTagline: cfg.storeTagline || '', storeLogo: cfg.storeLogo || '/logo.svg',
+      dashboardTitle: cfg.dashboardTitle || 'ADBOX Tele SHOP ড্যাশবোর্ড',
+      channel: cfg.channel || '', notifyChatId: cfg.notifyChatId || '',
       autoBroadcast: cfg.autoBroadcast === true, lastAutoBroadcastAt: cfg.lastAutoBroadcastAt || 0,
     };
     if (do_ === 'db') { out.dbTest = await L.db.get('config/storeName').catch(e => ({ error: e.message })); }

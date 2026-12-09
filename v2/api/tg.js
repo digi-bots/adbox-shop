@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
 
       await L.tgApi('sendMessage', {
         chat_id: chatId, parse_mode: 'HTML',
-        text: '🛍 <b>' + (cfg.storeName || 'ADBOX Tele Shop') + '</b>\n\n'
+        text: '🛍 <b>' + (cfg.storeName || 'ADBOX Tele SHOP') + '</b>\n\n'
           + 'স্বাগতম, ' + name + '!\n'
           + 'ডিজিটাল প্রোডাক্ট কিনতে নিচের বাটনে চাপুন — লগইন লাগবে না, আপনার টেলিগ্রাম দিয়েই ঢুকে যাবেন।',
         reply_markup: {

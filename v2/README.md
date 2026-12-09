@@ -1,4 +1,7 @@
-# 🚀 ADBOX v2 — সরল পুনর্নির্মাণ (Apps Script ছাড়াই)
+# 🛍 ADBOX Tele SHOP — ডিজিটাল স্টোর (Vercel + Firebase, Apps Script ছাড়াই)
+
+> **ব্র্যান্ড:** `ADBOX Tele SHOP` · লোগো `v2/logo.svg` · ট্যাগলাইন "সব ডিজিটাল প্রোডাক্ট এক জায়গায়"
+> নাম/লোগো/ট্যাগলাইন সবই **অ্যাডমিন → সেটিংস** থেকে বদলানো যায় (`storeTitle`, `storeTagline`, `storeLogo`, `dashboardTitle`)।
 
 **নতুন আর্কিটেকচার — মাত্র ৩টি জিনিস:** (UI = EduShop-স্টাইল প্রিমিয়াম ডার্ক থিম)
 
@@ -47,6 +50,7 @@ adbox-v2/
 │   ├── tg.js             ← POST /api/tg     (বট: /start)
 │   ├── cron.js           ← GET  /api/cron   (অটো-ব্রডকাস্ট)
 │   └── setup.js          ← GET  /api/setup  (কনফিগ চেক)
+├── logo.svg             ← ব্র্যান্ড লোগো (লোডার + ফেভিকন)
 ├── database.rules.json   ← RTDB রুলস (আপডেট করা)
 ├── vercel.json           ← cron + headers
 ├── package.json
@@ -198,6 +202,18 @@ https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<আপনার-
 
 RTDB পাথ: `deposits/` · `withdraw_requests/` · `submitted_products/` · `reviews/` · `notices/<uid>` ·
 `users/<uid>/{seller_logs, purchased_links, claimedCoupons}` · `coupons/<CODE>`
+
+### 🏷 ব্র্যান্ডিং (ADBOX Tele SHOP)
+
+| জায়গা | কী দেখায় | কোথা থেকে বদলাবেন |
+|---|---|---|
+| লোডার | লোগো + **ADBOX Tele SHOP** + ট্যাগলাইন | সেটিংস → `storeLogo`, `storeTitle`, `storeTagline` |
+| ব্রাউজার ট্যাব | ADBOX Tele SHOP | `storeTitle` |
+| হেডার | ছোট করে ব্র্যান্ড নাম | `storeTitle` |
+| অ্যাডমিন প্যানেল | ADBOX Tele SHOP ড্যাশবোর্ড | `dashboardTitle` |
+| বটের `/start` মেসেজ | স্টোরের নাম | `storeName` |
+
+কোনো কোড বদলাতে হবে না — সব `config` নোড থেকে আসে (`/api/data → branding`, লগইন ছাড়াই পড়া যায়, তাই লোডারেই নামটা বসে যায়)।
 
 ### ধাপ ৮ — অটো-ব্রডকাস্ট চালু
 মিনি অ্যাপ → Admin → **সেটিংস** → 🔁 **অটো-ব্রডকাস্ট** চালু → ঘণ্টা দিন (যেমন ৬) → সেভ।

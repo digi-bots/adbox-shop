@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>ADBOX Tele Shop</title>
+<title>ADBOX Tele SHOP</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -56,6 +56,7 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 .header-left{display:flex;align-items:center;gap:11px;min-width:0}
 .header-left img{width:44px;height:44px;border-radius:50%;border:2px solid var(--primary);object-fit:cover;flex:0 0 44px}
 .user-info{min-width:0}
+.user-info{display:flex;flex-direction:column}
 .user-info h1{font-size:1.02rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .user-id{font-size:.72rem;color:var(--muted);background:rgba(255,255,255,.05);padding:2px 6px;border-radius:4px}
 .icon-btn{background:var(--surface);border:1px solid var(--line);color:var(--txt);width:40px;height:40px;border-radius:12px;
@@ -285,6 +286,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
     <div class="header-left">
       <img id="user-photo" src="" alt="">
       <div class="user-info">
+        <div id="header-brand" style="font-size:.64rem;font-weight:800;letter-spacing:.5px;color:#60A5FA;text-transform:uppercase;margin-bottom:1px">ADBOX Tele SHOP</div>
         <h1 id="user-name">Loading…</h1>
         <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:2px">
           <span class="user-id">ID: <span id="user-tg-id">—</span></span>
@@ -797,7 +799,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 
 <script>
 /* ══════════════════════════════════════════════════════════════════════════
-   ADBOX Tele Shop v2 — প্রিমিয়াম ক্লায়েন্ট (EduShop-স্টাইল UI)
+   ADBOX Tele SHOP v2 — প্রিমিয়াম ক্লায়েন্ট (EduShop-স্টাইল UI)
    সব ফিচার: TG-only gate · auto-login · wallet · seller · reviews · admin
    ══════════════════════════════════════════════════════════════════════════ */
 const BUILD = 'v2.1.0';
@@ -864,6 +866,8 @@ async function boot(retry) {
   if (!inTG) { showGate('gate-outside'); return; }
   try { tg.ready(); tg.expand(); if (tg.setHeaderColor) tg.setHeaderColor('#0B0F19'); } catch (e) {}
 
+  loadBranding();   /* লোডারেই আসল স্টোরের নাম ও লোগো বসবে */
+
   try {
     const r = await fetch('/api/auth', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -914,13 +918,37 @@ async function boot(retry) {
 }
 window.boot = boot;
 
+async function loadBranding() {
+  try {
+    const b = await api('branding');
+    S.brand = b;
+    applyBranding(b);
+  } catch (e) { /* ব্র্যান্ডিং না এলেও অ্যাপ চলবে */ }
+}
+
+function applyBranding(b) {
+  if (!b) return;
+  const name = b.storeTitle || b.storeName || 'ADBOX Tele SHOP';
+  $('storeTitle').textContent = name;
+  if (b.storeTagline && $('brandTagline')) $('brandTagline').textContent = b.storeTagline;
+  if (b.storeLogo && $('brandLogo')) $('brandLogo').src = b.storeLogo;
+  document.title = name;
+  const og = document.querySelector('meta[property="og:title"]'); if (og) og.setAttribute('content', name);
+  const fv = document.querySelector('link[rel="icon"]'); if (fv && b.storeLogo) fv.setAttribute('href', b.storeLogo);
+  const hb2 = $('header-brand'); if (hb2) hb2.textContent = name;
+  const ah = document.querySelector('#admin-page .page-header-box h2');
+  if (ah && b.dashboardTitle) ah.textContent = b.dashboardTitle;
+}
+
 async function loadStore() {
   const j = await api('store');
   S.store = j; S.products = j.products || []; S.cur = j.currency || '৳';
-  $('storeTitle').textContent = j.storeName || 'ADBOX';
+  applyBranding({
+    storeName: j.storeName, storeTitle: j.storeTitle, storeTagline: j.storeTagline,
+    storeLogo: j.storeLogo, dashboardTitle: j.dashboardTitle,
+  });
   $('marqueeText').textContent = j.marquee || '';
   $('marqueeText2').textContent = j.marquee || '';
-  document.title = j.storeName || 'ADBOX Tele Shop';
   if (j.sellerFeePct) $('seller-fee-text').textContent = (100 - j.sellerFeePct) + '%';
 }
 
@@ -2089,6 +2117,10 @@ async function admSettings() {
     box.innerHTML = '<div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-store text-primary"></i> স্টোর</h3>'
       + f('স্টোরের নাম', 'storeName', c.storeName)
+      + f('ব্র্যান্ড টাইটেল (লোডার/ট্যাব)', 'storeTitle', c.storeTitle)
+      + f('ট্যাগলাইন', 'storeTagline', c.storeTagline)
+      + f('লোগো URL', 'storeLogo', c.storeLogo || '/logo.svg')
+      + f('অ্যাডমিন প্যানেলের নাম', 'dashboardTitle', c.dashboardTitle)
       + f('কারেন্সি চিহ্ন', 'currencySymbol', c.currencySymbol)
       + f('বট ইউজারনেম', 'botUsername', c.botUsername)
       + f('সাপোর্ট লিংক', 'supportLink', c.supportLink)
@@ -2115,7 +2147,9 @@ async function admSettings() {
 async function saveAdmSettings() {
   const g = (k) => ($('cf-' + k) || {}).value;
   const config = {
-    storeName: g('storeName'), currencySymbol: g('currencySymbol'), botUsername: g('botUsername'),
+    storeName: g('storeName'), storeTitle: g('storeTitle'), storeTagline: g('storeTagline'),
+    storeLogo: g('storeLogo'), dashboardTitle: g('dashboardTitle'),
+    currencySymbol: g('currencySymbol'), botUsername: g('botUsername'),
     supportLink: g('supportLink'), marquee: g('marquee'), channel: g('channel'),
     notifyChatId: g('notifyChatId'),
     sellerPlatformFee: parseFloat(g('sellerPlatformFee')) || 20,
@@ -2128,6 +2162,8 @@ async function saveAdmSettings() {
   try {
     await api('adminSaveConfig', { config });
     toast('✅ সেটিংস সেভ হয়েছে');
+    applyBranding({ storeTitle: config.storeTitle, storeName: config.storeName,
+      storeTagline: config.storeTagline, storeLogo: config.storeLogo, dashboardTitle: config.dashboardTitle });
     await loadStore();
     $('marqueeText').textContent = S.store.marquee || '';
     $('marqueeText2').textContent = S.store.marquee || '';

@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   ADBOX Tele Shop v2 — সব ডেটা অপারেশন এক জায়গায় (Vercel + Firebase)
+   ADBOX Tele SHOP v2 — সব ডেটা অপারেশন এক জায়গায় (Vercel + Firebase)
    body: { action, idToken, ... }
    ══════════════════════════════════════════════════════════════════════════ */
 const L = require('./_lib');
@@ -29,6 +29,20 @@ function safeHtml(html) {
 }
 
 /* ───────────────────── PUBLIC STORE ───────────────────── */
+async function publicBranding() {
+  const cfg = await cfgGet();
+  return {
+    storeName: cfg.storeName || 'ADBOX Tele SHOP',
+    storeTitle: cfg.storeTitle || 'ADBOX Tele SHOP',
+    storeTagline: cfg.storeTagline || 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়',
+    storeLogo: cfg.storeLogo || '/logo.svg',
+    dashboardTitle: cfg.dashboardTitle || 'ADBOX Tele SHOP ড্যাশবোর্ড',
+    botUsername: (cfg.botUsername || 'adboxshopbot').replace(/^@/, ''),
+    supportLink: cfg.supportLink || '',
+    currency: cfg.currencySymbol || '৳',
+  };
+}
+
 async function publicStore() {
   const [products, cfg, feed] = await Promise.all([
     db.get('products').catch(() => null),
@@ -41,7 +55,11 @@ async function publicStore() {
     : [];
 
   return {
-    storeName: cfg.storeName || 'ADBOX Tele Shop',
+    storeName: cfg.storeName || 'ADBOX Tele SHOP',
+    storeTitle: cfg.storeTitle || 'ADBOX Tele SHOP',
+    storeTagline: cfg.storeTagline || 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়',
+    storeLogo: cfg.storeLogo || '/logo.svg',
+    dashboardTitle: cfg.dashboardTitle || 'ADBOX Tele SHOP ড্যাশবোর্ড',
     currency: cfg.currencySymbol || '৳',
     currencyCode: cfg.currencyCode || 'BDT',
     botUsername: (cfg.botUsername || 'adboxshopbot').replace(/^@/, ''),
@@ -721,7 +739,7 @@ async function adminReviewSubmission(body) {
 
 async function adminSaveConfig(body) {
   const cfg = await cfgGet();
-  const allow = ['storeName', 'currencySymbol', 'currencyCode', 'botUsername', 'miniAppUrl', 'notifyChatId',
+  const allow = ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'currencyCode', 'botUsername', 'miniAppUrl', 'notifyChatId',
     'channel', 'autoBroadcast', 'broadcastIntervalHours', 'broadcastSource', 'broadcastCustomText',
     'flashSale', 'sellerPlatformFee', 'directCommission', 'lifetimeCommission', 'withdrawSystemEnabled',
     'minWithdraw', 'depositBonus', 'supportLink', 'marquee', 'categories', 'paymentMethods',
@@ -787,6 +805,7 @@ module.exports = async (req, res) => {
 
   /* লগইন ছাড়া */
   if (action === 'store') { try { return L.ok(res, await publicStore()); } catch (e) { return L.fail(res, e.message, 500); } }
+  if (action === 'branding') { try { return L.ok(res, await publicBranding()); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'ping') return L.ok(res, { now: now(), v: 'v2.1' });
   if (action === 'reviewsFor') { try { return L.ok(res, await reviewsFor(body)); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'couponPreview') { try { return out(res, await couponCheck(clean(body.uid, 100) || 'guest', body)); } catch (e) { return L.fail(res, e.message, 500); } }

@@ -2,6 +2,6 @@
   "name": "adbox-shop-v2",
   "version": "2.0.0",
   "private": true,
-  "description": "ADBOX Tele Shop — Telegram mini app (Vercel + Firebase, no Apps Script)",
+  "description": "ADBOX Tele SHOP — Telegram mini app (Vercel + Firebase, no Apps Script)",
   "engines": { "node": ">=20" }
 }
