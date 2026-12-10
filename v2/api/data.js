@@ -752,6 +752,67 @@ async function adminSaveConfig(body) {
   return { saved: Object.keys(patch) };
 }
 
+/* ───────── অ্যাডমিন: পেমেন্ট মেথড / উইথড্র মেথড / ক্যাটাগরি (সেটিংসের ভেতরেই) ───────── */
+async function adminMethods(body) {
+  const cfg = await cfgGet();
+  const touch = { updatedAt: now() };
+
+  if (body.paymentMethods !== undefined) {
+    const list = (Array.isArray(body.paymentMethods) ? body.paymentMethods : [])
+      .map(m => ({
+        name: clean(m && m.name, 40),
+        number: clean(m && m.number, 120),
+        desc: clean(m && m.desc, 200),
+        active: m && m.active === false ? false : true,
+      }))
+      .filter(m => m.name);
+    if (list.length > 30) return { error: 'সর্বোচ্চ ৩০টি মেথড' };
+    await db.set('config/paymentMethods', list.length ? list : null);
+  }
+
+  if (body.withdrawMethods !== undefined) {
+    const list = (Array.isArray(body.withdrawMethods) ? body.withdrawMethods : [])
+      .map(m => ({ name: clean(m && m.name, 40), desc: clean(m && m.desc, 200), active: m && m.active === false ? false : true }))
+      .filter(m => m.name);
+    await db.set('config/withdrawMethodsList', list.length ? list : null);
+    await db.set('config/withdrawMethods', list.filter(m => m.active !== false).map(m => m.name).join(', ') || null);
+  }
+
+  if (body.categories !== undefined) {
+    const list = (Array.isArray(body.categories) ? body.categories : [])
+      .map((c, i) => ({
+        id: clean(c && (c.id || c.name), 40).toLowerCase().replace(/\s+/g, '-') || ('cat' + (i + 1)),
+        name: clean(c && c.name, 40), tag: clean(c && c.tag, 20),
+      }))
+      .filter(c => c.name);
+    await db.set('config/categories', list.length ? list : null);
+  }
+
+  if (body.flashSale !== undefined) {
+    const f = body.flashSale || {};
+    await db.set('config/flashSale', {
+      active: f.active === true, percent: num(f.percent),
+      endsAt: f.endsAt ? num(f.endsAt) : 0,
+      productIds: Array.isArray(f.productIds) ? f.productIds.map(String) : [],
+    });
+  }
+
+  if (body.withdrawSystemEnabled !== undefined) await db.set('config/withdrawSystemEnabled', body.withdrawSystemEnabled === true);
+  if (body.minWithdraw !== undefined) await db.set('config/minWithdraw', num(body.minWithdraw));
+  await db.update('config', touch).catch(() => {});
+
+  const fresh = await cfgGet();
+  return {
+    saved: true,
+    paymentMethods: fresh.paymentMethods || [],
+    withdrawMethods: fresh.withdrawMethodsList || [],
+    categories: fresh.categories || [],
+    flashSale: fresh.flashSale || null,
+    withdrawSystemEnabled: fresh.withdrawSystemEnabled !== false,
+    minWithdraw: num(fresh.minWithdraw || 0),
+  };
+}
+
 async function adminBroadcast(body) {
   const cfg = await cfgGet();
   const text = clean(body.text, 3500);
@@ -853,6 +914,7 @@ module.exports = async (req, res) => {
         case 'adminSubmissions': return out(res, await adminSubmissions());
         case 'adminReviewSubmission': return out(res, await adminReviewSubmission(body));
         case 'adminSaveConfig': return out(res, await adminSaveConfig(body));
+      case 'adminMethods': return out(res, await adminMethods(body));
         case 'adminBroadcast': return out(res, await adminBroadcast(body));
         case 'adminNotice': return out(res, await adminNotice(body));
         case 'adminSetAdmins': return out(res, await adminSetAdmins(body));

@@ -32,8 +32,9 @@
 **সেলার:** প্রোডাক্ট সাবমিশন (অ্যাডমিন অনুমোদন) · বায়ো · ড্যাশবোর্ড (অপেক্ষমাণ/অনুমোদিত আয়, সেল লগ)।
 
 **অ্যাডমিন (মিনি অ্যাপের ভেতরেই):** ড্যাশবোর্ড · অর্ডার (ডেলিভার/বাতিল) · ডিপোজিট · উইথড্র ·
-ইউজার (ব্যালেন্স/অ্যাডমিন) · প্রোডাক্ট CRUD · সেলার সাবমিশন অনুমোদন · সেটিংস (ফি, কমিশন, পেমেন্ট,
-মার্কি, অটো-ব্রডকাস্ট) · ব্রডকাস্ট + সবাইকে নোটিশ।
+ইউজার (ব্যালেন্স/অ্যাডমিন) · প্রোডাক্ট CRUD · সেলার সাবমিশন অনুমোদন ·
+**সেটিংস — পেমেন্ট মেথড (নাম/নম্বর/নির্দেশনা/চালু-বন্ধ, অ্যাড+ডিলিট), উইথড্র মেথড, ক্যাটাগরি,
+কমিশন, মার্কি, অটো-ব্রডকাস্ট** · ব্রডকাস্ট + সবাইকে নোটিশ।
 
 ---
 
@@ -157,6 +158,8 @@ https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<আপনার-
 | `v2-7-admin-dash.png` | অ্যাডমিন ড্যাশবোর্ড — ৬ স্ট্যাট + সাম্প্রতিক অর্ডার |
 | `v2-8-admin-orders.png` | অ্যাডমিন অর্ডার + ডেলিভার/বাতিল |
 | `v2-9-admin-settings.png` | সেটিংস (স্টোর/পেমেন্ট/অটো-ব্রডকাস্ট) |
+| `v2-12-admin-payment.png` | **পেমেন্ট মেথড এডিটর** — অ্যাড/এডিট/ডিলিট (চেকআউটে সরাসরি দেখাবে) |
+| `v2-13-admin-payment-add.png` | নতুন মেথড যোগ করার ইনপুট |
 | `v2-outside.png` | বাইরের ব্রাউজারে "টেলিগ্রামে খুলুন" গেট |
 
 > স্ক্রিনশট ফেক API দিয়ে — আসল ডেটা/টোকেন ছাড়াই শুধু UI যাচাই করা হয়েছে। কনসোল এরর **০**।
@@ -198,7 +201,8 @@ https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://<আপনার-
 `withdrawRequest` · `walletHistory` · `sellerStats` · `sellerSubmit` · `saveProduct` · `deleteProduct`
 **শুধু অ্যাডমিন:** `adminOverview` · `adminOrders` · `adminSetOrder` · `adminUsers` · `adminSetUser` ·
 `adminDeposits` · `adminSetDeposit` · `adminWithdrawals` · `adminSetWithdraw` · `adminSubmissions` ·
-`adminReviewSubmission` · `adminSaveConfig` · `adminBroadcast` · `adminNotice` · `adminSetAdmins`
+`adminReviewSubmission` · `adminSaveConfig` · `adminMethods` (পেমেন্ট/উইথড্র মেথড + ক্যাটাগরি) ·
+`adminBroadcast` · `adminNotice` · `adminSetAdmins`
 
 RTDB পাথ: `deposits/` · `withdraw_requests/` · `submitted_products/` · `reviews/` · `notices/<uid>` ·
 `users/<uid>/{seller_logs, purchased_links, claimedCoupons}` · `coupons/<CODE>`

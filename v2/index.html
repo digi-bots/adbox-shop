@@ -829,7 +829,12 @@ function toast(msg, ms) {
   d.className = 'toast'; d.textContent = msg; document.body.appendChild(d);
   setTimeout(() => d.remove(), ms || 2600);
 }
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function esc(s) {
+  if (s == null) return '';
+  if (Array.isArray(s)) s = s.join(', ');
+  if (typeof s === 'object') { try { s = JSON.stringify(s); } catch (e) { s = ''; } }
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
 function money(v) {
   const bdt = parseFloat(v) || 0;
   const usdt = (bdt / 125).toFixed(2);
@@ -2114,6 +2119,97 @@ async function admReviewSub(id, st) {
 }
 window.admReviewSub = admReviewSub;
 
+
+/* ═════════ অ্যাডমিন: মেথড/ক্যাটাগরি এডিটর ═════════ */
+let ADM = { paymentMethods: [], withdrawMethods: [], categories: [] };
+
+function admAddMethod(kind) {
+  if (kind === 'pm') ADM.paymentMethods.push({ name: '', number: '', desc: '', active: true });
+  if (kind === 'wm') ADM.withdrawMethods.push({ name: '', desc: '', active: true });
+  if (kind === 'cat') ADM.categories.push({ id: '', name: '', tag: '' });
+  admRenderMethods();
+}
+window.admAddMethod = admAddMethod;
+
+function admRemoveMethod(kind, i) {
+  if (kind === 'pm') ADM.paymentMethods.splice(i, 1);
+  if (kind === 'wm') ADM.withdrawMethods.splice(i, 1);
+  if (kind === 'cat') ADM.categories.splice(i, 1);
+  admRenderMethods();
+}
+window.admRemoveMethod = admRemoveMethod;
+
+function admBindMethods() {
+  document.querySelectorAll('#pm-list .adm-row').forEach((row, i) => {
+    row.querySelectorAll('[data-f]').forEach(el => {
+      el.oninput = () => { ADM.paymentMethods[i][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; };
+    });
+  });
+  document.querySelectorAll('#wm-list .adm-row').forEach((row, i) => {
+    row.querySelectorAll('[data-f]').forEach(el => {
+      el.oninput = () => { ADM.withdrawMethods[i][el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; };
+    });
+  });
+  document.querySelectorAll('#cat-list .adm-row').forEach((row, i) => {
+    row.querySelectorAll('[data-f]').forEach(el => {
+      el.oninput = () => { ADM.categories[i][el.dataset.f] = el.value; };
+    });
+  });
+}
+
+function admRenderMethods() {
+  const pm = $('pm-list'), wm = $('wm-list'), ct = $('cat-list');
+  const del = (kind, i) => 'onclick="admRemoveMethod(\'' + kind + '\',' + i + ')"';
+  if (pm) pm.innerHTML = ADM.paymentMethods.length ? ADM.paymentMethods.map((m, i) =>
+    '<div class="adm-row" style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:8px">'
+    + '<div class="flex-between mb-1" style="gap:6px">'
+    + '<input data-f="name" class="clean-input" style="margin:0;padding:8px;font-size:.82rem" placeholder="নাম (bKash / Nagad / Binance Pay)" value="' + esc(m.name) + '">'
+    + '<button class="modal-close-btn" style="flex:0 0 32px" ' + del('pm', i) + '><i class="fas fa-trash"></i></button></div>'
+    + '<input data-f="number" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.82rem" placeholder="নম্বর / ওয়ালেট আইডি" value="' + esc(m.number) + '">'
+    + '<input data-f="desc" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.82rem" placeholder="নির্দেশনা (ঐচ্ছিক) যেমন Send Money করুন" value="' + esc(m.desc || '') + '">'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF">'
+    + '<input type="checkbox" data-f="active" ' + (m.active !== false ? 'checked' : '') + '> চালু</label>'
+    + '</div>').join('') : '<div style="font-size:.78rem;color:#9CA3AF;margin-bottom:6px">এখনো কোনো মেথড নেই — চেকআউটে মেথড দেখাবে না।</div>';
+
+  if (wm) wm.innerHTML = ADM.withdrawMethods.length ? ADM.withdrawMethods.map((m, i) =>
+    '<div class="adm-row" style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:8px">'
+    + '<div class="flex-between mb-1" style="gap:6px">'
+    + '<input data-f="name" class="clean-input" style="margin:0;padding:8px;font-size:.82rem" placeholder="নাম (bKash / Nagad / Binance Pay)" value="' + esc(m.name) + '">'
+    + '<button class="modal-close-btn" style="flex:0 0 32px" ' + del('wm', i) + '><i class="fas fa-trash"></i></button></div>'
+    + '<input data-f="desc" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.82rem" placeholder="নির্দেশনা (ঐচ্ছিক)" value="' + esc(m.desc || '') + '">'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF">'
+    + '<input type="checkbox" data-f="active" ' + (m.active !== false ? 'checked' : '') + '> চালু</label>'
+    + '</div>').join('') : '<div style="font-size:.78rem;color:#9CA3AF;margin-bottom:6px">কোনো উইথড্র মেথড নেই।</div>';
+
+  if (ct) ct.innerHTML = ADM.categories.length ? ADM.categories.map((c, i) =>
+    '<div class="adm-row" style="display:flex;gap:6px;margin-bottom:7px;align-items:center">'
+    + '<input data-f="name" class="clean-input" style="margin:0;padding:8px;font-size:.82rem;flex:2" placeholder="নাম" value="' + esc(c.name) + '">'
+    + '<input data-f="id" class="clean-input" style="margin:0;padding:8px;font-size:.82rem;flex:1" placeholder="id" value="' + esc(c.id || '') + '">'
+    + '<input data-f="tag" class="clean-input" style="margin:0;padding:8px;font-size:.82rem;flex:1" placeholder="ট্যাগ" value="' + esc(c.tag || '') + '">'
+    + '<button class="modal-close-btn" style="flex:0 0 32px" ' + del('cat', i) + '><i class="fas fa-trash"></i></button></div>').join('')
+    : '<div style="font-size:.78rem;color:#9CA3AF;margin-bottom:6px">কোনো ক্যাটাগরি নেই।</div>';
+
+  admBindMethods();
+}
+
+async function admSaveMethods() {
+  try {
+    const j = await api('adminMethods', {
+      paymentMethods: ADM.paymentMethods,
+      withdrawMethods: ADM.withdrawMethods,
+      categories: ADM.categories,
+      minWithdraw: parseFloat(($('cf-minWithdraw') || {}).value || 0),
+      withdrawSystemEnabled: !!($('cf-withdrawSystemEnabled') || {}).checked,
+    });
+    ADM = { paymentMethods: j.paymentMethods || [], withdrawMethods: j.withdrawMethods || [], categories: j.categories || [] };
+    admRenderMethods();
+    await loadStore();
+    toast('✅ ' + (j.paymentMethods || []).length + 'টি পেমেন্ট মেথড সেভ হয়েছে');
+    haptic();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admSaveMethods = admSaveMethods;
+
 async function admSettings() {
   const box = $('a-settings'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
@@ -2121,6 +2217,8 @@ async function admSettings() {
     const c = j.config || {};
     const f = (label, key, val, type) =>
       '<div class="form-group"><label>' + label + '</label><input id="cf-' + key + '" class="clean-input" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '"></div>';
+    const arr = (v) => (Array.isArray(v) ? v.slice() : (v && typeof v === 'object' ? Object.values(v) : []));
+    ADM = { paymentMethods: arr(c.paymentMethods), withdrawMethods: arr(c.withdrawMethodsList), categories: arr(c.categories) };
     box.innerHTML = '<div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-store text-primary"></i> স্টোর</h3>'
       + f('স্টোরের নাম', 'storeName', c.storeName)
@@ -2139,8 +2237,27 @@ async function admSettings() {
       + f('সেলার কমিশন (%)', 'sellerPlatformFee', c.sellerPlatformFee, 'number')
       + f('ডাইরেক্ট কমিশন (%)', 'directCommission', c.directCommission, 'number')
       + f('লাইফটাইম কমিশন (%)', 'lifetimeCommission', c.lifetimeCommission, 'number')
+      + '</div>'
+      + '<div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-money-bill-wave text-success"></i> পেমেন্ট মেথড (চেকআউটে দেখাবে)</h3>'
+      + '<div id="pm-list"></div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem;margin-top:6px" onclick="admAddMethod(\'pm\')"><i class="fas fa-plus"></i> মেথড যোগ করুন</button>'
+      + '</div>'
+      + '<div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-arrow-up-from-bracket text-primary"></i> উইথড্র মেথড</h3>'
+      + '<div id="wm-list"></div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem;margin-top:6px" onclick="admAddMethod(\'wm\')"><i class="fas fa-plus"></i> মেথড যোগ করুন</button>'
       + f('সর্বনিম্ন উইথড্র', 'minWithdraw', c.minWithdraw, 'number')
-      + '</div><div class="premium-card">'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">'
+      + '<span style="font-size:.84rem;font-weight:600">উইথড্র সিস্টেম চালু</span>'
+      + '<input type="checkbox" id="cf-withdrawSystemEnabled" ' + (c.withdrawSystemEnabled !== false ? 'checked' : '') + ' style="width:44px;height:24px"></label>'
+      + '</div>'
+      + '<div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-layer-group text-warning"></i> ক্যাটাগরি</h3>'
+      + '<div id="cat-list"></div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem;margin-top:6px" onclick="admAddMethod(\'cat\')"><i class="fas fa-plus"></i> ক্যাটাগরি যোগ করুন</button>'
+      + '</div>'
+      + '<div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-rotate text-warning"></i> অটো-ব্রডকাস্ট (GAS ছাড়াই)</h3>'
       + '<label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">'
       + '<span style="font-size:.86rem;font-weight:600">চালু আছে?</span>'
@@ -2148,7 +2265,8 @@ async function admSettings() {
       + f('কত ঘণ্টা পরপর', 'broadcastIntervalHours', c.broadcastIntervalHours || 6, 'number')
       + '<div style="font-size:.7rem;color:#9CA3AF;margin-top:6px">Vercel Cron প্রতি ঘণ্টায় চেক করে, সময় হলে নিজেই পোস্ট করবে।</div>'
       + '</div>'
-      + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveAdmSettings()"><i class="fas fa-save"></i> সব সেভ করুন</button>';
+      + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveAllAdminSettings()"><i class="fas fa-save"></i> সব সেভ করুন</button>';
+    admRenderMethods();
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
 async function saveAdmSettings() {
@@ -2177,6 +2295,11 @@ async function saveAdmSettings() {
   } catch (e) { toast('❌ ' + e.message); }
 }
 window.saveAdmSettings = saveAdmSettings;
+async function saveAllAdminSettings() {
+  await saveAdmSettings();
+  await admSaveMethods();
+}
+window.saveAllAdminSettings = saveAllAdminSettings;
 
 async function admBroadcast() {
   $('a-broadcast').innerHTML = '<div class="premium-card">'
