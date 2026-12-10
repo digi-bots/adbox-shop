@@ -115,10 +115,24 @@ https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://adbox-shop.vercel
 | `/api/*` 500 + "FB_SA_JSON" | service account JSON ভাঙা/একাধিক লাইনে → আবার এক লাইনে বসান |
 | `/api/*` 401 / "সেশন নেই" | `TELEGRAM_BOT_TOKEN` ভুল বটের → BotFather থেকে নতুন টোকেন |
 | বাইরের ব্রাউজারে শপ খোলে | এটা হবে না — গেট আছে; খুললে বুঝবেন পুরনো ডিপ্লয়ে চলছে (Redeploy করুন) |
-| Cron কাজ করে না | `CRON_SECRET` সেট থাকলে Vercel Cron নিজেই হেডার পাঠায়; Hobby প্ল্যানে cron দিনে একবারও চলে (সেটাও ঠিক আছে, ম্যানুয়ালি "সেটিংস → ব্রডকাস্ট" দিয়েও পাঠানো যায়) |
+| **লাল লেখা: "Hobby accounts are limited to daily cron jobs"** | এটা **এরর নয়, ওয়ার্নিং** — Redeploy চাপলেই ডিপ্লয়ে হবে। ফ্রি প্ল্যানে cron দিনে ১ বার চলে (আমরা `0 6 * * *` করে দিয়েছি)। ঘণ্টায় ঘণ্টায় চাইলে cron-job.org দিয়ে `?key=<CRON_SECRET>` হিট করুন |
 | পুরনো সাইট `/app`, `/admin` ২০০ দেখাচ্ছে | সেগুলো রিপোর **রুটের** পুরনো GAS বিল্ড — `v2/` আলাদা, একটার সাথে আরেকটার সম্পর্ক নেই |
 
 ---
+
+## ⏰ Redeploy ডায়ালগে যা দেখাচ্ছে (স্ক্রিনশট ২)
+
+```
+Environment: Production ▾
+Deployment: adbox-shop-602abz7v-... [Current]  main  ← 22 minutes ago
+Assigned domains: adbox-shop.vercel.app
+□ Use existing Build Cache  (টিক দেবেন না)
+[ Cancel ]  [ Redeploy ]
+```
+
+- **"Hobby accounts are limited to daily cron jobs…"** → শুধু ওয়ার্নিং, **Redeploy চাপুন** ✅
+- **Use existing Build Cache** → টিক দেবেন না (নতুন কোড পরিষ্কারভাবে বিল্ড হোক)
+- Redeploy শেষে ডোমেইন একই থাকবে: `adbox-shop.vercel.app`
 
 ## 📋 এক নজরে চেকলিস্ট
 

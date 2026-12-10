@@ -1,4 +1,5 @@
-/* GET /api/cron — Vercel Cron প্রতিদিন চালাবে (vercel.json-এ সেট করা)
+/* GET /api/cron — Vercel Cron দিনে একবার চালায় (Hobby)। ফ্রি প্ল্যানে ঘণ্টায় ঘণ্টায় চালাতে চাইলে
+   cron-job.org / GitHub Actions দিয়ে ?key=<CRON_SECRET> লিংক হিট করুন।
    কাজ: অটো-ব্রডকাস্ট / অটো-পোস্ট। Apps Script/BotFather কিছুই লাগে না। */
 const L = require('./_lib');
 const crypto = require('crypto');
@@ -9,7 +10,10 @@ module.exports = async (req, res) => {
   /* সুরক্ষা: Vercel Cron নিজে থেকেই Authorization: Bearer <CRON_SECRET> পাঠায় */
   if (L.ENV.cronSecret) {
     const got = String((req.headers && req.headers.authorization) || '');
-    if (got !== 'Bearer ' + L.ENV.cronSecret) return L.fail(res, 'unauthorized', 401);
+    const key = String((req.query && (req.query.key || req.query.secret)) || '');
+    const okHeader = got === 'Bearer ' + L.ENV.cronSecret;
+    const okKey = key && key === L.ENV.cronSecret;
+    if (!okHeader && !okKey) return L.fail(res, 'unauthorized', 401);
   }
 
   const cfg = (await L.db.get('config').catch(() => null)) || {};
