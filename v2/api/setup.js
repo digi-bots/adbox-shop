@@ -1,6 +1,19 @@
 /* GET /api/setup — একবারের জন্য: কনফিগ/বট তথ্য দেখা ও ওয়েবহুক বসানো
    GET /api/setup?do=webhook  → টেলিগ্রাম ওয়েবহুক সেট করে (Vercel-এর Telegram যাচাইয়ের জন্য লাগে না) */
 const L = require('./_lib');
+const crypto = require('crypto');
+
+/* সিক্রেটের ছোট ফিঙ্গারপ্রিন্ট — পুরো মান প্রকাশ করে না, শুধু মিলিয়ে দেখার জন্য */
+function fp(v) {
+  const raw = String(v || '');
+  if (!raw) return null;
+  return {
+    sha8: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 8),
+    len: raw.length,
+    trimLen: raw.trim().length,
+    spacey: raw !== raw.trim(),   /* পেস্টের সময় স্পেস/নিউলাইন ঢুকেছে? */
+  };
+}
 
 module.exports = async (req, res) => {
   const do_ = String((req.query && req.query.do) || '');
@@ -20,8 +33,19 @@ module.exports = async (req, res) => {
         FB_ADMIN_PASSWORD: !!L.ENV.adminPassword,
         ADMIN_TG_IDS: L.ENV.adminTgIds,
         CRON_SECRET: !!L.ENV.cronSecret,
+        TG_WEBHOOK_SECRET: !!process.env.TG_WEBHOOK_SECRET,
       },
       bot: bot && bot.ok ? { username: bot.result.username, id: bot.result.id } : { error: (bot && bot.description) || 'token নেই' },
+      secretCheck: {
+        cron: fp(process.env.CRON_SECRET),
+        tgWebhook: fp(process.env.TG_WEBHOOK_SECRET),
+        /* ক্রনের মতো একই যাচাই — ?croncheck=<secret> দিলে মিলল কি না জানায় */
+        cronTest: (function () {
+          const given = String((req.query && req.query.croncheck) || '');
+          if (!given) return 'লিংকের শেষে ?croncheck=<আপনার CRON_SECRET> দিলে এখানে true/false দেখাবে';
+          return given === String(process.env.CRON_SECRET || '');
+        })(),
+      },
       storeName: cfg.storeName || '',
       storeTitle: cfg.storeTitle || 'ADBOX Tele SHOP',
       storeTagline: cfg.storeTagline || '', storeLogo: cfg.storeLogo || '/logo.svg',
