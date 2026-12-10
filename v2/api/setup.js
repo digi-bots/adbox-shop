@@ -8,7 +8,14 @@ function fp(v) {
   const raw = String(v || '');
   if (!raw) return null;
   return {
-    sha8: crypto.createHash('sha256').update(raw).digest('hex').slice(0, 8),
+    /* পুরো মান প্রকাশ না করে "শেষ ৬ অক্ষরের" হ্যাশ — যাচাই করা যায়, ফাঁস হয় না */
+    tail6sha: crypto.createHash('sha256').update(raw.slice(-6)).digest('hex').slice(0, 8),
+    head2: raw.slice(0, 2),
+    /* সম্ভাব্য ভুলগুলো: পুরো URL পেস্ট, Bearer লেখা, কোট, কমা */
+    looksLikeUrl: /^https?:\/\//i.test(raw),
+    hasBearer: /^Bearer\s/i.test(raw),
+    hasQuotes: /^["']|["']$/.test(raw),
+    hasComma: raw.includes(','),
     len: raw.length,
     trimLen: raw.trim().length,
     spacey: raw !== raw.trim(),   /* পেস্টের সময় স্পেস/নিউলাইন ঢুকেছে? */
@@ -40,10 +47,19 @@ module.exports = async (req, res) => {
         cron: fp(process.env.CRON_SECRET),
         tgWebhook: fp(process.env.TG_WEBHOOK_SECRET),
         /* ক্রনের মতো একই যাচাই — ?croncheck=<secret> দিলে মিলল কি না জানায় */
-        cronTest: (function () {
-          const given = String((req.query && req.query.croncheck) || '');
-          if (!given) return 'লিংকের শেষে ?croncheck=<আপনার CRON_SECRET> দিলে এখানে true/false দেখাবে';
-          return given === String(process.env.CRON_SECRET || '');
+        cronTail: (function () {
+          const given = String((req.query && req.query.crontail) || '');
+          if (!given) return 'লিংকের শেষে ?crontail=<আপনার CRON_SECRET-এর শেষ ৬ অক্ষর> দিলে মিলল কি না দেখাবে';
+          const want = String(process.env.CRON_SECRET || '').slice(-6);
+          if (!want) return 'CRON_SECRET সেট নেই';
+          return given === want ? '✅ মিলেছে (আপনার সিক্রেট ঠিক আছে)' : '❌ মেলেনি — Vercel-এ বসানো CRON_SECRET ভিন্ন';
+        })(),
+        tgTail: (function () {
+          const given = String((req.query && req.query.tgtail) || '');
+          if (!given) return '?tgtail=<TG_WEBHOOK_SECRET-এর শেষ ৬ অক্ষর> দিলে মিলল কি না দেখাবে';
+          const want = String(process.env.TG_WEBHOOK_SECRET || '').slice(-6);
+          if (!want) return 'TG_WEBHOOK_SECRET সেট নেই';
+          return given === want ? '✅ মিলেছে' : '❌ মেলেনি';
         })(),
       },
       storeName: cfg.storeName || '',
