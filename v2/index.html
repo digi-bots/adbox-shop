@@ -2885,6 +2885,7 @@ async function admProducts() {
     + '<button class="action-btn btn-primary" style="flex:1;padding:10px" onclick="openProductForm()"><i class="fas fa-plus"></i> নতুন প্রোডাক্ট</button>'
     + '<button class="action-btn btn-secondary" style="flex:1;padding:10px" onclick="openImportModal()"><i class="fas fa-link"></i> লিংক থেকে কপি</button>'
     + '</div>'
+    + '<button class="action-btn btn-secondary block-btn" style="padding:10px;margin-bottom:9px;font-size:.78rem" onclick="openSourcesPanel()"><i class="fas fa-globe"></i> সোর্স সাইট (অটো সংগ্রহ)</button>'
     + '<div id="admDraftBox"></div>'
     + '<div id="admProdList"></div>';
   try {
@@ -2900,10 +2901,11 @@ async function admProducts() {
             + '<div style="display:flex;gap:8px;align-items:center">'
             + (d.thumb ? '<img src="' + esc(d.thumb) + '" style="width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none">' : '<div style="width:40px;height:40px;border-radius:7px;background:#0F172A;display:grid;place-items:center;flex:none"><i class="fas fa-box" style="color:#475569"></i></div>')
             + '<div style="flex:1;min-width:0"><div style="font-size:.79rem;font-weight:700;line-height:1.35">' + esc(d.title) + '</div>'
-            + '<div style="font-size:.66rem;color:#64748B;margin-top:2px">' + (d.sourceHost ? esc(d.sourceHost) : 'ম্যানুয়াল') + ' · ' + (d.manualDelivery ? 'ম্যানুয়াল ডেলিভারি' : 'অটো') + '</div></div></div>'
+            + '<div style="font-size:.66rem;color:#64748B;margin-top:2px">' + (d.sourceLabel || d.sourceHost ? '<i class="fas fa-globe"></i> ' + esc(d.sourceLabel || d.sourceHost) : 'ম্যানুয়াল') + ' · ' + (d.manualDelivery ? 'ম্যানুয়াল ডেলিভারি' : 'অটো') + (d.autoCollected ? ' · <span style="color:#34D399">অটো সংগ্রহ</span>' : '') + (d.imageOwned ? ' · <span style="color:#60A5FA">ছবি নিজের</span>' : '') + '</div></div></div>'
             + '<div style="display:flex;gap:6px;margin-top:7px">'
             + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.72rem" onclick="publishDraft(\'' + d.id + '\')"><i class="fas fa-rocket"></i> দাম দিয়ে পাবলিশ</button>'
-            + '<button class="action-btn btn-secondary" style="padding:8px 11px;font-size:.72rem" onclick="delDraft(\'' + d.id + '\')"><i class="fas fa-trash"></i></button></div></div>').join('')
+            + '<button class="action-btn btn-secondary" style="padding:8px 11px;font-size:.72rem" onclick="delDraft(\'' + d.id + '\')"><i class="fas fa-trash"></i></button></div>'
+            + draftDupHint(d) + '</div>').join('')
           + '</div>'
         : '';
     }
@@ -2916,6 +2918,127 @@ async function admProducts() {
   } catch (e) { $('admProdList').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
 window.admProducts = admProducts;
+/* ড্রাফটের সাথে আগের কোনো পোস্ট মিলছে কি না — সেখানেই ছোট করে দেখাই */
+function draftDupHint(d) {
+  const norm = t => String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09FF ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const a = norm(d.title); if (!a) return '';
+  const A = new Set(a.split(' '));
+  const hit = (S.products || []).find(p => {
+    if (!p || p.id === d.id) return false;
+    if (p.sourceUrl && d.sourceUrl && p.sourceUrl === d.sourceUrl) return true;
+    const b = norm(p.title); if (!b) return false;
+    if (b === a) return true;
+    const B = b.split(' ');
+    return B.filter(w => A.has(w)).length / Math.max(1, B.length) >= 0.7;
+  });
+  if (!hit) return '';
+  return '<div style="margin-top:6px;font-size:.66rem;color:#F87171;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.35);border-radius:7px;padding:5px 7px"><i class="fas fa-triangle-exclamation"></i> আগের পোস্টের সাথে মিলছে: <b>' + esc(hit.title) + '</b></div>';
+}
+window.draftDupHint = draftDupHint;
+
+/* ═════════ 🌐 একাধিক সোর্স সাইট — অটো সংগ্রহ (অ্যাডমিন) ═════════ */
+async function openSourcesPanel() {
+  const html = '<div class="popup-overlay show" id="src-modal" onclick="if(event.target.id===\'src-modal\')closeModal(\'src-modal\')"><div class="popup-content" style="max-height:92vh;overflow-y:auto">'
+    + '<div class="flex-between mb-2 border-bottom pb-2"><h3 style="font-size:.95rem"><i class="fas fa-globe" style="color:#34D399"></i> সোর্স সাইট</h3>'
+    + '<span class="modal-close-btn" onclick="closeModal(\'src-modal\')"><i class="fas fa-times"></i></span></div>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:9px">যে সাইটগুলো থেকে পোস্ট আনবেন সেগুলো একবার যোগ করে রাখুন। বট নিজেই ওই সাইটগুলো ঘুরে <b>নতুন পোস্ট</b> খুঁজে ড্রাফটে জমা করবে — ছবি আপনার নিজের স্টোরেজে উঠবে, আগে থাকলে সেখানেই <b>ডুপ্লিকেট</b> দেখাবে। কিছুই সরাসরি পাবলিশ হবে না।</div>'
+    + '<div id="src-list"><div class="empty" style="padding:12px"><i class="fas fa-spinner fa-spin"></i></div></div>'
+    + '<div class="form-group" style="margin-top:10px"><label>নতুন সাইট</label>'
+    + '<input id="src-label" class="clean-input" placeholder="নাম (যেমন: ADBox Dev)" style="margin-bottom:6px">'
+    + '<input id="src-url" class="clean-input" placeholder="https://www.dev.adbox.pro.bd/products" style="margin-bottom:6px">'
+    + '<input id="src-pattern" class="clean-input" placeholder="লিংক প্যাটার্ন (ঐচ্ছিক): /product/([a-z0-9-]+)"></div>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:11px" onclick="srcAdd()"><i class="fas fa-plus"></i> সাইট যোগ করুন</button>'
+    + '<button class="action-btn btn-success block-btn" style="padding:11px;margin-top:7px" onclick="srcCollectAll()"><i class="fas fa-download"></i> এখনই সব সাইট থেকে সংগ্রহ করো</button>'
+    + '<button class="action-btn btn-secondary block-btn" style="padding:9px;margin-top:7px;font-size:.74rem" onclick="dupScan()"><i class="fas fa-copy"></i> ডুপ্লিকেট-সন্দেহ স্ক্যান</button>'
+    + '<div id="src-result" style="margin-top:9px"></div>'
+    + '</div></div>';
+  const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
+  srcList();
+}
+window.openSourcesPanel = openSourcesPanel;
+
+async function srcList() {
+  const box = $('src-list'); if (!box) return;
+  try {
+    const j = await api('adminSources', { op: 'list' });
+    const rows = j.sources || [];
+    box.innerHTML = (j.draftCount ? '<div style="font-size:.72rem;color:#FBBF24;margin-bottom:7px"><i class="fas fa-clock"></i> হোল্ডে আছে ' + j.draftCount + 'টি পোস্ট</div>' : '')
+      + (rows.length ? rows.map(x => '<div style="border:1px dashed var(--line);border-radius:11px;padding:9px;margin-bottom:7px">'
+        + '<div style="display:flex;gap:6px;align-items:center">'
+        + '<div style="flex:1;min-width:0"><div style="font-size:.8rem;font-weight:700">' + esc(x.label) + '</div>'
+        + '<div style="font-size:.62rem;color:#64748B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.listUrl) + '</div></div>'
+        + '<button class="action-btn ' + (x.enabled ? 'btn-success' : 'btn-secondary') + '" style="padding:6px 8px;font-size:.62rem" onclick="srcToggle(\'' + x.id + '\',' + (!x.enabled) + ')">' + (x.enabled ? 'চালু' : 'বন্ধ') + '</button>'
+        + '<button class="action-btn btn-secondary" style="padding:6px 8px;font-size:.62rem" onclick="srcCollect(\'' + x.id + '\')"><i class="fas fa-bolt"></i></button>'
+        + '<button class="action-btn btn-danger" style="padding:6px 8px;font-size:.62rem" onclick="srcDel(\'' + x.id + '\')"><i class="fas fa-trash"></i></button></div>'
+        + '<div style="font-size:.62rem;color:#64748B;margin-top:4px">সর্বশেষ: ' + (x.lastRun ? dtOf(x.lastRun) : 'চালানো হয়নি')
+        + ' · পাওয়া ' + (x.lastFound || 0) + ' · যোগ ' + (x.lastAdded || 0) + (x.lastError ? ' · <span style="color:#F87171">' + esc(x.lastError) + '</span>' : '') + '</div>'
+        + '</div>').join('')
+        : '<div style="font-size:.74rem;color:#9CA3AF;padding:6px 0">এখনো কোনো সোর্স সাইট নেই — নিচে যোগ করুন।</div>');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.srcList = srcList;
+
+async function srcAdd() {
+  const g = id => (($(id) || {}).value || '').trim();
+  try {
+    const j = await api('adminSources', { op: 'add', label: g('src-label'), listUrl: g('src-url'), pattern: g('src-pattern') });
+    if (j.error) return toast('❌ ' + j.error, 4000);
+    toast('✅ সাইট যোগ হয়েছে'); $('src-label').value = ''; $('src-url').value = ''; $('src-pattern').value = '';
+    srcList();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.srcAdd = srcAdd;
+
+async function srcToggle(id, enabled) {
+  try { await api('adminSources', { op: 'toggle', id, enabled }); srcList(); } catch (e) { toast('❌ ' + e.message); }
+}
+window.srcToggle = srcToggle;
+async function srcDel(id) {
+  if (!confirm('এই সোর্স সাইট মুছে ফেলবেন?')) return;
+  try { await api('adminSources', { op: 'delete', id }); toast('মুছে ফেলা হয়েছে'); srcList(); } catch (e) { toast('❌ ' + e.message); }
+}
+window.srcDel = srcDel;
+
+async function srcCollectAll() {
+  const box = $('src-result');
+  box.innerHTML = '<div class="empty" style="padding:10px"><i class="fas fa-spinner fa-spin"></i> সাইটগুলো ঘোরা হচ্ছে… (একটু সময় নিতে পারে)</div>';
+  try {
+    const j = await api('autoCollect', { maxPer: 6 });
+    box.innerHTML = '<div class="premium-card" style="padding:10px;border-color:rgba(52,211,153,.4)">'
+      + '<div style="font-size:.8rem;font-weight:800;color:#34D399;margin-bottom:5px">' + (j.added || 0) + 'টি নতুন ড্রাফট · ' + (j.skipped || 0) + 'টি বাদ (আগেই আছে)</div>'
+      + (j.report || []).map(r => '<div style="font-size:.7rem;color:#94A3B8">• ' + esc(r.host || '') + ' — পাওয়া ' + (r.found || 0) + ', যোগ ' + (r.added || 0) + (r.error ? ' <span style="color:#F87171">(' + esc(r.error) + ')</span>' : '') + '</div>').join('')
+      + '<div style="font-size:.66rem;color:#64748B;margin-top:6px">' + esc(j.note || '') + '</div></div>';
+    srcList(); admProducts();
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.srcCollectAll = srcCollectAll;
+
+async function srcCollect(id) {
+  const box = $('src-result');
+  box.innerHTML = '<div class="empty" style="padding:10px"><i class="fas fa-spinner fa-spin"></i> সংগ্রহ হচ্ছে…</div>';
+  try { const j = await api('autoCollect', { sourceId: id, maxPer: 6 });
+    box.innerHTML = '<div style="font-size:.76rem;color:#34D399">✅ ' + (j.added || 0) + 'টি নতুন · ' + (j.skipped || 0) + 'টি বাদ</div>';
+    srcList(); admProducts();
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.srcCollect = srcCollect;
+
+/* 🔍 ডুপ্লিকেট-সম্ভাব্য ড্রাফট দেখা */
+async function dupScan() {
+  const box = $('src-result'); if (!box) return;
+  box.innerHTML = '<div class="empty" style="padding:10px"><i class="fas fa-spinner fa-spin"></i> মিলিয়ে দেখা হচ্ছে…</div>';
+  try {
+    const j = await api('adminDupScan');
+    box.innerHTML = j.count
+      ? '<div style="font-size:.76rem;color:#FBBF24;margin-bottom:5px">' + j.count + 'টি ড্রাফট আগের পোস্টের সাথে মিলতে পারে</div>'
+        + j.flagged.map(f => '<div style="font-size:.7rem;color:#94A3B8;border-bottom:1px solid rgba(255,255,255,.05);padding:5px 0">• ' + esc(f.title)
+          + (f.dup ? ' <span style="color:#F87171">[হুবহু: ' + esc(f.dup.type) + ']</span>' : '')
+          + (f.similar.length ? ' <span style="color:#FCD34D">[মিল: ' + f.similar.map(x => esc(x.title)).join(', ') + ']</span>' : '') + '</div>').join('')
+      : '<div style="font-size:.76rem;color:#34D399">✅ কোনো ডুপ্লিকেট সন্দেহ নেই</div>';
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.dupScan = dupScan;
+
 /* ═════════ 🔗 লিংক থেকে পোস্ট কপি (ইমপোর্টার) ═════════ */
 function openImportModal() {
   const html = '<div class="popup-overlay show" id="imp-modal" onclick="if(event.target.id===\'imp-modal\')closeModal(\'imp-modal\')"><div class="popup-content" style="max-height:90vh;overflow-y:auto">'

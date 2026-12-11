@@ -216,5 +216,18 @@ module.exports = async (req, res) => {
     }
   } catch (e) {}
 
-  return L.ok(res, out);
+    /* ───────── ৮) 🔗 সোর্স সাইট থেকে অটো সংগ্রহ (ড্রাফটে) ───────── */
+  try {
+    if (cfg.autoCollectEnabled !== false) {
+      const D = require('./data.js');
+      const srcs = listOf(await L.db.get('import_sources').catch(() => null)).filter(x => x.enabled !== false);
+      if (srcs.length) {
+        /* ক্রন থেকেই একই ফাংশন — চাইলে ?collect=1 দিয়ে জোর করা যায় */
+        const r = await D.autoCollectRun({ maxPer: parseInt(cfg.autoCollectMax || 5, 10) || 5 });
+        out.ran.push({ autoCollect: r });
+      }
+    }
+  } catch (e) { out.ran.push({ autoCollect: { error: (e && e.message) || 'failed' } }); }
+
+return L.ok(res, out);
 };

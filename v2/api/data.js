@@ -151,6 +151,8 @@ async function publicStore() {
     features: cfg.features || {},
     products: list.map(p => ({
       id: p._key,
+      status: p.status || 'active',
+      sourceHost: p.sourceHost || '',
       title: p.title || p.name || 'Untitled',
       regularPrice: num(p.regularPrice || p.price),
       discountPrice: num(p.discountPrice || p.salePrice),
@@ -908,7 +910,7 @@ async function adminSaveConfig(body) {
     'depositAutoPost', 'withdrawAutoPost', 'maskPublicName', 'newProductPost', 'dailyHotSales',
     'broadcastToUsers', 'newProductToUsers', 'hotSalesToUsers',
     'minWithdraw', 'depositBonus', 'supportLink', 'marquee', 'categories', 'paymentMethods', 'welcomeImage',
-    'welcomeText', 'welcomeTextNew', 'welcomeTextOld',
+    'welcomeText', 'welcomeTextNew', 'welcomeTextOld', 'autoCollectEnabled', 'autoCollectMax',
     'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId'];
   const patch = {};
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
@@ -1970,6 +1972,253 @@ async function importDraft(actorUid, body) {
   return { id, draft: true, status: 'draft' };
 }
 
+
+/* ═════════ ২২) 🔗 একাধিক সোর্স সাইট — অটো সংগ্রহ (অ্যাডমিনের জন্য) ═════════
+   ধারণা: অ্যাডমিন কয়েকটি সাইট সেভ করে রাখে (সোর্স লিস্ট + পেজ লিংকের প্যাটার্ন)।
+   ক্রন/এক চাপে বট ওই সাইটগুলো ঘুরে নতুন পোস্ট খুঁজে "হোল্ড/ড্রাফট" হিসেবে জমা করে,
+   ছবি নিজের স্টোরেজে (Firebase Storage) তুলে রাখে, আর আগে থাকলে সেখানেই ডুপ্লিকেট দেখায়।
+   ⛔ কখনো সরাসরি পাবলিশ হয় না। */
+
+/* HTML → পোস্ট-লিংক বের করা (pattern দিলে সেটাই, নাহলে পেজের <a href>) */
+function linksFromHtml(html, base, pattern, limit) {
+  const out = [];
+  const seen = new Set();
+  const abs = (h) => {
+    try { return new URL(h, base).href.split('#')[0]; } catch (e) { return ''; }
+  };
+  const push = (h) => {
+    const u = abs(h);
+    if (!u || !/^https?:/i.test(u)) return;
+    if (seen.has(u)) return;
+    seen.add(u); out.push(u);
+  };
+  if (pattern) {
+    let re;
+    try { re = new RegExp(pattern, 'gi'); } catch (e) { return []; }
+    let m, guard = 0;
+    while ((m = re.exec(html)) && guard++ < 400) {
+      /* পুরো match-ই লিংক হলে সেটাই, নাহলে ১ম গ্রুপ */
+      const cand = /^https?:\/\//i.test(m[0]) ? m[0] : (m[1] || '');
+      if (cand) push(cand);
+    }
+  } else {
+    const re = /<a[^>]+href=["']([^"']+)["']/gi;
+    let m, guard = 0;
+    while ((m = re.exec(html)) && guard++ < 600) push(m[1]);
+  }
+  return out.slice(0, limit || 20);
+}
+
+/* ছবি নিজের Firebase Storage-এ তোলা (base64 JSON আপলোড — আলাদা লাইব্রেরি লাগে না) */
+async function uploadToStorage(base64, contentType, path) {
+  const bucket = process.env.FB_STORAGE_BUCKET ||
+    ((process.env.FIREBASE_PROJECT_ID || (JSON.parse(process.env.FB_SA_JSON || '{}').project_id || '')) + '.appspot.com');
+  if (!bucket) return { error: 'FB_STORAGE_BUCKET সেট নেই' };
+  const tok = await L.googleAccessToken();
+  if (!tok) return { error: 'স্টোরেজ টোকেন পাওয়া যায়নি (FB_SA_JSON দেখুন)' };
+  const url = 'https://firebasestorage.googleapis.com/v0/b/' + bucket + '/o?uploadType=media&name=' +
+    encodeURIComponent(path) + '&access_token=' + encodeURIComponent(tok);
+  const buf = Buffer.from(String(base64).split(',').pop(), 'base64');
+  if (buf.length > 5 * 1024 * 1024) return { error: 'ছবি ৫ মেগাবাইটের বেশি' };
+  const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': contentType || 'image/jpeg' }, body: buf }).catch(() => null);
+  if (!r || !r.ok) {
+    const d = await (r ? r.json().catch(() => ({})) : {});
+    return { error: 'আপলোড ব্যর্থ: ' + ((d && d.error && d.error.message) || (r ? r.status : 'নেটওয়ার্ক')) };
+  }
+  const j = await r.json().catch(() => ({}));
+  const dtoken = (j && (j.downloadTokens || j.downloadToken)) || '';
+  return { url: 'https://firebasestorage.googleapis.com/v0/b/' + bucket + '/o/' + encodeURIComponent(path) +
+    '?alt=media&token=' + dtoken, path };
+}
+
+/* পোস্ট ফেচ + মেটা পড়া (ইমপোর্টারের মতোই, তবে ছবি নিজের স্টোরেজে) */
+async function fetchPostPreview(url, opts) {
+  opts = opts || {};
+  let html = '';
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 9000);
+    const r = await fetch(url, { headers: { 'User-Agent': 'AdBoxCollector/1.0', 'Accept': 'text/html' }, signal: ctrl.signal });
+    clearTimeout(t);
+    html = await r.text();
+  } catch (e) { return { error: 'সাইট পড়া যায়নি (সময় শেষ / ব্লক)' }; }
+  if (html.length > 900000) html = html.slice(0, 900000);
+  const title = pickMeta(html, 'og:title') || pickMeta(html, 'twitter:title') ||
+    stripTags((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').slice(0, 120);
+  let desc = pickMeta(html, 'og:description') || pickMeta(html, 'description') || '';
+  if (!desc) desc = stripTags((html.match(/<body[\s\S]*<\/body>/i) || [html])[0]).slice(0, 1200);
+  let img = pickMeta(html, 'og:image') || pickMeta(html, 'twitter:image') || '';
+  if (!img) { const m = html.match(/<img[^>]+src=["']([^"']+\.(?:png|jpe?g|webp|gif))["']/i); if (m) img = m[1]; }
+  if (img && img.indexOf('//') === 0) img = 'https:' + img;
+  else if (img && img.indexOf('/') === 0) { try { img = new URL(img, url).href; } catch (e) {} }
+  const priceGuess = (stripTags(html).match(/(?:৳|Tk\.?|BDT|\$)\s?([0-9][0-9,]{1,7})/i) || [])[1] || '';
+  return { html, title: clean(title, 120), description: clean(desc, 2000), image: clean(img, 500),
+    priceGuess: priceGuess ? num(String(priceGuess).replace(/,/g, '')) : 0 };
+}
+
+/* ডুপ্লিকেট যাচাই — URL / নাম / ৭০% শব্দ-মিল */
+function dupCheck(products, url, title) {
+  const nk = normKey(title);
+  const byUrl = products.find(p => String(p.sourceUrl || '') === url);
+  const byName = products.find(p => normKey(p.title) === nk && nk.length > 3);
+  const similar = products.filter(p => {
+    const a = normKey(p.title); if (!a || !nk) return false;
+    const A = new Set(a.split(' ')); const B = nk.split(' ');
+    return B.filter(w => A.has(w)).length / Math.max(1, B.length) >= 0.7;
+  }).slice(0, 4).map(p => ({ id: p._key, title: p.title, status: p.status }));
+  const dup = byUrl ? { type: 'url', id: byUrl._key, title: byUrl.title }
+    : (byName ? { type: 'name', id: byName._key, title: byName.title } : null);
+  return { dup, similar };
+}
+
+/* ── সোর্স সাইট লিস্ট / যোগ / মোছা / চালু-বন্ধ ── */
+async function adminSources(actorUid, body) {
+  const op = String(body.op || 'list');
+  const all = await db.get('import_sources').catch(() => null);
+  if (op === 'list') {
+    const rows = listOf(all).map(x => ({
+      id: x._key, host: x.host, label: x.label, listUrl: x.listUrl, pattern: x.pattern || '',
+      enabled: x.enabled !== false, lastRun: x.lastRun || 0, lastFound: x.lastFound || 0,
+      lastAdded: x.lastAdded || 0, lastError: x.lastError || '', total: x.total || 0,
+    }));
+    const drafts = listOf(await db.get('products').catch(() => null))
+      .filter(p => p.status === 'draft' && p.imported).length;
+    return { ok: true, sources: rows, draftCount: drafts };
+  }
+  if (op === 'add' || op === 'edit') {
+    let listUrl = clean(body.listUrl, 400).trim();
+    if (!/^https?:\/\//i.test(listUrl)) return { error: 'সোর্স URL দিন (https:// দিয়ে)' };
+    let host = ''; try { host = new URL(listUrl).host; } catch (e) { return { error: 'URL ঠিক নেই' }; }
+    if (body.pattern) { try { new RegExp(body.pattern); } catch (e) { return { error: 'pattern (regex) ভুল — যেমন: /product/([a-z0-9-]+)' }; } }
+    const rec = { host, label: clean(body.label, 60) || host, listUrl,
+      pattern: clean(body.pattern, 200), enabled: body.enabled !== false,
+      addedAt: now(), updatedAt: now() };
+    if (op === 'edit' && body.id) {
+      await db.update('import_sources/' + body.id, rec);
+      await audit(actorUid, 'sourceEdit', { id: body.id, host });
+      return { ok: true, id: body.id };
+    }
+    /* একই host দুইবার নয় */
+    const exists = listOf(all).find(x => x.host === host && x.listUrl === listUrl);
+    if (exists) return { error: 'এই সাইট আগেই যোগ করা আছে', id: exists._key };
+    const id = await db.push('import_sources', Object.assign(rec, { total: 0 }));
+    await audit(actorUid, 'sourceAdd', { id, host });
+    return { ok: true, id };
+  }
+  if (op === 'toggle') {
+    if (!body.id) return { error: 'id দিন' };
+    const cur = (all && all[body.id]) || {};
+    await db.update('import_sources/' + body.id, { enabled: body.enabled !== false, updatedAt: now() });
+    return { ok: true, enabled: body.enabled !== false, was: cur.enabled !== false };
+  }
+  if (op === 'delete') {
+    if (!body.id) return { error: 'id দিন' };
+    await db.set('import_sources/' + body.id, null);
+    await audit(actorUid, 'sourceDelete', { id: body.id });
+    return { ok: true, deleted: true };
+  }
+  return { error: 'অজানা op' };
+}
+
+/* ── অটো সংগ্রহ: সোর্স ঘুরে নতুন পোস্ট → ড্রাফট (ছবি নিজের স্টোরেজে) ── */
+async function autoCollect(body) {
+  const only = clean(body.sourceId, 40);
+  const maxPer = Math.min(20, Math.max(1, parseInt(body.maxPer || 6, 10) || 6));
+  const all = await db.get('import_sources').catch(() => null);
+  const srcs = listOf(all).filter(x => x.enabled !== false && (!only || x._key === only));
+  if (!srcs.length) return { ok: true, ran: 0, added: 0, skipped: 0, errors: [], note: 'কোনো চালু সোর্স নেই' };
+
+  const products = listOf(await db.get('products').catch(() => null));
+  const known = new Set(products.map(p => String(p.sourceUrl || '')).filter(Boolean));
+  const report = [];
+  let added = 0, skipped = 0;
+
+  for (const src of srcs) {
+    let listHtml = '';
+    try {
+      const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 9000);
+      const r = await fetch(src.listUrl, { headers: { 'User-Agent': 'AdBoxCollector/1.0' }, signal: ctrl.signal });
+      clearTimeout(t); listHtml = await r.text();
+    } catch (e) {
+      await db.update('import_sources/' + src._key, { lastRun: now(), lastError: 'লিস্ট পেজ পড়া যায়নি' }).catch(() => {});
+      report.push({ id: src._key, host: src.host, error: 'লিস্ট পেজ পড়া যায়নি', added: 0 }); continue;
+    }
+    const links = linksFromHtml(listHtml, src.listUrl, src.pattern, maxPer * 3)
+      .filter(u => u !== src.listUrl && !/\.(png|jpe?g|webp|gif|css|js|svg|ico|pdf)$/i.test(u))
+      .slice(0, maxPer);
+    let srcAdded = 0;
+    for (const link of links) {
+      if (known.has(link)) { skipped++; continue; }          /* 🔁 আগেই আছে → ডুপ্লিকেট */
+      const pre = await fetchPostPreview(link);
+      if (pre.error || !pre.title) { skipped++; continue; }
+      const { dup } = dupCheck(products, link, pre.title);
+      if (dup) { skipped++; continue; }
+
+      /* 🖼 ছবি নিজের স্টোরেজে (না পারলে সোর্সের লিংকই থাকবে) */
+      let finalImg = pre.image, own = false;
+      if (pre.image) {
+        const imgRes = await fetch(pre.image, { headers: { 'User-Agent': 'AdBoxCollector/1.0' } }).catch(() => null);
+        if (imgRes && imgRes.ok) {
+          try {
+            const ab = await imgRes.arrayBuffer();
+            if (ab.byteLength <= 5 * 1024 * 1024) {
+              const ct = (imgRes.headers && imgRes.headers.get && imgRes.headers.get('content-type')) || 'image/jpeg';
+              const ext = ct.indexOf('png') !== -1 ? 'png' : ct.indexOf('webp') !== -1 ? 'webp' : 'jpg';
+              const up = await uploadToStorage(Buffer.from(ab).toString('base64'), ct,
+                'imported/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext);
+              if (up && up.url) { finalImg = up.url; own = true; }
+            }
+          } catch (e) {}
+        }
+      }
+
+      const rec = {
+        title: pre.title, description: safeHtml(pre.description),
+        regularPrice: money(pre.priceGuess || 0), discountPrice: 0,
+        thumbnail: finalImg, thumb: finalImg,
+        category: 'all', stock: 0, deliveryLink: '', deliveryType: 'manual', manualDelivery: true,
+        sourceUrl: link, sourceHost: src.host, sourceId: src._key, sourceLabel: src.label,
+        imageOwned: own, imported: true, autoCollected: true, collectedAt: now(),
+        status: 'draft', soldCount: 0, createdAt: now(), updatedAt: now(),
+      };
+      const id = await db.push('products', rec);
+      products.push(Object.assign({ _key: id }, rec));
+      known.add(link);
+      srcAdded++; added++;
+    }
+    await db.update('import_sources/' + src._key, {
+      lastRun: now(), lastFound: links.length, lastAdded: srcAdded, lastError: '',
+      total: num(src.total) + srcAdded,
+    }).catch(() => {});
+    report.push({ id: src._key, host: src.label || src.host, found: links.length, added: srcAdded });
+  }
+  await audit('system', 'autoCollect', { added, skipped, sources: srcs.length });
+  return { ok: true, ran: srcs.length, added, skipped, report, note: added ? 'ড্রাফটে জমা হয়েছে — প্রোডাক্ট ট্যাব থেকে পাবলিশ করুন' : 'নতুন কিছু পাওয়া যায়নি' };
+}
+
+/* ── ডুপ্লিকেট-সম্ভাব্য ড্রাফট আলাদা করা ── */
+async function adminDupScan() {
+  const products = listOf(await db.get('products').catch(() => null));
+  const drafts = products.filter(p => p.status === 'draft');
+  const flagged = [];
+  for (const d of drafts) {
+    const { dup, similar } = dupCheck(products.filter(p => p._key !== d._key), String(d.sourceUrl || ''), d.title);
+    if (dup || similar.length) flagged.push({ id: d._key, title: d.title, dup, similar, sourceHost: d.sourceHost || '' });
+  }
+  return { ok: true, drafts: drafts.length, flagged, count: flagged.length };
+}
+
+/* ── অ্যাডমিনের ছবি নিজের স্টোরেজে (base64) ── */
+async function adminUploadImage(body) {
+  const data = String(body.data || '');
+  if (!/^data:image\//.test(data)) return { error: 'ছবি (data URL) দিন' };
+  const ct = (data.match(/^data:(image\/[a-z+]+);/i) || [])[1] || 'image/jpeg';
+  const ext = ct.indexOf('png') !== -1 ? 'png' : ct.indexOf('webp') !== -1 ? 'webp' : 'jpg';
+  const r = await uploadToStorage(data, ct, 'products/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext);
+  if (r.error) return { error: r.error };
+  return { ok: true, url: r.url, path: r.path };
+}
+
 /* ───────── ২১) 📦 ম্যানুয়াল ডেলিভারি কিউ (লিংক ছাড়া পেইড অর্ডার) ───────── */
 async function manualDeliveryList() {
   const all = listOf(await db.get('orders').catch(() => null));
@@ -2297,6 +2546,11 @@ module.exports = async (req, res) => {
       case 'importPreview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await importPreview(uid, body)); }
       case 'importDraft': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await importDraft(uid, body)); }
       case 'manualDeliveryList': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await manualDeliveryList()); }
+      /* 🆕 একাধিক সোর্স সাইট + অটো সংগ্রহ */
+      case 'adminSources': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSources(uid, body)); }
+      case 'autoCollect': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await autoCollect(body)); }
+      case 'adminDupScan': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminDupScan()); }
+      case 'adminUploadImage': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminUploadImage(body)); }
       case 'adminBulkDeliver': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBulkDeliver(uid, body)); }
       default: break;
     }
@@ -2356,7 +2610,10 @@ module.exports = async (req, res) => {
   }
 };
 
-/* tg.js-এর জন্য */
+/* tg.js / cron.js-এর জন্য */
+module.exports.autoCollectRun = autoCollect;      /* ক্রন থেকে সোর্স সাইট ঘোরা */
+module.exports.uploadToStorage = uploadToStorage;
+module.exports.fetchPostPreview = fetchPostPreview;
 module.exports.ticketReplyFromTelegram = ticketReplyFromTelegram;
 module.exports.threadReplyToUser = threadReplyToUser;
 module.exports.ensureThread = ensureThread;
