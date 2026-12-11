@@ -81,6 +81,8 @@ html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--t
 @keyframes pulseDepositGlow{0%,100%{box-shadow:0 0 6px rgba(16,185,129,.4)}50%{box-shadow:0 0 14px rgba(59,130,246,.85)}}
 .ultra-deposit-pill{animation:pulseDepositGlow 2s infinite ease-in-out}
 
+.hint{font-size:.66rem;color:#64748B;margin:-6px 0 10px;line-height:1.5}
+.hint code{background:rgba(96,165,250,.12);color:#93C5FD;padding:1px 4px;border-radius:4px;font-size:.95em}
 /* ── marquee ── */
 .marquee-container{width:100%;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);border-radius:10px;
  overflow:hidden;position:relative;padding:9px 0;margin-bottom:13px;cursor:pointer;display:flex;align-items:center}
@@ -2535,7 +2537,7 @@ function admTab(tab, el) {
   if (tab === 'users') admUsers();
   if (tab === 'products') admProducts();
   if (tab === 'submissions') admSubmissions();
-  if (tab === 'settings') admSettings();
+  if (tab === 'settings') admSettings().then(() => { try { bindBrandPreview(); } catch (e) {} });
   if (tab === 'broadcast') admBroadcast();
   if (tab === 'tickets') admTickets();
   if (tab === 'payouts') admPayouts();
@@ -3250,15 +3252,27 @@ async function admSettings() {
     ADM = { paymentMethods: arr(c.paymentMethods), withdrawMethods: arr(c.withdrawMethodsList), categories: arr(c.categories), supportTargets: arr(c.supportTargets) };
     box.innerHTML = '<div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-store text-primary"></i> স্টোর</h3>'
+      + '<div style="font-size:.7rem;color:#9CA3AF;margin:-6px 0 10px;line-height:1.55">যেকোনো ঘর <b>খালি</b> রাখলে আগের/ডিফল্ট মানই থাকবে। ভুল ফরম্যাট (@, t.me/, যুক্ত “bot” ছাড়া নাম) দিলেও সেভ করার সময় নিজে ঠিক করে নেবে।</div>'
       + f('স্টোরের নাম', 'storeName', c.storeName)
+      + '<div class="hint">যেমন: ADBOX Tele SHOP — বটের মেসেজ, রসিদ ও প্যানেলে এই নামই যায়।</div>'
       + f('ব্র্যান্ড টাইটেল (লোডার/ট্যাব)', 'storeTitle', c.storeTitle)
+      + '<div class="hint">লোডার স্ক্রিন ও ব্রাউজার ট্যাবে দেখায়। খালি = স্টোরের নাম।</div>'
       + f('ট্যাগলাইন', 'storeTagline', c.storeTagline)
+      + '<div class="hint">লোগোর নিচের এক লাইন (সর্বোচ্চ ১২০ অক্ষর)।</div>'
       + f('লোগো URL', 'storeLogo', c.storeLogo || '/logo.svg')
+      + '<div class="hint"><code>/logo.svg</code> (প্রজেক্টের ভেতরের ফাইল) বা <code>https://…/logo.png</code>। শুধু <code>logo.png</code> লিখলেও চলে।</div>'
       + f('অ্যাডমিন প্যানেলের নাম', 'dashboardTitle', c.dashboardTitle)
+      + '<div class="hint">অ্যাডমিন হেডারে দেখায়। খালি = “স্টোরের নাম — অ্যাডমিন প্যানেল”।</div>'
       + f('কারেন্সি চিহ্ন', 'currencySymbol', c.currencySymbol)
+      + '<div class="hint"><code>৳ টাকা</code> হলে শুধু <code>৳</code> · ডলার হলে <code>$</code> · ইউরো হলে <code>€</code>। সর্বোচ্চ ৩ অক্ষর।</div>'
       + f('বট ইউজারনেম', 'botUsername', c.botUsername)
+      + '<div class="hint"><code>adboxshopbot</code> লিখুন — <code>@</code> বা <code>t.me/</code> দিলেও নিজে সরিয়ে নেবে।</div>'
       + f('সাপোর্ট লিংক', 'supportLink', c.supportLink)
+      + '<div class="hint"><code>@adboxsupport</code> বা <code>https://t.me/adboxsupport</code>। খালি = বটের DM-ই সাপোর্ট। চাপ দিলে Telegram-এর ভেতরেই খুলবে।</div>'
       + f('মার্কি লেখা', 'marquee', c.marquee)
+      + '<div class="hint">হোমের নিচের চলমান লাইন (শর্ত/অফার)। চাপ দিলে শর্তাবলী খোলে।</div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:10px;font-size:.8rem;margin-top:4px" onclick="brandAutoFill()"><i class="fas fa-wand-magic-sparkles"></i> ভুল/ফাঁকা ঘরগুলো নিজে ঠিক করে দাও</button>'
+      + '<div id="brand-preview" style="margin-top:11px;padding:10px;border:1px dashed rgba(96,165,250,.4);border-radius:10px;font-size:.72rem;color:#94A3B8;line-height:1.7"></div>'
       + '</div><div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:6px"><i class="fas fa-headset text-success"></i> সরাসরি সাপোর্ট (Telegram-এর ভেতরে)</h3>'
       + '<div style="font-size:.72rem;color:#9CA3AF;margin-bottom:9px">অ্যাপ থেকে চাপ দিলে <b>Telegram-এর ভেতরেই</b> এই গ্রুপ/চ্যানেল/অ্যাডমিন চ্যাট খুলবে — ব্রাউজারে যাবে না।</div>'
@@ -3353,6 +3367,79 @@ async function admSettings() {
     onBroadcastSourceChange();
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
+/* 🆕 ব্র্যান্ডিং লাইভ প্রিভিউ — কী সেভ হবে আগেই দেখায় */
+function brandPreview() {
+  const g = id => (($('cf-' + id) || {}).value || '').trim();
+  const box = $('brand-preview'); if (!box) return;
+  let bot = g('botUsername').replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)/i, '').replace(/^@+/, '').split(/[\s/?]/)[0];
+  if (!bot) bot = 'adboxshopbot';
+  if (!/bot$/i.test(bot) && bot.length <= 28) bot = bot + 'bot';
+  let sup = g('supportLink');
+  if (/^@[A-Za-z0-9_]{4,}$/.test(sup)) sup = 'https://t.me/' + sup.slice(1);
+  else if (/^(t\.me|telegram\.me)\//i.test(sup)) sup = 'https://' + sup.replace(/^https?:\/\//i, '');
+  else if (/^[A-Za-z0-9_]{4,32}$/.test(sup)) sup = 'https://t.me/' + sup;
+  if (!sup) sup = 'https://t.me/' + bot;
+  let logo = g('storeLogo') || '/logo.svg';
+  if (!/^(https?:\/\/|\/)/i.test(logo)) logo = '/' + logo.replace(/^\.?\/?/, '');
+  const cur = (g('currencySymbol') || '৳').slice(0, 3);
+  const name = g('storeName') || 'ADBOX Tele SHOP';
+  const tag = g('storeTagline') || 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়';
+  box.innerHTML = '<div style="color:#93C5FD;font-weight:800;margin-bottom:5px"><i class="fas fa-eye"></i> সেভ হলে এমন দেখাবে</div>'
+    + '<div style="display:flex;gap:9px;align-items:center;margin-bottom:5px">'
+    + '<img src="' + esc(logo) + '" style="width:34px;height:34px;border-radius:9px;object-fit:contain;background:#0B1220" onerror="this.style.opacity=.25">'
+    + '<div><div style="color:#E2E8F0;font-weight:800;font-size:.84rem">' + esc(name) + '</div>'
+    + '<div style="color:#64748B;font-size:.69rem">' + esc(tag) + '</div></div></div>'
+    + '<div>বট: <b style="color:#A78BFA">@' + esc(bot) + '</b> · সাপোর্ট: <b style="color:#34D399">' + esc(sup) + '</b></div>'
+    + '<div>দাম দেখাবে: <b style="color:#34D399">' + esc(cur) + '৯৯০</b> · অ্যাডমিন প্যানেল: <b style="color:#E2E8F0">' + esc(g('dashboardTitle') || (name + ' — অ্যাডমিন প্যানেল')) + '</b></div>';
+}
+window.brandPreview = brandPreview;
+function bindBrandPreview() {
+  ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee']
+    .forEach(k => { const el = $('cf-' + k); if (el) { el.addEventListener('input', brandPreview); el.addEventListener('change', brandPreview); } });
+  brandPreview();
+}
+window.bindBrandPreview = bindBrandPreview;
+
+/* 🪄 এক চাপে ব্র্যান্ডিং ঠিক — শুধু ভুল/ফাঁকা ঘর বদলায়, আপনার দেওয়া সঠিক মান হাত দেয় না */
+function brandAutoFill() {
+  const g = id => (($('cf-' + id) || {}).value || '').trim();
+  const set = (id, v) => { const el = $('cf-' + id); if (el) el.value = v; };
+  const changed = [];
+
+  const name = g('storeName') || 'ADBOX Tele SHOP';
+  if (!g('storeName')) { set('storeName', name); changed.push('স্টোরের নাম'); }
+  if (!g('storeTitle')) { set('storeTitle', name); changed.push('ব্র্যান্ড টাইটেল'); }
+  if (!g('storeTagline')) { set('storeTagline', 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়'); changed.push('ট্যাগলাইন'); }
+
+  let logo = g('storeLogo') || '/logo.svg';
+  if (!/^(https?:\/\/|\/)/i.test(logo)) logo = '/' + logo.replace(/^\.?\/?/, '');
+  if (logo !== g('storeLogo')) { set('storeLogo', logo); changed.push('লোগো URL'); }
+
+  if (!g('dashboardTitle')) { set('dashboardTitle', name + ' — অ্যাডমিন প্যানেল'); changed.push('অ্যাডমিন প্যানেলের নাম'); }
+
+  let cur = (g('currencySymbol') || '৳').slice(0, 3);
+  if (!g('currencySymbol')) { set('currencySymbol', '৳'); changed.push('কারেন্সি'); }
+  else if (cur !== g('currencySymbol')) { set('currencySymbol', cur); changed.push('কারেন্সি (৩ অক্ষরে নামানো)'); }
+
+  let bot = g('botUsername').replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)/i, '').replace(/^@+/, '').split(/[\s/?]/)[0];
+  if (!bot) bot = (S.store && S.store.botUsername) || 'adboxshopbot';
+  if (!/bot$/i.test(bot) && bot.length <= 28) bot = bot + 'bot';
+  if (bot !== g('botUsername')) { set('botUsername', bot); changed.push('বট ইউজারনেম'); }
+
+  let sup = g('supportLink');
+  if (/^@[A-Za-z0-9_]{4,}$/.test(sup)) sup = 'https://t.me/' + sup.slice(1);
+  else if (/^(t\.me|telegram\.me)\//i.test(sup)) sup = 'https://' + sup.replace(/^https?:\/\//i, '');
+  else if (/^[A-Za-z0-9_]{4,32}$/.test(sup)) sup = 'https://t.me/' + sup;
+  if (!sup) sup = 'https://t.me/' + bot;
+  if (sup !== g('supportLink')) { set('supportLink', sup); changed.push('সাপোর্ট লিংক'); }
+
+  if (!g('marquee')) { set('marquee', '🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন। নতুন সেলে ৫% বোনাস চলছে!'); changed.push('মার্কি'); }
+
+  brandPreview();
+  toast(changed.length ? 'ঠিক করা হয়েছে: ' + changed.join(', ') + ' — এখন "সেভ" চাপুন' : '✅ সব ঘরই ঠিক আছে — সেভ চাপলেই হবে', 5000);
+}
+window.brandAutoFill = brandAutoFill;
+
 async function saveAdmSettings() {
   const g = (k) => ($('cf-' + k) || {}).value;
   const config = {
@@ -3380,10 +3467,16 @@ async function saveAdmSettings() {
     hotSalesToUsers: !!($('cf-hotSalesToUsers') || {}).checked,
   };
   try {
-    await api('adminSaveConfig', { config });
-    toast('✅ সেটিংস সেভ হয়েছে');
-    applyBranding({ storeTitle: config.storeTitle, storeName: config.storeName,
-      storeTagline: config.storeTagline, storeLogo: config.storeLogo, dashboardTitle: config.dashboardTitle });
+    const j = await api('adminSaveConfig', { config });
+    const b = (j && j.branding) || {};
+    toast('✅ সেটিংস সেভ হয়েছে' + (b.botUsername && b.botUsername !== config.botUsername ? ' — বট নাম ঠিক করা হয়েছে: @' + b.botUsername : ''), 3500);
+    /* 🆕 সার্ভার যে মান ঠিক করে সেভ করল, সেটাই ফর্মে বসাই */
+    ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee']
+      .forEach(k => { const el = $('cf-' + k); if (el && b[k] != null) el.value = b[k]; });
+    applyBranding({ storeTitle: b.storeTitle || config.storeTitle, storeName: b.storeName || config.storeName,
+      storeTagline: b.storeTagline || config.storeTagline, storeLogo: b.storeLogo || config.storeLogo,
+      dashboardTitle: b.dashboardTitle || config.dashboardTitle });
+    if ($('brand-preview')) brandPreview();
     await loadStore();
     $('marqueeText').textContent = S.store.marquee || '';
     $('marqueeText2').textContent = S.store.marquee || '';

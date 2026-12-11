@@ -30,17 +30,67 @@ function safeHtml(html) {
 }
 
 /* ───────────────────── PUBLIC STORE ───────────────────── */
+/* ───── ব্র্যান্ডিং নরমালাইজ: ভুল/অসম্পূর্ণ ইনপুট থেকেও স্টোর ক্র্যাশ করবে না ───── */
+const BOT_USER_RE = /^[A-Za-z][A-Za-z0-9_]{3,30}bot$/i;
+function normBrand(v) {
+  const o = v && typeof v === 'object' ? Object.assign({}, v) : {};
+  const str = (x, d) => (x == null ? d : String(x));
+  const trim = (x) => str(x, '').trim();
+
+  /* নাম / টাইটেল / ট্যাগলাইন / লোগো */
+  let storeName = trim(o.storeName) || 'ADBOX Tele SHOP';
+  let storeTitle = trim(o.storeTitle) || storeName;
+  let storeTagline = trim(o.storeTagline) || 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়';
+  if (storeTagline.length > 120) storeTagline = storeTagline.slice(0, 120);
+
+  let logo = trim(o.storeLogo) || '/logo.svg';
+  if (!/^(https?:\/\/|\/)/i.test(logo)) logo = '/' + logo.replace(/^\.?\/?/, '');   /* sha5.png → /sha5.png */
+
+  let dashboardTitle = trim(o.dashboardTitle) || (storeName + ' — অ্যাডমিন প্যানেল');
+
+  /* কারেন্সি: শুধু চিহ্নটা রাখি (সর্বোচ্চ ৩ অক্ষর), কোড আলাদা */
+  let currencySymbol = trim(o.currencySymbol) || '৳';
+  currencySymbol = currencySymbol.slice(0, 3);
+  let currencyCode = trim(o.currencyCode).toUpperCase() || 'BDT';
+  if (!/^[A-Z]{3}$/.test(currencyCode)) currencyCode = 'BDT';
+
+  /* বট ইউজারনেম: @, স্পেস, t.me/ লিংক — সবই সাফ */
+  let bot = trim(o.botUsername).replace(/^(https?:\/\/)?(t\.me\/|telegram\.me\/)/i, '').replace(/^@+/, '').split(/[\s/?]/)[0];
+  if (!bot || !/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(bot)) bot = trim(process.env.BOT_USERNAME).replace(/^@+/, '') || 'adboxshopbot';
+  /* শেষে bot না থাকলে জুড়ে দিই (Telegram বটের নাম সবসময় bot-এ শেষ হয়) */
+  if (!/bot$/i.test(bot) && bot.length <= 28) bot = bot + 'bot';
+
+  /* সাপোর্ট লিংক: @handle → https://t.me/handle ; t.me/… ঠিক থাকে ; খালি হলে বটের DM */
+  let support = trim(o.supportLink);
+  if (/^@[A-Za-z0-9_]{4,}$/.test(support)) support = 'https://t.me/' + support.slice(1);
+  else if (/^(t\.me|telegram\.me)\//i.test(support)) support = 'https://' + support.replace(/^https?:\/\//i, '');
+  else if (/^[A-Za-z0-9_]{4,32}$/.test(support) && !/^https?:/i.test(support)) support = 'https://t.me/' + support;
+  /* সাপোর্ট অবশ্যই Telegram-এর লিংক হবে (অ্যাপের ভেতরেই খোলার শর্ত) — নাহলে বটের DM */
+  if (!/^https:\/\/(t\.me|telegram\.me)\//i.test(support)) support = 'https://t.me/' + bot;
+
+  return { storeName, storeTitle, storeTagline, storeLogo: logo, dashboardTitle,
+    currencySymbol, currencyCode, botUsername: bot, supportLink: support,
+    marquee: trim(o.marquee) || '🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।' };
+}
+/* খালি/ফাঁকা স্ট্রিং সেভ করলে ডিফল্টই থাকে (স্টোর কখনো ফাঁকা নাম নিয়ে ভাঙবে না) */
+function brandPatch(cfg, body) {
+  const merged = Object.assign({}, cfg || {});
+  const keys = ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle',
+    'currencySymbol', 'currencyCode', 'botUsername', 'supportLink', 'marquee'];
+  keys.forEach(k => { if (body && body[k] !== undefined && String(body[k]).trim() !== '') merged[k] = body[k]; });
+  const n = normBrand(merged);
+  const out = {};
+  keys.forEach(k => { if (body && body[k] !== undefined) out[k] = n[k]; });
+  return out;
+}
+
 async function publicBranding() {
-  const cfg = await cfgGet();
+  const n = normBrand(await cfgGet());
   return {
-    storeName: cfg.storeName || 'ADBOX Tele SHOP',
-    storeTitle: cfg.storeTitle || 'ADBOX Tele SHOP',
-    storeTagline: cfg.storeTagline || 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়',
-    storeLogo: cfg.storeLogo || '/logo.svg',
-    dashboardTitle: cfg.dashboardTitle || 'ADBOX Tele SHOP ড্যাশবোর্ড',
-    botUsername: (cfg.botUsername || 'adboxshopbot').replace(/^@/, ''),
-    supportLink: cfg.supportLink || '',
-    currency: cfg.currencySymbol || '৳',
+    storeName: n.storeName, storeTitle: n.storeTitle, storeTagline: n.storeTagline,
+    storeLogo: n.storeLogo, dashboardTitle: n.dashboardTitle,
+    botUsername: n.botUsername, supportLink: n.supportLink,
+    currency: n.currencySymbol,
   };
 }
 
@@ -51,21 +101,22 @@ async function publicStore() {
     db.get('feed').catch(() => null),
   ]);
   const list = listOf(products).filter(p => p.status !== 'hidden' && p.status !== 'draft');
+  const nb = normBrand(cfg);   /* 🆕 ভুল/খালি ব্র্যান্ডিং ঠিক করে দেয় */
   const cats = cfg.categories
     ? (Array.isArray(cfg.categories) ? cfg.categories : Object.values(cfg.categories)).filter(Boolean)
     : [];
 
   return {
-    storeName: cfg.storeName || 'ADBOX Tele SHOP',
-    storeTitle: cfg.storeTitle || 'ADBOX Tele SHOP',
-    storeTagline: cfg.storeTagline || 'সব ডিজিটাল প্রোডাক্ট এক জায়গায়',
-    storeLogo: cfg.storeLogo || '/logo.svg',
-    dashboardTitle: cfg.dashboardTitle || 'ADBOX Tele SHOP ড্যাশবোর্ড',
-    currency: cfg.currencySymbol || '৳',
-    currencyCode: cfg.currencyCode || 'BDT',
-    botUsername: (cfg.botUsername || 'adboxshopbot').replace(/^@/, ''),
-    supportLink: cfg.supportLink || '',
-    marquee: cfg.marquee || '🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।',
+    storeName: nb.storeName,
+    storeTitle: nb.storeTitle,
+    storeTagline: nb.storeTagline,
+    storeLogo: nb.storeLogo,
+    dashboardTitle: nb.dashboardTitle,
+    currency: nb.currencySymbol,
+    currencyCode: nb.currencyCode,
+    botUsername: nb.botUsername,
+    supportLink: nb.supportLink,
+    marquee: nb.marquee,
     categories: cats,
     terms: cfg.terms || {},
     sellerTerms: cfg.sellerTerms || {},
@@ -844,8 +895,17 @@ async function adminSaveConfig(body) {
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
   if (body.config && body.config.features) patch.features = Object.assign({}, cfg.features || {}, body.config.features);
   if (!Object.keys(patch).length) return { error: 'কিছু দেওয়া হয়নি' };
+
+  /* 🆕 ব্র্যান্ডিং ফিল্ড ভুল/খালি দিলেও ঠিক করে সেভ হয় (@adboxshopbot → adboxshopbot,
+     t.me/adboxsupport → https://t.me/adboxsupport, sha5.png → /sha5.png ইত্যাদি) */
+  const BRAND_KEYS = ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle',
+    'currencySymbol', 'currencyCode', 'botUsername', 'supportLink', 'marquee'];
+  if (BRAND_KEYS.some(k => patch[k] !== undefined)) {
+    Object.assign(patch, brandPatch(cfg, patch));
+  }
+
   await db.update('config', patch);
-  return { saved: Object.keys(patch) };
+  return { saved: Object.keys(patch), branding: normBrand(Object.assign({}, cfg, patch)) };
 }
 
 /* ───────── অ্যাডমিন: পেমেন্ট মেথড / উইথড্র মেথড / ক্যাটাগরি (সেটিংসের ভেতরেই) ───────── */
