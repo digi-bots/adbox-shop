@@ -3,13 +3,9 @@
     ".read": false,
     ".write": false,
 
-    "config": { ".read": true },
-
-    "products": {
-      ".read": true,
-      ".indexOn": ["category", "soldCount"]
-    },
+    "products": { ".read": true, ".indexOn": ["category", "soldCount", "sellerId"] },
     "feed": { ".read": true },
+    "config": { ".read": true },
 
     "users": {
       "$uid": {
@@ -17,25 +13,65 @@
         ".write": "auth != null && auth.uid === $uid",
         "walletBalance": { ".write": false },
         "status": { ".write": false },
+        "statusNote": { ".write": false },
         "seller_logs": { ".write": false },
-        "purchased_links": { ".write": false }
+        "purchased_links": { ".write": false },
+        "referrals": { ".write": false }
       }
     },
+
     "orders": {
-      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || query.orderByChild === 'userId')",
+      ".read": "auth != null && query.orderByChild === 'userId'",
       ".indexOn": ["userId", "status", "timestamp", "sellerId"]
     },
     "notices": {
-      "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" }
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
     },
-    "admins": {
-      ".read": "auth != null",
-      ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
+
+    "carts": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
     },
+    "submitted_products": {
+      "$pid": { ".read": "auth != null && data.child('sellerId').val() === auth.uid" }
+    },
+    "reviews": {
+      ".read": "auth != null"
+    },
+
+    "admins": { ".read": false, ".write": false },
+    "auth": { ".read": false, ".write": false },
+    "product_vault": { ".read": false, ".write": false },
     "telegram_links": { ".read": false, ".write": false },
+    "uid_to_telegram": { ".read": false, ".write": false },
     "tg_auth": { ".read": false, ".write": false },
     "deposits": { ".read": false, ".write": false },
+    "withdraw_requests": { ".read": false, ".write": false },
+    "seller_payout_requests": { ".read": false, ".write": false },
+    "payout_requests": { ".read": false, ".write": false },
     "support_tickets": { ".read": false, ".write": false },
-    "referrals": { ".read": false, ".write": false }
+    "support_chat": { ".read": false, ".write": false },
+    "support_threads": { ".read": false, ".write": false },
+    "support_reply_map": { ".read": false, ".write": false },
+    "thread_reply_map": { ".read": false, ".write": false },
+    "referrals": { ".read": false, ".write": false },
+    "coupons": { ".read": false, ".write": false },
+    "affiliate_logs": { ".read": false, ".write": false },
+    "audit_log": { ".read": false, ".write": false },
+    "audit_logs": { ".read": false, ".write": false },
+    "backups": { ".read": false, ".write": false },
+    "broadcast_ab": { ".read": false, ".write": false },
+    "broadcast_log": { ".read": false, ".write": false },
+    "broadcast_queue": { ".read": false, ".write": false },
+    "spin_log": { ".read": false, ".write": false },
+    "scheduled_posts": { ".read": false, ".write": false },
+    "notices_global": { ".read": false, ".write": false },
+    "analytics": { ".read": false, ".write": false },
+    "system": { ".read": false, ".write": false },
+    "error_log": { ".read": false, ".write": false },
+    "notify_queue": { ".read": false, ".write": false },
+    "leaderboard": { ".read": false, ".write": false },
+    "master_claim": { ".read": false, ".write": false },
+    "seller_profiles": { ".read": false, ".write": false },
+    "seller_stats": { ".read": false, ".write": false }
   }
 }

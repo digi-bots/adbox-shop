@@ -1,9 +1,125 @@
 /* POST /api/tg — বটের গেটওয়ে (Telegram webhook)
-   /start → মিনি-অ্যাপ বাটন, রেফারেল সেভ
+   /start → সুন্দর গ্রিটিং + শপ বাটন (+ নতুন ইউজার হলে ফুল গাইড)
+   /guide /help /rules /support /orders → সাহায্য
    সেট করতে:  https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<app>.vercel.app/api/tg&secret_token=<TG_WEBHOOK_SECRET> */
 const L = require('./_lib');
+const AP = require('./autopost');
 
 const BOT_LINK = () => 'https://t.me/' + ((process.env.BOT_USERNAME || 'adboxshopbot').replace(/^@/, ''));
+
+/* ───────── গ্রিটিং টেক্সট ───────── */
+function greeting(cfg, name, opts) {
+  const store = cfg.storeName || 'ADBOX Tele SHOP';
+  opts = opts || {};
+  const hour = new Date(Date.now() + 6 * 3600 * 1000).getUTCHours();   /* BD (UTC+6) */
+  const salaam = hour < 12 ? 'শুভ সকাল' : hour < 16 ? 'শুভ দুপুর' : hour < 19 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
+  return '<b>' + store + '</b>-এ আপনাকে স্বাগতম!\n'
+    + '━━━━━━━━━━━━━━━━━━\n\n'
+    + salaam + ', <b>' + name + '</b>!\n'
+    + (opts.isNew ? 'আপনি আমাদের <b>নতুন সদস্য</b> — প্রথম অর্ডারেই সেরা দাম!\n' : 'আবারও আসার জন্য ধন্যবাদ!\n')
+    + '\n<b>এখানে যা যা পাবেন</b>\n'
+    + '· ইনস্ট্যান্ট ডেলিভারি — অর্ডারের সাথে সাথেই প্রোডাক্ট\n'
+    + '· ১০০% নিরাপদ পেমেন্ট (bKash / Nagad / Binance)\n'
+    + '· রেফার করে কুপন ও বোনাস\n'
+    + '· প্রতিদিন ফ্রি স্পিন — ওয়ালেট বোনাস\n'
+    + '· ২৪/৭ সাপোর্ট টিকেট\n'
+    + (opts.offer ? '\n<b>' + opts.offer + '</b>' : '')
+    + '\n\nনিচের বাটনে চাপ দিয়ে শপ খুলুন — লগইন লাগবে না।';
+}
+
+/* ───────── পুরো ইনস্ট্রাকশন (গাইড) ───────── */
+function guideText(cfg) {
+  const store = cfg.storeName || 'ADBOX Tele SHOP';
+  const cur = cfg.currencySymbol || '৳';
+  const pay = (cfg.paymentMethods || []).map(m => m.name).filter(Boolean).join(' / ') || 'bKash / Nagad';
+  return '<b>' + store + ' — সম্পূর্ণ গাইড</b>\n'
+    + '━━━━━━━━━━━━━━━━━━\n\n'
+    + '<b>১) অ্যাকাউন্ট</b>\n'
+    + '• আলাদা রেজিস্ট্রেশন নেই — টেলিগ্রাম দিয়েই অটো অ্যাকাউন্ট তৈরি হয়।\n'
+    + '• প্রোফাইল পেজে নাম, ছবি, বায়ো এডিট করতে পারবেন।\n\n'
+    + '<b>২) কেনাকাটা</b>\n'
+    + '• প্রোডাক্টে চাপ → <b>কিনুন</b> → পেমেন্ট মেথড বাছুন (' + pay + ')\n'
+    + '• Send Money করে <b>TrxID</b> লিখে সাবমিট করুন\n'
+    + '• অ্যাডমিন যাচাই করলেই প্রোডাক্ট অটো ডেলিভারি (কিছুক্ষণের মধ্যেই)\n'
+    + '• একাধিক প্রোডাক্ট একসাথে নিতে <b>কার্ট</b> ব্যবহার করুন\n\n'
+    + '<b>৩) ওয়ালেট</b>\n'
+    + '• <b>ডিপোজিট:</b> টাকা পাঠিয়ে TrxID দিন → অনুমোদনের পর ব্যালেন্স যোগ' + (cfg.depositBonus && cfg.depositBonus.percent ? '\n• ডিপোজিট বোনাস: ' + cfg.depositBonus.percent + '% (সর্বনিম্ন ' + cur + (cfg.depositBonus.min || 0) + ')' : '') + '\n'
+    + '• <b>উইথড্র:</b> সর্বনিম্ন ' + cur + (cfg.minWithdraw || 100) + ', মেথড + অ্যাকাউন্ট দিয়ে অনুরোধ\n'
+    + '• ওয়ালেট দিয়ে কিনলে ইনস্ট্যান্ট কনফার্ম\n\n'
+    + '<b>৪) অর্ডার ট্র্যাকিং</b>\n'
+    + '• নিচের <b>অর্ডার</b> আইকনে সব অর্ডার ও স্ট্যাটাস\n'
+    + '• ডেলিভারি লিংক হারালে অর্ডার কার্ডের <b>লিংক আবার পাঠান</b> বাটন\n\n'
+    + '<b>৫) রেফার ও বোনাস</b>\n'
+    + '• প্রোফাইল → রেফার লিংক কপি করে বন্ধুদের পাঠান\n'
+    + '• নির্দিষ্ট সংখ্যক রেফারে কুপন আনলক (যেমন ১০% ছাড়)\n'
+    + '• প্রতিদিন একবার স্পিন — ওয়ালেটে বোনাস\n\n'
+    + '<b>৬) সেলার হতে চাইলে</b>\n'
+    + '• প্রোফাইল → <b>সেলার সেন্টার → প্রোডাক্ট দিন</b>\n'
+    + '• ডেলিভারি লিংকসহ তথ্য দিন → অ্যাডমিন অনুমোদন করলেই লাইভ\n'
+    + '• প্রতি সেলে ' + (100 - (cfg.sellerPlatformFee || 20)) + '% আয় আপনার\n\n'
+    + '<b>৭) সমস্যা হলে</b>\n'
+    + '• প্রোফাইল → <b>সাপোর্ট</b> → নতুন টিকেট (অ্যাডমিন দ্রুত উত্তর দেন)\n'
+    + (cfg.supportLink ? '• সরাসরি: ' + cfg.supportLink + '\n' : '')
+    + '\n━━━━━━━━━━━━━━━━━━\n'
+    + 'কমান্ড: /start · /guide · /orders · /support · /rules';
+}
+
+/* ───────── নিয়মাবলী ───────── */
+function rulesText(cfg) {
+  const t = cfg.terms || {};
+  const body = t.bn || t.en || '';
+  const clean = String(body).replace(/<[^>]*>/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return '<b>নিয়ম ও শর্তাবলী</b>\n━━━━━━━━━━━━━━━━━━\n\n'
+    + (clean ? clean.slice(0, 2500) : '• ডিজিটাল প্রোডাক্ট — ডেলিভারির পর ফেরতযোগ্য নয়।\n• ফেক TrxID দিলে অ্যাকাউন্ট ব্লক হবে।\n• সেলার ফেক প্রোডাক্ট দিলে অ্যাকাউন্ট বাতিল।');
+}
+
+/* গ্রুপ/প্রাইভেট — সবখানে কাজ করা 'শপ খুলুন' (url বাটন, web_app নয়) */
+function shopMsgKb(cfg, host) {
+  const appUrl = (cfg.miniAppUrl || '').replace(/\/+$/, '') ||
+    ('https://' + String(cfg.botUsername || process.env.BOT_USERNAME || 'adboxshopbot').replace(/^@/, '') + '.t.me');
+  return { inline_keyboard: [[{ text: 'শপ খুলুন', url: appUrl }]] };
+}
+
+/* Telegram-এর ভেতরেই খোলার বাটন: গ্রুপ/চ্যানেল/অ্যাডমিন — সব url/dl, web_app নয় */
+async function supportKeyboard(cfg) {
+  const list = Array.isArray(cfg.supportTargets) ? cfg.supportTargets : [];
+  const rows = [];
+  const icon = { admin: 'অ্যাডমিনকে মেসেজ', group: 'সাপোর্ট গ্রুপে যান', channel: 'চ্যানেলে যান', user: 'সাপোর্টে লিখুন' };
+  for (const t of list) {
+    let v = String(t && (t.value || t.handle) || '').trim();
+    if (!v) continue;
+    const m = v.match(/t\.me\/(?:joinchat\/)?\+?([A-Za-z0-9_\-]+)/i);
+    if (m) v = m[1];
+    v = v.replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
+    if (!v) continue;
+    /* -100... গ্রুপ আইডি হলে t.me/c/ লিংক বানাই */
+    const url = /^-100\d+$/.test(v) ? ('https://t.me/c/' + v.replace('-100', '') + '/1') : ('https://t.me/' + v);
+    rows.push([{ text: (icon[t.kind] || 'সাপোর্ট') + ' — ' + (t.label || v), url }]);
+  }
+  /* কিছু সেট না থাকলে পুরনো supportLink */
+  if (!rows.length) {
+    const legacy = String(cfg.supportLink || '').trim();
+    if (legacy) rows.push([{ text: 'সাপোর্ট — অ্যাডমিনকে মেসেজ', url: legacy.indexOf('http') === 0 ? legacy : 'https://t.me/' + legacy.replace(/^@/, '') }]);
+  }
+  rows.push([{ text: 'অ্যাপে টিকেট খুলুন', web_app: { url: (cfg.miniAppUrl || ('https://' + (cfg.botUsername || 'adboxshopbot').replace(/^@/, '') + '.t.me')).replace(/\/+$/, '') } }]);
+  return { inline_keyboard: rows };
+}
+
+/* ───────── ইউজারের অর্ডার লিস্ট ───────── */
+async function ordersText(uid, cfg) {
+  const cur = cfg.currencySymbol || '৳';
+  const all = AP.listOf(await L.db.get('orders').catch(() => null))
+    .filter(o => String(o.userId) === String(uid))
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 8);
+  if (!all.length) return 'আপনার কোনো অর্ডার নেই।\n\nশপ খুলে প্রথম অর্ডার করুন।';
+  const icon = (s) => s === 'completed' ? '[সম্পন্ন]' : s === 'rejected' ? '[বাতিল]' : '[অপেক্ষমাণ]';
+  const label = (s) => s === 'completed' ? 'সম্পন্ন' : s === 'rejected' ? 'বাতিল' : 'অপেক্ষমাণ';
+  return '<b>আপনার সর্বশেষ অর্ডার</b>\n━━━━━━━━━━━━━━━━━━\n\n'
+    + all.map(o => icon(o.status) + ' <b>' + AP.clean(o.productTitle || 'প্রোডাক্ট', 45) + '</b>\n'
+      + '     ' + cur + AP.num(o.exactPriceNum || o.amount) + ' · ' + label(o.status)
+      + ' · #' + AP.clean(o._key, 12) + (o.deliveredData ? '\n     লিংক আছে (অ্যাপে দেখুন)' : '')).join('\n\n')
+    + '\n\nবিস্তারিত ও ডেলিভারি লিংক মিনি-অ্যাপের অর্ডার পেজে।';
+}
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return L.fail(res, 'POST only', 405);
@@ -16,43 +132,165 @@ module.exports = async (req, res) => {
 
   const upd = await L.readBody(req);
   try {
+    /* ── ইনলাইন বাটনের ক্লিক (গাইড / অর্ডার / নিয়ম / সাপোর্ট) ── */
+    const cb = upd.callback_query;
+    if (cb && cb.data) {
+      const cChat = cb.message && cb.message.chat ? cb.message.chat.id : cb.from.id;
+      const cUid = 'tg' + cb.from.id;
+      const cCfg = (await AP.cfgGet()) || {};
+      const cHost = req.headers.host || '';
+      await L.tgApi('answerCallbackQuery', { callback_query_id: cb.id }).catch(() => {});
+      let payload;
+      if (cb.data === 'guide') payload = { text: guideText(cCfg), reply_markup: shopMsgKb(cCfg, cHost) };
+      else if (cb.data === 'rules') payload = { text: rulesText(cCfg), reply_markup: shopMsgKb(cCfg, cHost) };
+      else if (cb.data === 'myorders') payload = { text: await ordersText(cUid, cCfg), reply_markup: shopMsgKb(cCfg, cHost) };
+      else if (cb.data === 'support') payload = { text: '<b>সাপোর্ট</b>\n\nনিচের যেকোনো একটায় চাপ দিন — সবই Telegram-এর ভেতরেই খুলবে।', reply_markup: await supportKeyboard(cCfg) };
+      else payload = { text: 'বাটনটি কাজ করছে না — /start দিন।', reply_markup: shopMsgKb(cCfg, cHost) };
+      await L.tgApi('sendMessage', Object.assign({ chat_id: cChat, parse_mode: 'HTML' }, payload));
+      return L.ok(res, { callback: cb.data });
+    }
+
     const msg = upd.message || upd.edited_message;
     if (!msg || !msg.text) return L.ok(res, { ignored: true });
 
-    const chatId = msg.chat.id;
-    const text = String(msg.text || '');
-    const user = msg.from || {};
-    const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'বন্ধু';
-
-    if (/^\/start/.test(text)) {
-      const payload = text.split(' ')[1] || '';
-      if (payload) {
-        const uid = 'tg' + user.id;
-        await L.db.set('referrals/' + payload + '/' + uid, { at: Date.now(), name }).catch(() => {});
+    /* ── গ্রুপ টপিক (থ্রেড) সাপোর্ট: অ্যাডমিন থ্রেডে লিখলেই ইউজারের কাছে ── */
+    const th = msg.message_thread_id;
+    const isGroup = msg.chat && (msg.chat.type === 'group' || msg.chat.type === 'supergroup');
+    if (isGroup && th && !msg.from.is_bot) {
+      const D = require('./data.js');
+      const tmap = await L.db.get('thread_reply_map/' + msg.chat.id + '_' + th).catch(() => null);
+      if (tmap && tmap.uid) {
+        const nm = [msg.from.first_name, msg.from.last_name].filter(Boolean).join(' ') || 'অ্যাডমিন';
+        const r = await D.threadReplyToUser(String(msg.chat.id), th, msg.text, nm);
+        if (r && r.sent) {
+          await L.tgApi('sendMessage', { chat_id: msg.chat.id, message_thread_id: th,
+            text: '✅ উত্তর ইউজারের কাছে পাঠানো হয়েছে।' }).catch(() => {});
+          return L.ok(res, { threadReply: tmap.uid });
+        }
       }
-      const cfg = (await L.db.get('config').catch(() => null)) || {};
-      const appUrl = (cfg.miniAppUrl || ('https://' + (req.headers.host || '') + '/')).replace(/\/+$/, '');
-
-      await L.tgApi('sendMessage', {
-        chat_id: chatId, parse_mode: 'HTML',
-        text: '🛍 <b>' + (cfg.storeName || 'ADBOX Tele SHOP') + '</b>\n\n'
-          + 'স্বাগতম, ' + name + '!\n'
-          + 'ডিজিটাল প্রোডাক্ট কিনতে নিচের বাটনে চাপুন — লগইন লাগবে না, আপনার টেলিগ্রাম দিয়েই ঢুকে যাবেন।',
-        reply_markup: {
-          inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: appUrl } }]],
-        },
-      });
-      return L.ok(res, { started: true });
     }
 
-    /* অন্যান্য মেসেজ → সাহায্য */
+    /* ── অ্যাডমিন টিকেটের মেসেজে Reply করলে → ইউজারের কাছে উত্তর ── */
+    const rep = msg.reply_to_message;
+    if (rep && rep.message_id && !/^\//.test(String(msg.text || '').trim())) {
+      const mapKey = msg.chat.id + '_' + rep.message_id;
+      const mapped = await L.db.get('support_reply_map/' + mapKey).catch(() => null);
+      if (mapped && mapped.ticketId) {
+        const D = require('./data.js');
+        const name = [msg.from && msg.from.first_name, msg.from && msg.from.last_name].filter(Boolean).join(' ') || 'admin';
+        const r = await D.ticketReplyFromTelegram(mapped.ticketId, msg.text, name);
+        if (r && r.saved) {
+          await L.tgApi('sendMessage', { chat_id: msg.chat.id, parse_mode: 'HTML',
+            text: 'উত্তর ইউজারের কাছে পাঠানো হয়েছে  <code>#' + mapped.ticketId + '</code>' }).catch(() => {});
+          return L.ok(res, { ticketReply: mapped.ticketId });
+        }
+      }
+    }
+
+
+    const chatId = msg.chat.id;
+    const text = String(msg.text || '').trim();
+    const user = msg.from || {};
+    const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'বন্ধু';
+    const uid = 'tg' + user.id;
+    const cfg = (await AP.cfgGet()) || {};
+    const host = req.headers.host || '';
+    const shopBtn = AP.shopButton(cfg, host);
+    const isPrivate = msg.chat.type === 'private';
+    /* গ্রুপে গ্রিটিং স্প্যাম না করে শুধু শপ বাটন দিই */
+    if (!isPrivate) {
+      if (/^\/start/.test(text)) {
+        await L.tgApi('sendMessage', { chat_id: chatId, parse_mode: 'HTML',
+          text: '<b>' + (cfg.storeName || 'ADBOX Tele SHOP') + '</b> — নিচের বাটনে শপ খুলুন।',
+          reply_markup: shopBtn });
+      }
+      return L.ok(res, { group: true });
+    }
+
+    /* ── /start [referral] ── */
+    if (/^\/start/.test(text)) {
+      const payload = text.split(/\s+/)[1] || '';
+      if (payload) {
+        await L.db.set('referrals/' + payload + '/' + uid, { at: Date.now(), name }).catch(() => {});
+      }
+      /* ইউজার অ্যাকাউন্ট না থাকলে তৈরি (বট থেকেই) */
+      let isNew = false;
+      try {
+        const known = await L.db.get('tg_auth/' + user.id).catch(() => null);
+        await L.upsertUser(uid, user);
+        isNew = !known;
+        if (!known) await L.db.set('tg_auth/' + user.id, { at: Date.now(), uid, name }).catch(() => {});
+      } catch (e) {}
+
+      /* চলমান অফার/ফ্ল্যাশ সেল গ্রিটিংয়ে দেখাই */
+      let offer = '';
+      try {
+        const hot = AP.listOf(await L.db.get('products').catch(() => null))
+          .filter(p => p && p.status !== 'draft' && p.status !== 'hidden');
+        const best = hot.map(p => ({ p, d: AP.priceOf(p) })).filter(x => x.d.off > 0)
+          .sort((a, b) => b.d.off - a.d.off)[0];
+        if (cfg.flashSale && cfg.flashSale.active) offer = 'ফ্ল্যাশ সেল চলছে — ' + parseInt(cfg.flashSale.percent || 0) + '% ছাড়!';
+        else if (best) offer = AP.clean(best.p.title, 40) + ' — ' + best.d.off + '% ছাড়';
+      } catch (e) {}
+
+      const keyboard = { inline_keyboard: [
+        [{ text: 'শপ খুলুন', web_app: { url: AP.shopUrl(cfg, host) } }],
+        [{ text: 'সম্পূর্ণ গাইড', callback_data: 'guide' }, { text: 'আমার অর্ডার', callback_data: 'myorders' }],
+        [{ text: 'নিয়মাবলী', callback_data: 'rules' }, { text: 'সাপোর্ট', callback_data: 'support' }],
+        ...(Array.isArray(cfg.supportTargets) && cfg.supportTargets.length
+          ? (await supportKeyboard(cfg)).inline_keyboard.filter(r => r[0] && r[0].url) : []),
+      ] };
+      await L.tgApi('sendMessage', {
+        chat_id: chatId, parse_mode: 'HTML',
+        text: greeting(cfg, AP.clean(name, 40), { isNew, offer }),
+        reply_markup: keyboard,
+      });
+      /* নতুন ইউজার হলে সাথে পূর্ণ গাইডটাও পাঠাই (আলাদা মেসেজ) */
+      if (isNew) {
+        await L.tgApi('sendMessage', {
+          chat_id: chatId, parse_mode: 'HTML', text: guideText(cfg),
+          reply_markup: { inline_keyboard: [[{ text: 'এখনই শপে যান', web_app: { url: AP.shopUrl(cfg, host) } }]] },
+        });
+      }
+      return L.ok(res, { started: true, isNew });
+    }
+
+    /* ── কমান্ডগুলো ── */
+    const cmd = (text.split(/\s+/)[0] || '').toLowerCase().replace(/@.*$/, '');
+    if (cmd === '/guide' || cmd === '/help' || cmd === '/start_guide') {
+      await L.tgApi('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: guideText(cfg), reply_markup: shopBtn });
+      return L.ok(res, { guide: true });
+    }
+    if (cmd === '/rules' || cmd === '/terms' || cmd === '/shorts') {
+      await L.tgApi('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: rulesText(cfg), reply_markup: shopBtn });
+      return L.ok(res, { rules: true });
+    }
+    if (cmd === '/orders' || cmd === '/myorders' || cmd === '/order') {
+      await L.tgApi('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: await ordersText(uid, cfg), reply_markup: shopBtn });
+      return L.ok(res, { orders: true });
+    }
+    if (cmd === '/support' || cmd === '/help2' || cmd === '/contact') {
+      await L.tgApi('sendMessage', {
+        chat_id: chatId, parse_mode: 'HTML',
+        text: '<b>সাপোর্ট</b>\n\nনিচের যেকোনো একটায় চাপ দিন — সবই Telegram-এর ভেতরেই খুলবে, ব্রাউজার লাগবে না।',
+        reply_markup: await supportKeyboard(cfg),
+      });
+      return L.ok(res, { support: true });
+    }
+
+    /* ── অন্যান্য মেসেজ ── */
     await L.tgApi('sendMessage', {
       chat_id: chatId, parse_mode: 'HTML',
-      text: 'শপ খুলতে 👉 /start',
-      reply_markup: { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: ('https://' + (req.headers.host || '') + '/') } }]] },
+      text: 'আমি একটি শপ বট — কথাবার্তা বুঝি না।\n\nকমান্ড দিন:\n/start — শপ খুলুন\n/guide — সম্পূর্ণ গাইড\n/orders — আমার অর্ডার\n/rules — নিয়মাবলী\n/support — সাপোর্ট',
+      reply_markup: shopBtn,
     });
     return L.ok(res, { helped: true });
   } catch (e) {
     return L.ok(res, { error: (e && e.message) || String(e) });   /* Telegram-কে সবসময় 200 দিই */
   }
 };
+
+module.exports.greeting = greeting;
+module.exports.guideText = guideText;
+module.exports.rulesText = rulesText;
+module.exports.ordersText = ordersText;

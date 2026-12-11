@@ -286,21 +286,68 @@ async function upsertUser(uid, tg) {
   return await dbGet('users/' + uid);
 }
 
+/* ───────── অ্যাডমিন শনাক্তকরণ: শুধু "বিশ্বস্ত" সূত্র ─────────
+   কেউ DB-তে নিজের uid/admin id বসিয়ে অ্যাডমিন হয়ে যেতে পারবে না।
+   বিশ্বস্ত: ENV ADMIN_UIDS / ADMIN_TG_IDS, অথবা verifiedAdminNodes()
+   (auth.users.customClaims.admin === true OR config/adminTelegramIds) */
 async function isAdmin(uid, user) {
   if (uid && ENV.adminUids.indexOf(String(uid)) !== -1) return true;
-  const flag = await dbGet('admins/' + uid).catch(() => null);
-  if (flag === true || (flag && flag === true)) return true;
   const tgId = user ? String(user.id) : '';
   if (tgId && ENV.adminTgIds.indexOf(tgId) !== -1) return true;
-  const cfg = await dbGet('config/adminTelegramIds').catch(() => null);
-  if (tgId && cfg) {
-    const list = Array.isArray(cfg) ? cfg : Object.values(cfg);
-    if (list.map(String).indexOf(tgId) !== -1) return true;
+  const ok = await verifiedAdminNodes(uid).catch(() => false);
+  if (ok) return true;
+  if (tgId) {
+    const cfg = await dbGet('config/adminTelegramIds').catch(() => null);
+    if (cfg) {
+      const list = Array.isArray(cfg) ? cfg : Object.values(cfg);
+      if (list.map(String).indexOf(tgId) !== -1) return true;
+    }
   }
   return false;
 }
 
-/** idToken যাচাই (ব্রাউজার থেকে আসা) → uid */
+/* শুধু Admin SDK দিয়ে লেখা যায় এমন নোড (client rules-এ .write false) */
+async function verifiedAdminNodes(uid) {
+  if (!uid) return false;
+  const claim = await dbGet('auth/users/' + uid + '/customClaims').catch(() => null);
+  if (claim && claim.admin === true) return true;
+  const flag = await dbGet('config/adminTelegramIds').catch(() => null);
+  if (flag) {
+    const list = Array.isArray(flag) ? flag : Object.values(flag);
+    if (list.map(String).indexOf(String(uid).replace(/^tg/, '')) !== -1) return true;
+  }
+  return false;
+}
+
+/* অ্যাডমিনের রোল + পারমিশন (RBAC) */
+const ROLE_PERMS = {
+  full: ['*'],
+  orders: ['adminOrders', 'adminSetOrder', 'adminOverview', 'adminUsers'],
+  wallet: ['adminDeposits', 'adminSetDeposit', 'adminWithdrawals', 'adminSetWithdraw', 'adminUsers', 'adminSetUser', 'adminPayouts', 'adminSetPayout', 'adminOverview'],
+  catalog: ['saveProduct', 'deleteProduct', 'adminSubmissions', 'adminReviewSubmission', 'adminMethods', 'adminProducts'],
+  marketing: ['adminBroadcast', 'adminNotice', 'scheduleBroadcast', 'abStats', 'startAbTest', 'segmentInfo', 'adminHotDigest'],
+  support: ['adminTickets', 'addTicketMessage', 'adminMessageUser', 'adminUsers'],
+};
+function permsOf(role) { return ROLE_PERMS[role] || ROLE_PERMS.full; }
+
+async function adminRole(uid) {
+  if (!uid) return null;
+  if (ENV.adminUids.indexOf(String(uid)) !== -1) return 'full';   /* .env = সুপার অ্যাডমিন */
+  const rec = await dbGet('config/adminRoles/' + uid).catch(() => null);
+  if (rec && rec.role && ROLE_PERMS[rec.role]) return rec.role;
+  if (await verifiedAdminNodes(uid).catch(() => false)) return 'full';
+  return null;
+}
+
+/* একশন চালানোর অনুমতি আছে? */
+async function canDo(uid, action) {
+  const role = await adminRole(uid);
+  if (!role) return false;
+  const perms = permsOf(role);
+  return perms.indexOf('*') !== -1 || perms.indexOf(action) !== -1;
+}
+
+/* idToken যাচাই (ব্রাউজার থেকে আসা) → uid *//** idToken যাচাই (ব্রাউজার থেকে আসা) → uid */
 async function verifyIdToken(idToken) {
   if (!idToken) return null;
   const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + ENV.apiKey, {
@@ -311,9 +358,17 @@ async function verifyIdToken(idToken) {
   return null;
 }
 
+/* ফোরাম টপিক (থ্রেড) তৈরি — গ্রুপে Topics চালু + বট অ্যাডমিন থাকতে হবে */
+async function createForumTopic(chatId, name) {
+  /* module.exports.tgApi দিয়ে কল — যাতে টেস্ট/প্রক্সি থেকে বদলানো যায় */
+  const call = (module.exports && module.exports.tgApi) || tgApi;
+  return call('createForumTopic', { chat_id: String(chatId), name: String(name || 'Support').slice(0, 120) });
+}
+
 module.exports = {
   ENV, send, ok, fail, readBody,
   db, googleAccessToken, serviceAccount,
   verifyInitData, legacyPassword, createCustomToken, customTokenSession, emailPasswordSession, adminSession,
-  tgApi, loginTelegram, upsertUser, isAdmin, verifyIdToken,
+  tgApi, createForumTopic, loginTelegram, upsertUser, isAdmin, verifyIdToken,
+  verifiedAdminNodes, adminRole, permsOf, canDo, ROLE_PERMS,
 };

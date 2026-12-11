@@ -3,6 +3,7 @@
    body: { action, idToken, ... }
    ══════════════════════════════════════════════════════════════════════════ */
 const L = require('./_lib');
+const AP = require('./autopost');
 const db = L.db;
 
 /* ───────── helpers ───────── */
@@ -137,11 +138,12 @@ async function me(uid) {
   ]);
   const mine = listOf(orders).filter(o => String(o.userId) === String(uid));
   const nArr = notices ? Object.values(notices) : [];
-  const isAdm = !!(admins && (admins[uid] === true || admins[uid]));
+  const isAdm = await L.isAdmin(uid, null);  /* 🛡️ verified সূত্র থেকেই */
   return {
     user: u,
     uid,
     isAdmin: isAdm,
+    welcomed: !!(u && u.welcomedAt),
     orders: mine.map(o => ({ id: o._key, status: o.status, amount: num(o.exactPriceNum), title: o.productTitle })),
     unread: nArr.filter(n => !n.read).length,
     notices: nArr.length ? listOf(notices).map(n => Object.assign({ id: n._key }, n))
@@ -244,6 +246,19 @@ async function buy(uid, body) {
   });
 
   await db.update('products/' + productId, { soldCount: parseInt(product.soldCount || 0, 10) + 1 });
+
+  /* লাইভ ফিড (৭) — নাম আধা-গোপন, প্রোডাক্টের নাম */
+  await pushLiveFeed('buy', (String(user.firstName || 'একজন').slice(0, 12)) + ' ' + (product.title || '').slice(0, 40) + ' কিনেছেন');
+
+  /* কার্ট থেকে সরাও (৫) */
+  try {
+    const cart = await db.get('carts/' + uid).catch(() => null);
+    if (cart && cart.items) {
+      const items = listOf(cart.items).filter(x => String(x.productId) !== String(productId));
+      const obj = {}; items.forEach((x, n) => { obj['i' + n] = x; });
+      await db.set('carts/' + uid, { items: items.length ? obj : null, updatedAt: now() });
+    }
+  } catch (e) {}
   if (couponCode) await db.set('coupons/' + couponCode + '/usedBy/' + uid, true).catch(() => {});
 
   if (instant && deliveredData) {
@@ -308,6 +323,12 @@ async function listNotices(uid) {
   const list = listOf(raw).map(x => Object.assign({ id: x._key }, x)).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 50);
   return { notices: list, unread: list.filter(x => !x.read).length };
 }
+/* অ্যাপের ভেতরের গাইড একবার দেখানো হয়েছে বলে চিহ্নিত করি */
+async function markWelcomed(uid) {
+  await db.update('users/' + uid, { welcomedAt: now() }).catch(() => {});
+  return { ok: true };
+}
+
 async function markNoticesRead(uid) {
   const raw = await db.get('notices/' + uid).catch(() => null) || {};
   const patch = {};
@@ -465,9 +486,14 @@ async function sellerStats(uid) {
   const pending = lg.filter(l => l.status === 'pending').reduce((s, l) => s + num(l.amount), 0);
   const approved = lg.filter(l => l.status === 'approved').reduce((s, l) => s + num(l.amount), 0);
   const mySubs = listOf(subs).filter(s => String(s.sellerId) === String(uid));
+  /* আগেই অনুরোধ করা (বাতিল নয়) টাকা বাদ দিয়ে আসল উপলব্ধ আয় */
+  const reqs = listOf(await db.get('seller_payout_requests').catch(() => null));
+  const requested = reqs.filter(r => String(r.uid) === String(uid) && r.status !== 'rejected')
+    .reduce((a, r) => a + num(r.amount), 0);
   return {
     products: mine.length, sales: sold.length,
     pending: money(pending), approved: money(approved), earned: money(pending + approved),
+    requested: money(requested), available: money(Math.max(0, approved - requested)),
     myProducts: mine.map(p => ({ id: p._key, title: p.title || '', price: priceOf(p), thumb: p.thumbnail || '', status: p.status || 'active', soldCount: parseInt(p.soldCount || 0, 10) })),
     logs: lg.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 30)
       .map(l => ({ productTitle: l.productTitle, amount: num(l.amount), status: l.status, at: l.timestamp, buyerName: l.buyerName })),
@@ -617,27 +643,51 @@ async function adminSetOrder(body) {
 
 async function adminUsers(body) {
   const all = listOf(await db.get('users').catch(() => null));
-  const q = clean(body.q, 60).toLowerCase();
-  const admins = await db.get('admins').catch(() => null) || {};
-  return {
-    users: (q ? all.filter(u => JSON.stringify(u).toLowerCase().indexOf(q) !== -1) : all)
-      .sort((a, b) => (b.joinDate || 0) - (a.joinDate || 0)).slice(0, 100)
-      .map(u => ({
-        uid: u._key, name: u.firstName || u.username || '', tg: u.telegramId || '',
-        balance: num(u.walletBalance), status: u.status || 'active', joined: u.joinDate || 0,
-        isAdmin: !!(admins[u._key] === true || admins[u._key]),
-      })),
-  };
+  const envTg = String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const claims = listOf(await db.get('config/adminRoles').catch(() => null)).map(r => String(r._key));
+  const q = clean(body.q, 40).toLowerCase();
+  const rows = all
+    .filter(u => !q || String(u.name || '').toLowerCase().indexOf(q) !== -1 || String(u._key).toLowerCase().indexOf(q) !== -1 || String(u.telegramId || '').indexOf(q) !== -1)
+    .sort((a, b) => num(b.joinDate) - num(a.joinDate))
+    .slice(0, 200)
+    .map(u => ({
+      uid: u._key, name: u.name, tg: String(u.telegramId || '').replace(/^tg/, ''),
+      balance: num(u.walletBalance), status: u.status,
+      /* 🛡️ শুধু verified সূত্র থেকে — DB-র arbitrary ফিল্ড থেকে নয় */
+      isAdmin: envTg.indexOf(String(u.telegramId || '').replace(/^tg/, '')) !== -1 || claims.indexOf(String(u._key)) !== -1,
+      adminFixed: envTg.indexOf(String(u.telegramId || '').replace(/^tg/, '')) !== -1,
+    }));
+  return { users: rows, total: all.length };
 }
-
-async function adminSetUser(body) {
+async function adminSetUser(actorUid, body) {
   const uid = clean(body.uid, 100);
   if (!uid) return { error: 'uid নেই' };
+  /* 🛡️ রোল-ভিত্তিক অনুমতি */
+  if (!(await L.canDo(actorUid, 'adminSetUser'))) return { error: 'এই কাজের অনুমতি নেই' };
+  const myRole = await L.adminRole(actorUid);
   const patch = {};
   if (body.balance !== undefined) patch.walletBalance = money(body.balance);
   if (body.status) patch.status = clean(body.status, 20);
   if (Object.keys(patch).length) await db.update('users/' + uid, patch);
-  if (body.isAdmin !== undefined) await db.set('admins/' + uid, body.isAdmin ? true : null);
+
+  /* 🛡️ অ্যাডমিন বানানো/বাতিল — শুধু ফুল অ্যাডমিন, আর শুধু verified নোডে */
+  if (body.isAdmin !== undefined) {
+    if (myRole !== 'full') return { error: 'অ্যাডমিন বানানো/বাতিল শুধু ফুল অ্যাডমিন পারেন' };
+    if (String(uid) === String(actorUid) && body.isAdmin === false) return { error: 'নিজেকে অ্যাডমিন থেকে বাদ দেওয়া যাবে না' };
+    const target = await db.get('users/' + uid).catch(() => null);
+    if (!target) return { error: 'এই uid-এর কোনো ইউজার নেই' };
+    if (body.isAdmin) {
+      const role = clean(body.role, 20) || 'full';
+      if (!ROLE_PERMS[role]) return { error: 'ভুল রোল' };
+      await db.set('auth/users/' + uid + '/customClaims', { admin: true, role, at: now(), by: actorUid });
+      await db.set('config/adminRoles/' + uid, { role, at: now(), by: actorUid });
+    } else {
+      await db.set('auth/users/' + uid + '/customClaims', null).catch(() => {});
+      await db.set('config/adminRoles/' + uid, null).catch(() => {});
+    }
+    await audit(actorUid, 'setAdminClaim', { target: uid, admin: !!body.isAdmin });
+  }
+
   if (body.note) {
     await db.push('notices/' + uid, {
       title: '📢 অ্যাডমিন বার্তা', message: clean(body.note, 500),
@@ -661,13 +711,32 @@ async function adminSetDeposit(body) {
   if (d.status === 'approved') return { error: 'আগেই অনুমোদিত' };
   await db.update('deposits/' + id, { status: st, updatedAt: now() });
   if (st === 'approved') {
-    const u = await db.get('users/' + d.userId).catch(() => null) || {};
-    const bal = money(num(u.walletBalance) + num(d.amount));
-    await db.update('users/' + d.userId, { walletBalance: bal });
-    await db.push('notices/' + d.userId, {
-      title: '✅ ডিপোজিট অনুমোদিত', message: num(d.amount) + ' ওয়ালেটে যোগ হয়েছে',
+    /* ইউজার কি users/<uid> নাকি users/<telegramId> — দুটোই সহ্য করি */
+    let targetUid = String(d.userId || d.uid || '');
+    let u = await db.get('users/' + targetUid).catch(() => null);
+    if (!u) {
+      const allUsers = listOf(await db.get('users').catch(() => null));
+      const hit = allUsers.find(x => x.id !== undefined && String(x.id) === targetUid);
+      if (hit) { targetUid = hit._key; u = hit; }
+    }
+    u = u || {};
+    /* ডিপোজিট বোনাস (৬) — কনফিগার করা থাকলে % যোগ */
+    let bonusInfo = { bonus: 0, pct: 0 };
+    try { bonusInfo = await depositBonusCalc(num(d.amount)); } catch (e) {}
+    const total = money(num(d.amount) + bonusInfo.bonus);
+    const bal = money(num(u.walletBalance) + total);
+    await db.update('users/' + targetUid, { walletBalance: bal, totalDeposited: money(num(u.totalDeposited) + num(d.amount)) });
+    await db.push('users/' + targetUid + '/wallet_ledger', {
+      type: 'deposit', amount: num(d.amount), bonus: bonusInfo.bonus, at: now(), note: 'ডিপোজিট অনুমোদিত',
+    }).catch(() => {});
+    await db.push('notices/' + targetUid, {
+      title: '✅ ডিপোজিট অনুমোদিত',
+      message: num(d.amount) + ' ওয়ালেটে যোগ হয়েছে' + (bonusInfo.bonus > 0 ? ' + 🎁 বোনাস ' + bonusInfo.bonus : ''),
       at: now(), read: false, link: 'wallet-deposit', type: 'wallet', level: 'success',
     }).catch(() => {});
+    await pushLiveFeed('deposit', (String(u.firstName || 'একজন').slice(0, 12)) + ' ওয়ালেটে টাকা যোগ করেছেন');
+    /* ১২) ডিপোজিট হলে চ্যানেল/গ্রুপে অটো-পোস্ট */
+    await walletPublicPost('deposit', u, num(d.amount), null, bonusInfo.bonus);
   }
   return { updated: true, status: st };
 }
@@ -690,6 +759,11 @@ async function adminSetWithdraw(body) {
   if (st === 'rejected') {
     const u = await db.get('users/' + w.userId).catch(() => null) || {};
     await db.update('users/' + w.userId, { walletBalance: money(num(u.walletBalance) + num(w.amount)) });
+  }
+  if (st === 'approved') {
+    /* ১২) উইথড্র সম্পন্ন হলে চ্যানেল/গ্রুপে অটো-পোস্ট */
+    const wu = await db.get('users/' + w.userId).catch(() => null) || {};
+    await walletPublicPost('withdraw', wu, num(w.amount), w.method, 0);
   }
   await db.push('notices/' + w.userId, {
     title: st === 'approved' ? '✅ উইথড্র অনুমোদিত' : '❌ উইথড্র বাতিল (টাকা ফেরত)',
@@ -742,8 +816,10 @@ async function adminSaveConfig(body) {
   const allow = ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'currencyCode', 'botUsername', 'miniAppUrl', 'notifyChatId',
     'channel', 'autoBroadcast', 'broadcastIntervalHours', 'broadcastSource', 'broadcastCustomText',
     'flashSale', 'sellerPlatformFee', 'directCommission', 'lifetimeCommission', 'withdrawSystemEnabled',
+    'depositAutoPost', 'withdrawAutoPost', 'maskPublicName', 'newProductPost', 'dailyHotSales',
+    'broadcastToUsers', 'newProductToUsers', 'hotSalesToUsers',
     'minWithdraw', 'depositBonus', 'supportLink', 'marquee', 'categories', 'paymentMethods',
-    'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features'];
+    'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId'];
   const patch = {};
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
   if (body.config && body.config.features) patch.features = Object.assign({}, cfg.features || {}, body.config.features);
@@ -753,6 +829,195 @@ async function adminSaveConfig(body) {
 }
 
 /* ───────── অ্যাডমিন: পেমেন্ট মেথড / উইথড্র মেথড / ক্যাটাগরি (সেটিংসের ভেতরেই) ───────── */
+/* অ্যাডমিনদের Telegram-এ টিকেট নোটিফিকেশন।
+   ওই মেসেজে Reply করলেই ইউজারের কাছে উত্তর চলে যায় (webhook-এ টিকেট আইডি ম্যাপ করা থাকে)। */
+async function notifyAdminsOfTicket(ticketId, user, text) {
+  const cfg = await cfgGet();
+  const admins = String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const tgId = String(user.telegramId || '');
+  for (const a of admins) {
+    const r = await L.tgApi('sendMessage', {
+      chat_id: a, parse_mode: 'HTML',
+      text: '<b>নতুন সাপোর্ট মেসেজ</b>  <code>#' + ticketId + '</code>\n\n'
+        + '👤 ' + clean(user.firstName || 'ইউজার', 30) + '  (ID: ' + tgId.replace(/^tg/, '') + ')\n\n'
+        + text
+        + '\n\n<i>এই মেসেজে Reply করলেই উত্তর সোজা ইউজারের কাছে যাবে। প্যানেল → টিকেট থেকেও দেওয়া যাবে।</i>',
+    }).catch(() => null);
+    /* অ্যাডমিনের মেসেজ আইডি → টিকেট (reply ম্যাপিং) */
+    if (r && r.ok && r.result && r.result.message_id) {
+      await db.set('support_reply_map/' + a + '_' + r.result.message_id, { ticketId, at: now() }).catch(() => {});
+    }
+  }
+  /* সাপোর্ট গ্রুপ থাকলে সেখানেও (গ্রুপে reply দিলেও কাজ করবে) */
+  const group = String(cfg.supportGroupId || '').trim();
+  if (group) {
+    const rg = await L.tgApi('sendMessage', {
+      chat_id: group, parse_mode: 'HTML',
+      text: '<b>#</b>' + ticketId + ' — ' + clean(user.firstName || 'ইউজার', 30) + '\n\n' + text
+        + '\n\n<i>Reply করলেই উত্তর ইউজারের কাছে যাবে।</i>',
+    }).catch(() => null);
+    if (rg && rg.ok && rg.result && rg.result.message_id) {
+      await db.set('support_reply_map/' + group + '_' + rg.result.message_id, { ticketId, at: now() }).catch(() => {});
+    }
+  }
+}
+
+/* ───────── ১৪ক) গ্রুপ টপিক (ফোরাম) সাপোর্ট — প্রতি ইউজারের আলাদা থ্রেড ─────────
+   config.supportGroupId = -100… (ফোরাম চালু করা সুপারগ্রুপ, বট অ্যাডমিন)
+   প্রতি ইউজারের জন্য একবার topic তৈরি হয়, ম্যাপ থাকে support_threads/{uid} */
+function groupIdOf(cfg) {
+  const raw = String((cfg && cfg.supportGroupId) || '').trim();
+  if (!raw) return '';
+  if (/^-?\d+$/.test(raw)) return raw;
+  return '';   /* @username দিয়ে topic API কাজ করে না — numeric id লাগে */
+}
+async function threadOf(uid) {
+  const m = await db.get('support_threads/' + uid).catch(() => null);
+  return m && m.threadId ? m : null;
+}
+async function ensureThread(uid, title) {
+  const cfg = await cfgGet();
+  const gid = groupIdOf(cfg);
+  if (!gid) return { error: 'supportGroupId সেট করা নেই (numeric -100… id দিন)' };
+  const existing = await threadOf(uid);
+  if (existing) return { threadId: existing.threadId, reused: true };
+  const r = await L.createForumTopic(gid, title || ('ইউজার ' + uid)).catch(() => null);
+  if (!r || !r.ok) return { error: (r && r.description) || 'টপিক তৈরি হয়নি (গ্রুপে ফোরাম চালু + বট অ্যাডমিন?)' };
+  const tid = r.result && r.result.message_thread_id;
+  await db.set('support_threads/' + uid, { threadId: tid, chatId: gid, name: String(title || '').slice(0, 120), at: now() }).catch(() => {});
+  return { threadId: tid, created: true };
+}
+/* ইউজারের মেসেজ → তার থ্রেডে + অ্যাডমিনদের কাছে */
+async function supportThreadMessage(uid, body) {
+  const text = clean(body.text, 1500).trim();
+  if (!text) return { error: 'বার্তা লিখুন' };
+  const user = await getUser(uid);
+  const name = clean(user.firstName || 'ইউজার', 60);
+  const made = await ensureThread(uid, '🆘 ' + name + ' — ' + String(user.telegramId || uid).replace(/^tg/, ''));
+  if (made.error) return made;
+  const cfg = await cfgGet();
+  const cur = cfg.currencySymbol || '৳';
+  const sent = await L.tgApi('sendMessage', {
+    chat_id: made.chatId || groupIdOf(cfg), message_thread_id: made.threadId, parse_mode: 'HTML',
+    text: '<b>' + name + '</b> <code>' + String(user.telegramId || uid).replace(/^tg/, '') + '</code>\n\n' + text
+      + '\n\n<i>এই কথোপকথনে Reply করুন — উত্তর ইউজারের মিনি-অ্যাপে যাবে।</i>',
+  }).catch(() => null);
+  if (!sent || !sent.ok) return { error: (sent && sent.description) || 'গ্রুপে পাঠানো যায়নি' };
+  /* থ্রেডের মেসেজ → uid ম্যাপ (অ্যাডমিন reply করলে কাকে যাবে) */
+  await db.set('thread_reply_map/' + (made.chatId || groupIdOf(cfg)) + '_' + made.threadId, { uid, at: now() }).catch(() => {});
+  /* অ্যাপে কথোপকথনও রাখি */
+  const tid = await db.push('support_chat/' + uid, { from: 'user', text, at: now() });
+  await db.push('notices/' + uid, {
+    title: '💬 সাপোর্টে আপনার বার্তা পাঠানো হয়েছে', message: text.slice(0, 90),
+    at: now(), read: false, link: 'support', type: 'admin', level: 'info',
+  }).catch(() => {});
+  await audit(uid, 'supportThread', { threadId: made.threadId });
+  return { sent: true, threadId: made.threadId, chatId: made.chatId || groupIdOf(cfg), at: now(), msgId: tid };
+}
+/* অ্যাডমিন থ্রেডে reply করলে → ইউজারের অ্যাপে + Telegram-এ */
+async function threadReplyToUser(chatId, threadId, text, adminName) {
+  const map = await db.get('thread_reply_map/' + chatId + '_' + threadId).catch(() => null);
+  if (!map || !map.uid) return { error: 'এই থ্রেডের ইউজার পাওয়া যায়নি' };
+  const body = clean(text, 1500);
+  if (!body) return { error: 'খালি' };
+  await db.push('support_chat/' + map.uid, { from: 'admin', text: body, at: now(), by: clean(adminName, 40) });
+  await db.push('notices/' + map.uid, {
+    title: '💬 সাপোর্টের উত্তর', message: body.slice(0, 100),
+    at: now(), read: false, link: 'support', type: 'admin', level: 'success',
+  }).catch(() => {});
+  const u = await db.get('users/' + map.uid).catch(() => null);
+  const tg = String((u && u.telegramId) || '').replace(/^tg/, '');
+  if (tg) await L.tgApi('sendMessage', { chat_id: tg, parse_mode: 'HTML', text: '<b>সাপোর্টের উত্তর</b>\n\n' + body }).catch(() => {});
+  return { sent: true, uid: map.uid };
+}
+
+/* অ্যাডমিনের জন্য টেস্ট: গ্রুপ আছে? ফোরাম (Topics) চালু? টপিক তৈরি হয়? */
+async function supportThreadTest(actorUid) {
+  if (!(await L.canDo(actorUid, 'adminSaveConfig'))) return { error: 'অনুমতি নেই' };
+  const cfg = await cfgGet();
+  const gid = groupIdOf(cfg);
+  if (!gid) return { error: 'আগে গ্রুপ ID (numeric -100…) সেভ করুন' };
+  const chat = await L.tgApi('getChat', { chat_id: gid }).catch(() => null);
+  if (!chat || !chat.ok) {
+    return { error: 'গ্রুপ পাওয়া যায়নি — বটকে গ্রুপে অ্যাডমিন করা হয়েছে? (' + ((chat && chat.description) || 'getChat ব্যর্থ') + ')' };
+  }
+  const g = chat.result || {};
+  const base = { group: g.title || '', isForum: !!g.is_forum, type: g.type || '' };
+  if (g.is_forum === false) {
+    return Object.assign(base, {
+      error: 'এই গ্রুপে Topics চালু নেই (অথবা গ্রুপটা চ্যানেলের সাথে লিংকড — ওখানে Telegram নিজেই Topics দেয় না)',
+    });
+  }
+  const t = await L.createForumTopic(gid, '✅ টেস্ট থ্রেড — চাইলে মুছে ফেলতে পারেন').catch(() => null);
+  if (!t || !t.ok) return Object.assign(base, { error: (t && t.description) || 'টপিক তৈরি হয়নি' });
+  return Object.assign(base, { created: true, threadId: t.result && t.result.message_thread_id, name: t.result && t.result.name });
+}
+
+/* ইউজারের নিজের কথোপকথন (অ্যাপে দেখানোর জন্য) */
+async function mySupportChat(uid) {
+  const rows = listOf(await db.get('support_chat/' + uid).catch(() => null))
+    .sort((a, b) => num(a.at) - num(b.at)).slice(-60)
+    .map(m => ({ from: m.from, text: m.text, at: m.at }));
+  const th = await threadOf(uid);
+  const cfg = await cfgGet();
+  return { messages: rows, thread: th ? { threadId: th.threadId } : null, enabled: !!groupIdOf(cfg) };
+}
+
+/* ───────── ১৪) সাপোর্ট/যোগাযোগ — Telegram-এর ভেতরেই (কোনো এক্সটার্নাল ব্রাউজার নয়) ─────────
+   config.supportTargets = [{ kind:'admin'|'group'|'channel'|'user', value:'@username'|'-100123...'|'https://t.me/x', label:'নাম' }]
+   অ্যাডমিন প্যানেল থেকে যোগ/মুছে সেট করা যায়। */
+function normTarget(t, i) {
+  const kind = ['admin', 'group', 'channel', 'user'].indexOf(t && t.kind) !== -1 ? t.kind : 'admin';
+  let value = clean(t && (t.value || t.handle || t.username), 120).trim();
+  /* পুরো লিংক দিলেও username বের করে নিই */
+  const m = value.match(/t\.me\/(?:joinchat\/)?\+?([A-Za-z0-9_\-]+)/i);
+  if (m && value.indexOf('-100') !== 0) value = m[1];
+  value = value.replace(/^https?:\/\/t\.me\//i, '').replace(/^@/, '');
+  return {
+    id: clean(t && t.id, 40) || 'st' + (i + 1),
+    kind,
+    value,
+    label: clean(t && (t.label || t.name), 50) || ({ admin: 'অ্যাডমিন', group: 'সাপোর্ট গ্রুপ', channel: 'চ্যানেল', user: 'সাপোর্ট' }[kind]),
+  };
+}
+async function supportTargets() {
+  const cfg = await cfgGet();
+  const list = Array.isArray(cfg.supportTargets) ? cfg.supportTargets : [];
+  const out = list.map(normTarget).filter(t => t.value);
+  if (!out.length) {
+    /* পুরনো supportLink থাকলে সেটাও কাজে লাগাই */
+    const legacy = String(cfg.supportLink || '').trim();
+    if (legacy) out.push(normTarget({ kind: 'admin', value: legacy, label: 'সাপোর্ট' }, 0));
+  }
+  return out;
+}
+async function supportInfo() {
+  const cfg = await cfgGet();
+  const targets = await supportTargets();
+  const botUser = String(cfg.botUsername || process.env.BOT_USERNAME || '').replace(/^@/, '');
+  return {
+    targets,
+    botUsername: botUser ? '@' + botUser : '',
+    channel: cfg.channel ? String(cfg.channel).replace(/^@/, '') : '',
+    hasTickets: !(cfg.features && cfg.features.supportTickets === false),
+    topicSupport: !!groupIdOf(cfg),   /* গ্রুপ টপিক/থ্রেড সাপোর্ট চালু */
+  };
+}
+/* ইন-অ্যাপ সাপোর্ট মেসেজ → টিকেট হিসেবে জমা + অ্যাডমিনদের Telegram-এ সাথে সাথে যায় */
+async function supportMessage(uid, body) {
+  const text = clean(body.text, 1500);
+  if (!text) return { error: 'বার্তা লিখুন' };
+  const user = await getUser(uid);
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'supportTickets')) return { error: 'সাপোর্ট বন্ধ আছে' };
+  const made = await createTicket(uid, { subject: body.subject || ('চ্যাট সাপোর্ট — ' + (user.firstName || 'ইউজার')), message: text });
+  if (!made || !made.ticketId) return { error: (made && made.error) || 'টিকেট তৈরি হয়নি' };
+  const ticketId = made.ticketId;
+  /* অ্যাডমিনদের Telegram-এ ইনস্ট্যান্ট নোটিফিকেশন (Reply দিয়েই উত্তর দিতে পারবেন) */
+  await notifyAdminsOfTicket(ticketId, user, text);
+  return { ticketId, sent: true };
+}
+
 async function adminMethods(body) {
   const cfg = await cfgGet();
   const touch = { updatedAt: now() };
@@ -763,6 +1028,7 @@ async function adminMethods(body) {
         name: clean(m && m.name, 40),
         number: clean(m && m.number, 120),
         desc: clean(m && m.desc, 200),
+        logo: clean(m && (m.logo || m.logoUrl), 500),
         active: m && m.active === false ? false : true,
       }))
       .filter(m => m.name);
@@ -772,7 +1038,7 @@ async function adminMethods(body) {
 
   if (body.withdrawMethods !== undefined) {
     const list = (Array.isArray(body.withdrawMethods) ? body.withdrawMethods : [])
-      .map(m => ({ name: clean(m && m.name, 40), desc: clean(m && m.desc, 200), active: m && m.active === false ? false : true }))
+      .map(m => ({ name: clean(m && m.name, 40), desc: clean(m && m.desc, 200), logo: clean(m && (m.logo || m.logoUrl), 500), active: m && m.active === false ? false : true }))
       .filter(m => m.name);
     await db.set('config/withdrawMethodsList', list.length ? list : null);
     await db.set('config/withdrawMethods', list.filter(m => m.active !== false).map(m => m.name).join(', ') || null);
@@ -786,6 +1052,13 @@ async function adminMethods(body) {
       }))
       .filter(c => c.name);
     await db.set('config/categories', list.length ? list : null);
+  }
+
+  /* ১৪) সাপোর্ট টার্গেট — Telegram-এর ভেতরে খোলার গ্রুপ/চ্যানেল/অ্যাডমিন */
+  if (body.supportTargets !== undefined) {
+    const list = (Array.isArray(body.supportTargets) ? body.supportTargets : [])
+      .map(normTarget).filter(t => t.value).slice(0, 10);
+    await db.set('config/supportTargets', list.length ? list : null);
   }
 
   if (body.flashSale !== undefined) {
@@ -810,6 +1083,7 @@ async function adminMethods(body) {
     flashSale: fresh.flashSale || null,
     withdrawSystemEnabled: fresh.withdrawSystemEnabled !== false,
     minWithdraw: num(fresh.minWithdraw || 0),
+    supportTargets: Array.isArray(fresh.supportTargets) ? fresh.supportTargets : [],
   };
 }
 
@@ -847,10 +1121,759 @@ async function adminNotice(body) {
   return { sent: 1 };
 }
 
-async function adminSetAdmins(body) {
-  const ids = (body.tgIds || []).map(s => String(s).trim()).filter(Boolean);
+async function adminSetAdmins(actorUid, body) {
+  if ((await L.adminRole(actorUid)) !== 'full') return { error: 'শুধু ফুল অ্যাডমিন' };
+  const ids = (body.tgIds || []).map(x => String(x).trim()).filter(Boolean);
   await db.set('config/adminTelegramIds', ids.length ? ids : null);
+  await audit(actorUid, 'setAdminTgIds', { ids });
   return { adminTelegramIds: ids };
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ফেজ ১-৩ ফিচার (পুরনো GAS থেকে পোর্ট করা) — স্পিন · লিডারবোর্ড · টিকেট ·
+   সেলার রিলিজ · কার্ট রিমাইন্ডার · ডিপোজিট বোনাস · লাইভ ফিড · রিসেন্ড ·
+   ফিচার টগল · শিডিউলড ব্রডকাস্ট · সেগমেন্ট · A/B · মেম্বারশিপ গেট ·
+   ইনলাইন সার্চ · ডেইলি রিপোর্ট · সেলার পেআউট · RBAC · অডিট · ব্যাকআপ · PWA
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ───────── ফিচার টগল (৯) ───────── */
+const FEATURE_LIST = ['spinWheel', 'leaderboard', 'supportTickets', 'cartReminder',
+  'depositBonus', 'liveFeed', 'resendLink', 'membershipGate', 'scheduledBroadcast',
+  'dailyReport', 'sellerPayout', 'inlineSearch', 'auditLog', 'boostSales', 'demoFeed',
+  'newProductPost', 'dailyHotSales', 'walletAutoPost'];
+
+async function featuresGet() {
+  const cfg = await cfgGet();
+  return Object.assign({}, cfg.features || {});
+}
+function featOn(features, key) {
+  const v = features ? features[key] : undefined;
+  return v !== false;   /* ডিফল্ট চালু */
+}
+
+/* ───────── অডিট লগ (১৮) ───────── */
+/* ───────── ১২) ডিপোজিট/উইথড্র হলে চ্যানেল+গ্রুপে অটো-পোস্ট ─────────
+   config: depositAutoPost / withdrawAutoPost (ডিফল্ট চালু), গ্রাহকের নাম গোপন রাখতে
+   config.maskPublicName === true দিলে নামের বদলে "একজন গ্রাহক" যাবে। */
+async function walletPublicPost(kind, user, amount, method, bonus) {
+  try {
+    const cfg = await cfgGet();
+    const features = cfg.features || {};
+    const flag = kind === 'deposit' ? cfg.depositAutoPost : cfg.withdrawAutoPost;
+    if (flag === false) return { skipped: 'বন্ধ' };
+    if (!featOn(features, 'walletAutoPost')) return { skipped: 'ফিচার বন্ধ' };
+    const targets = [];
+    if (cfg.channel) targets.push(cfg.channel);
+    if (cfg.notifyChatId && String(cfg.notifyChatId) !== String(cfg.channel)) targets.push(cfg.notifyChatId);
+    if (!targets.length) return { skipped: 'চ্যানেল/গ্রুপ সেট নেই' };
+    const shownName = cfg.maskPublicName === true ? 'একজন গ্রাহক'
+      : String((user && (user.firstName || user.telegramName)) || 'একজন গ্রাহক').slice(0, 20);
+    const text = kind === 'deposit'
+      ? AP.depositPost(shownName, amount, cfg, { bonus })
+      : AP.withdrawPost(shownName, amount, cfg, { method });
+    let okCount = 0;
+    for (const t of targets) {
+      const r = await AP.send(t, text, '', cfg, '', null);
+      if (r && r.ok) okCount++;
+    }
+    await audit('system', kind + 'AutoPost', { amount, okCount });
+    return { ok: okCount > 0, okCount };
+  } catch (e) { return { error: e.message }; }
+}
+
+async function audit(uid, action, detail) {
+  try {
+    await db.push('audit_log', {
+      uid: uid || '', action: String(action || '').slice(0, 40),
+      detail: typeof detail === 'string' ? detail.slice(0, 300) : JSON.stringify(detail || {}).slice(0, 300),
+      at: now(),
+    });
+    const all = await db.get('audit_log').catch(() => null) || {};
+    const keys = Object.keys(all);
+    if (keys.length > 400) {
+      const patch = {}; keys.sort().slice(0, keys.length - 300).forEach(k => { patch[k] = null; });
+      await db.update('audit_log', patch).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+/* ───────── ১) স্পিন হুইল ───────── */
+const SPIN_PRIZES = [
+  { amount: 0, weight: 30 }, { amount: 5, weight: 25 }, { amount: 10, weight: 20 },
+  { amount: 20, weight: 12 }, { amount: 30, weight: 8 }, { amount: 50, weight: 5 },
+];
+function spinPick() {
+  const total = SPIN_PRIZES.reduce((a, x) => a + x.weight, 0);
+  let r = Math.random() * total;
+  for (const p of SPIN_PRIZES) { r -= p.weight; if (r <= 0) return p.amount; }
+  return 0;
+}
+async function spinStatus(uid) {
+  const cfg = await cfgGet();
+  const features = cfg.features || {};
+  const user = await getUser(uid);
+  const last = num(user.lastSpin || 0);
+  const hours = num((cfg.spin && cfg.spin.cooldownHours) || 24);
+  const nextAt = last ? last + hours * 3600000 : 0;
+  const remains = Math.max(0, nextAt - now());
+  return {
+    enabled: featOn(features, 'spinWheel'),
+    canSpin: remains === 0,
+    nextAt, remainsHours: Math.ceil(remains / 3600000),
+    prizes: SPIN_PRIZES.map(p => p.amount),
+  };
+}
+async function spinPlay(uid) {
+  const cfg = await cfgGet();
+  const features = cfg.features || {};
+  if (!featOn(features, 'spinWheel')) return { error: 'স্পিন হুইল বন্ধ আছে' };
+  const st = await spinStatus(uid);
+  if (!st.canSpin) return { error: 'পরের স্পিন ' + st.remainsHours + ' ঘণ্টা পরে', nextAt: st.nextAt };
+
+  const amount = spinPick();
+  const user = await getUser(uid);
+  const bal = num(user.walletBalance);
+  const newBal = money(bal + amount);
+  await db.update('users/' + uid, { walletBalance: newBal, lastSpin: now(), totalSpinWon: money(num(user.totalSpinWon) + amount) });
+  if (amount > 0) {
+    await db.push('users/' + uid + '/wallet_ledger', { type: 'spin', amount, at: now(), note: 'স্পিন হুইল বোনাস' }).catch(() => {});
+    await db.push('notices/' + uid, {
+      title: '🎡 স্পিন বোনাস', message: money(amount) + ' ওয়ালেটে যোগ হয়েছে',
+      at: now(), read: false, link: 'wallet-deposit', type: 'wallet', level: 'success',
+    }).catch(() => {});
+  }
+  await db.push('spin_log', { uid, amount, at: now() }).catch(() => {});
+  return { won: amount, balance: newBal, nextAt: now() + 24 * 3600000 };
+}
+
+/* ───────── ২) লিডারবোর্ড ───────── */
+async function leaderboard() {
+  const users = listOf(await db.get('users').catch(() => null));
+  const rows = users.map(u => ({
+    uid: u._key,
+    name: (u.firstName || u.username || 'User').slice(0, 24),
+    photo: u.photoUrl || '',
+    refers: parseInt(u.totalRefers || 0, 10),
+    earned: money(num(u.totalEarned) + num(u.totalSpinWon)),
+  })).filter(r => r.refers > 0 || r.earned > 0)
+    .sort((a, b) => (b.refers - a.refers) || (b.earned - a.earned)).slice(0, 20);
+  return { rows, updatedAt: now(), total: rows.length };
+}
+
+/* ───────── ৩) সাপোর্ট টিকেট ───────── */
+async function createTicket(uid, body) {
+  const subject = clean(body.subject, 120), message = clean(body.message, 1500);
+  if (!subject) return { error: 'বিষয় লিখুন' };
+  if (!message) return { error: 'বার্তা লিখুন' };
+  const user = await getUser(uid);
+  const id = 'T' + now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 5).toUpperCase();
+  await db.set('support_tickets/' + id, {
+    id, uid, name: clean(user.firstName || 'User', 60), telegramId: String(user.telegramId || ''),
+    subject, status: 'open', createdAt: now(), updatedAt: now(),
+    messages: { m1: { from: 'user', text: message, at: now() } },
+  });
+  await db.push('notices/' + uid, {
+    title: '🎫 টিকেট তৈরি হয়েছে', message: subject + ' — #' + id,
+    at: now(), read: false, link: 'ticket', type: 'admin', level: 'info',
+  }).catch(() => {});
+  return { ticketId: id };
+}
+async function myTickets(uid) {
+  const all = listOf(await db.get('support_tickets').catch(() => null));
+  return {
+    tickets: all.filter(t => String(t.uid) === String(uid))
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 30)
+      .map(t => ({ id: t.id || t._key, subject: t.subject, status: t.status, at: t.updatedAt, count: Object.keys(t.messages || {}).length })),
+  };
+}
+async function ticketThread(uid, body) {
+  const id = clean(body.ticketId, 40);
+  const t = await db.get('support_tickets/' + id).catch(() => null);
+  if (!t) return { error: 'টিকেট পাওয়া যায়নি' };
+  if (String(t.uid) !== String(uid)) {
+    const admin = await L.isAdmin(uid, null);
+    if (!admin) return { error: 'এটা আপনার টিকেট নয়' };
+  }
+  return {
+    id, subject: t.subject, status: t.status,
+    messages: Object.entries(t.messages || {}).map(([k, m]) => Object.assign({ key: k }, m)).sort((a, b) => (a.at || 0) - (b.at || 0)),
+  };
+}
+/* অ্যাডমিন Telegram-এ Reply করলে এখান দিয়ে টিকেটে জমা হয় ও ইউজারকে যায় */
+async function ticketReplyFromTelegram(ticketId, text, adminName) {
+  const id = clean(ticketId, 40), body = clean(text, 1500);
+  if (!id || !body) return { error: 'খালি' };
+  const t = await db.get('support_tickets/' + id).catch(() => null);
+  if (!t) return { error: 'টিকেট নেই' };
+  const key = 'm' + (Object.keys(t.messages || {}).length + 1) + '_tg' + Math.random().toString(36).slice(2, 4);
+  await db.set('support_tickets/' + id + '/messages/' + key, { from: 'admin', text: body, at: now(), via: 'telegram' });
+  await db.update('support_tickets/' + id, { updatedAt: now(), status: 'answered' });
+  await db.push('notices/' + t.uid, {
+    title: '🎫 টিকেটে উত্তর এসেছে', message: t.subject + ' — #' + id,
+    at: now(), read: false, link: 'ticket', type: 'admin', level: 'success',
+  }).catch(() => {});
+  const chatId = String(t.telegramId || '').replace(/^tg/, '');
+  if (chatId) {
+    await L.tgApi('sendMessage', {
+      chat_id: chatId, parse_mode: 'HTML',
+      text: '<b>সাপোর্ট উত্তর</b>  <code>#' + id + '</code>\n\n' + body
+        + '\n\n<i>আরও লিখতে চাইলে মিনি-অ্যাপ → প্রোফাইল → সাপোর্ট টিকেট।</i>',
+    }).catch(() => {});
+  }
+  await audit('telegram', 'ticketReply', { ticketId: id, by: clean(adminName, 40) });
+  return { saved: true };
+}
+
+async function addTicketMessage(uid, body) {
+  const id = clean(body.ticketId, 40), text = clean(body.text, 1500);
+  if (!text) return { error: 'বার্তা লিখুন' };
+  const t = await db.get('support_tickets/' + id).catch(() => null);
+  if (!t) return { error: 'টিকেট পাওয়া যায়নি' };
+  const admin = await L.isAdmin(uid, null);
+  if (String(t.uid) !== String(uid) && !admin) return { error: 'এটা আপনার টিকেট নয়' };
+  const key = 'm' + (Object.keys(t.messages || {}).length + 1) + '_' + Math.random().toString(36).slice(2, 5);
+  await db.set('support_tickets/' + id + '/messages/' + key, { from: admin ? 'admin' : 'user', text, at: now() });
+  await db.update('support_tickets/' + id, { updatedAt: now(), status: admin ? 'answered' : 'open' });
+  if (admin) {
+    await db.push('notices/' + t.uid, {
+      title: '🎫 টিকেটে উত্তর এসেছে', message: t.subject,
+      at: now(), read: false, link: 'ticket', type: 'admin', level: 'success',
+    }).catch(() => {});
+    L.tgApi('sendMessage', { chat_id: String(t.telegramId || ''), parse_mode: 'HTML',
+      text: '🎫 <b>সাপোর্ট উত্তর</b>\n\n' + text }).catch(() => {});
+  }
+  return { saved: true, by: admin ? 'admin' : 'user' };
+}
+async function adminTickets() {
+  const all = listOf(await db.get('support_tickets').catch(() => null))
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 60)
+    .map(t => ({ id: t.id || t._key, uid: t.uid, name: t.name, subject: t.subject, status: t.status, at: t.updatedAt }));
+  return { tickets: all };
+}
+
+/* ───────── ৪) সেলার আর্নিং রিলিজ ───────── */
+async function adminSellerEarnings() {
+  const users = listOf(await db.get('users').catch(() => null));
+  const out = [];
+  for (const u of users.slice(0, 200)) {
+    const logs = listOf(await db.get('users/' + u._key + '/seller_logs').catch(() => null));
+    const pending = logs.filter(l => l.status === 'pending');
+    if (!pending.length) continue;
+    out.push({
+      uid: u._key, name: u.firstName || u.username || u._key,
+      pendingCount: pending.length, pendingAmount: money(pending.reduce((a, l) => a + num(l.amount), 0)),
+    });
+  }
+  return { sellers: out.sort((a, b) => b.pendingAmount - a.pendingAmount) };
+}
+async function adminReleaseEarnings(uid, body) {
+  const target = clean(body.uid, 100);
+  if (!target) return { error: 'uid দিন' };
+  const logs = listOf(await db.get('users/' + target + '/seller_logs').catch(() => null));
+  const pending = logs.filter(l => l.status === 'pending');
+  if (!pending.length) return { error: 'রিলিজ করার মতো আয় নেই' };
+  const total = money(pending.reduce((a, l) => a + num(l.amount), 0));
+  const u = await getUser(target);
+  const newBal = money(num(u.walletBalance) + total);
+  const patch = {}; pending.forEach(l => { patch[l._key + '/status'] = 'approved'; });
+  await db.update('users/' + target + '/seller_logs', patch);
+  await db.update('users/' + target, { walletBalance: newBal, totalEarned: money(num(u.totalEarned) + total) });
+  await db.push('users/' + target + '/wallet_ledger', { type: 'seller_release', amount: total, at: now(), note: 'সেলার আয় রিলিজ' }).catch(() => {});
+  await db.push('notices/' + target, {
+    title: '💸 সেলার আয় যোগ হয়েছে', message: money(total) + ' ওয়ালেটে',
+    at: now(), read: false, link: 'seller-sales', type: 'earn', level: 'success',
+  }).catch(() => {});
+  L.tgApi('sendMessage', { chat_id: String(u.telegramId || ''), parse_mode: 'HTML',
+    text: '💸 <b>সেলার আয় রিলিজ</b>\n\n' + money(total) + ' আপনার ওয়ালেটে যোগ হয়েছে।' }).catch(() => {});
+  await audit(uid, 'releaseEarnings', { target, total });
+  return { released: total, balance: newBal, count: pending.length };
+}
+
+/* ───────── ৫) কার্ট + রিমাইন্ডার ───────── */
+async function cartGet(uid) {
+  const c = await db.get('carts/' + uid).catch(() => null) || {};
+  const products = listOf(await db.get('products').catch(() => null));
+  const items = listOf(c.items || {}).map(it => {
+    const p = products.find(x => String(x._key) === String(it.productId)) || {};
+    return { productId: it.productId, qty: parseInt(it.qty || 1, 10), title: p.title || 'প্রোডাক্ট', price: priceOf(p), thumb: p.thumbnail || p.thumb || '' };
+  }).filter(x => x.productId);
+  return { items, total: money(items.reduce((a, x) => a + x.price * x.qty, 0)), updatedAt: c.updatedAt || 0 };
+}
+async function cartSet(uid, body) {
+  const pid = clean(body.productId, 80);
+  if (!pid) return { error: 'প্রোডাক্ট আইডি নেই' };
+  const c = await db.get('carts/' + uid).catch(() => null) || {};
+  const items = listOf(c.items || {}).slice();
+  const i = items.findIndex(x => String(x.productId) === String(pid));
+  if (body.remove === true) { if (i !== -1) items.splice(i, 1); }
+  else if (i === -1) items.push({ productId: pid, qty: 1 });
+  else items[i].qty = Math.max(1, parseInt(items[i].qty || 1, 10) + (parseInt(body.qty || 1, 10) || 1));
+  const obj = {};
+  items.forEach((x, n) => { obj['i' + n] = x; });
+  await db.set('carts/' + uid, { items: obj, updatedAt: now(), remindedAt: c.remindedAt || 0 });
+  return await cartGet(uid);
+}
+async function cartReminderTick() {
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'cartReminder')) return { skipped: 'cartReminder বন্ধ' };
+  const carts = listOf(await db.get('carts').catch(() => null));
+  let sent = 0;
+  for (const c of carts.slice(0, 100)) {
+    const uid = c._key;
+    const items = listOf(c.items || {});
+    if (!items.length) continue;
+    if (now() - num(c.updatedAt) < 2 * 3600000) continue;
+    if (num(c.remindedAt) && now() - num(c.remindedAt) < 24 * 3600000) continue;
+    const u = await getUser(uid);
+    if (!u.telegramId) continue;
+    const products = listOf(await db.get('products').catch(() => null));
+    const first = products.find(p => String(p._key) === String(items[0].productId)) || {};
+    await db.set('carts/' + uid + '/remindedAt', now()).catch(() => {});
+    await db.push('notices/' + uid, {
+      title: '🛒 কার্টে প্রোডাক্ট আছে', message: (first.title || '') + ' — এখনই কিনুন',
+      at: now(), read: false, link: '', type: 'order', level: 'info',
+    }).catch(() => {});
+    L.tgApi('sendMessage', { chat_id: String(u.telegramId), parse_mode: 'HTML',
+      text: '🛒 <b>আপনার কার্টে প্রোডাক্ট অপেক্ষা করছে</b>\n\n' + (first.title || '') +
+        '\n\nশেষ না করেই বেরিয়ে গেছেন — এখনই অর্ডার করুন।' }).catch(() => {});
+    sent++;
+  }
+  return { sent, checked: carts.length };
+}
+
+/* ───────── ৬) ডিপোজিট বোনাস (approve-এ হুক) ───────── */
+async function depositBonusCalc(amount) {
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'depositBonus')) return { bonus: 0, pct: 0 };
+  const d = cfg.depositBonus || {};
+  const min = num(d.min || 500), pct = num(d.percent || 0), cap = num(d.max || 0);
+  if (!pct || amount < min) return { bonus: 0, pct: 0 };
+  let bonus = money(amount * pct / 100);
+  if (cap && bonus > cap) bonus = cap;
+  return { bonus, pct };
+}
+
+/* ───────── ৭) লাইভ ফিড ───────── */
+async function pushLiveFeed(kind, text, extra) {
+  try {
+    await db.push('feed', Object.assign({ kind: kind || 'buy', text: String(text || '').slice(0, 140), at: now() }, extra || {}));
+    const all = await db.get('feed').catch(() => null) || {};
+    const keys = Object.keys(all);
+    if (keys.length > 80) {
+      const patch = {}; keys.sort().slice(0, keys.length - 50).forEach(k => { patch[k] = null; });
+      await db.update('feed', patch).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+/* ───────── ৮) ডেলিভারি লিংক রিসেন্ড ───────── */
+async function resendLink(uid, body) {
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'resendLink')) return { error: 'এই ফিচার বন্ধ আছে' };
+  const id = clean(body.orderId, 80);
+  const o = await db.get('orders/' + id).catch(() => null);
+  if (!o) return { error: 'অর্ডার পাওয়া যায়নি' };
+  if (String(o.userId) !== String(uid)) return { error: 'এটা আপনার অর্ডার নয়' };
+  if (o.status !== 'completed') return { error: 'অর্ডার এখনো সম্পন্ন হয়নি' };
+  const link = o.deliveredData || (o.productId ? String(((await db.get('products/' + o.productId).catch(() => null)) || {}).deliveryLink || '') : '');
+  if (!link) return { error: 'এই অর্ডারে কোনো ডেলিভারি লিংক নেই' };
+  const u = await getUser(uid);
+  const r = await L.tgApi('sendMessage', {
+    chat_id: String(u.telegramId || ''), parse_mode: 'HTML',
+    text: '🔗 <b>ডেলিভারি লিংক আবার পাঠানো হলো</b>\n\n' + (o.productTitle || '') + '\n\n<a href="' + link + '">এখানে ক্লিক করুন</a>',
+  });
+  await db.set('users/' + uid + '/purchased_links/' + id, { link, productTitle: o.productTitle || '', expiryTime: now() + 30 * 86400000 }).catch(() => {});
+  return { sent: !!(r && r.ok), link };
+}
+
+/* ───────── ১০) শিডিউলড ব্রডকাস্ট ───────── */
+async function scheduleBroadcast(uid, body) {
+  if (body.delete) { await db.set('broadcast_queue/' + clean(body.delete, 60), null); return { deleted: body.delete }; }
+  const at = num(body.sendAt);
+  if (!at) return { error: 'সময় দিন' };
+  const text = clean(body.text, 3000);
+  if (!text) return { error: 'বার্তা লিখুন' };
+  const id = await db.push('broadcast_queue', {
+    text, photo: clean(body.photo, 800), target: body.target === 'chat' ? 'chat' : 'channel',
+    sendAt: at, createdBy: uid, createdAt: now(), sent: false,
+  });
+  await audit(uid, 'scheduleBroadcast', { id, at });
+  return { queued: id, sendAt: at };
+}
+async function listBroadcastQueue() {
+  const all = listOf(await db.get('broadcast_queue').catch(() => null))
+    .sort((a, b) => (a.sendAt || 0) - (b.sendAt || 0)).slice(0, 50)
+    .map(q => ({ id: q._key, text: String(q.text || '').slice(0, 90), sendAt: q.sendAt, sent: !!q.sent, target: q.target }));
+  return { queue: all };
+}
+async function runBroadcastQueue() {
+  const cfg = await cfgGet();
+  const items = listOf(await db.get('broadcast_queue').catch(() => null)).filter(q => !q.sent && num(q.sendAt) <= now());
+  const ran = [];
+  for (const q of items.slice(0, 5)) {
+    const chatId = q.target === 'chat' ? (cfg.notifyChatId || '') : (cfg.channel || '');
+    if (!chatId) { ran.push({ id: q._key, error: 'চ্যাট সেট নেই' }); continue; }
+    const payload = { chat_id: chatId, parse_mode: 'HTML' };
+    const r = q.photo
+      ? await L.tgApi('sendPhoto', Object.assign({ photo: q.photo, caption: q.text }, payload))
+      : await L.tgApi('sendMessage', Object.assign({ text: q.text }, payload));
+    await db.update('broadcast_queue/' + q._key, { sent: true, sentAt: now(), ok: !!(r && r.ok) });
+    ran.push({ id: q._key, ok: !!(r && r.ok) });
+  }
+  return { ran };
+}
+
+/* ───────── ১১) সেগমেন্ট অডিয়েন্স ───────── */
+const SEGMENTS = {
+  all: 'সব ইউজার', new: 'নতুন (৭ দিনের কম)', active: 'সক্রিয় (৭ দিনে অর্ডার)',
+  big: 'বেশি খরচকারী (৳১০০০+)', referrers: 'রেফারার (১+ রেফার)', dormant: 'ঘুমন্ত (৩০ দিন+ নিষ্ক্রিয়)',
+};
+async function segmentUids(segment) {
+  const users = listOf(await db.get('users').catch(() => null));
+  const orders = listOf(await db.get('orders').catch(() => null));
+  const d7 = 7 * 86400000, d30 = 30 * 86400000;
+  const spent = {};
+  orders.filter(o => o.status === 'completed').forEach(o => {
+    spent[o.userId] = num(spent[o.userId]) + num(o.exactPriceNum);
+  });
+  const lastOrder = {};
+  orders.forEach(o => { const k = o.userId; if (!lastOrder[k] || num(o.timestamp) > num(lastOrder[k])) lastOrder[k] = num(o.timestamp); });
+  return users.filter(u => {
+    const uid = u._key;
+    if (segment === 'all') return true;
+    if (segment === 'new') return now() - num(u.joinDate) < d7;
+    if (segment === 'active') return lastOrder[uid] && now() - lastOrder[uid] < d7;
+    if (segment === 'big') return num(spent[uid]) >= 1000;
+    if (segment === 'referrers') return num(u.totalRefers) >= 1;
+    if (segment === 'dormant') return (!lastOrder[uid] || now() - lastOrder[uid] > d30) && now() - num(u.joinDate) > d30;
+    return true;
+  }).map(u => u._key);
+}
+async function segmentInfo() {
+  const out = [];
+  for (const k of Object.keys(SEGMENTS)) out.push({ key: k, label: SEGMENTS[k], count: (await segmentUids(k)).length });
+  return { segments: out };
+}
+
+/* ───────── ১২) A/B ব্রডকাস্ট ───────── */
+async function startAbTest(uid, body) {
+  const a = clean(body.textA, 3000), b = clean(body.textB, 3000), segment = clean(body.segment, 30) || 'all';
+  if (!a || !b) return { error: 'দুটো ভ্যারিয়েন্টই লিখুন' };
+  const uids = await segmentUids(segment);
+  if (!uids.length) return { error: 'এই সেগমেন্টে কেউ নেই' };
+  const half = Math.ceil(uids.length / 2);
+  const groupA = uids.slice(0, half), groupB = uids.slice(half);
+  const id = await db.push('broadcast_ab', {
+    textA: a, textB: b, segment, createdAt: now(), createdBy: uid,
+    auto: true, groupA: groupA.length, groupB: groupB.length,
+    results: { A: { sent: 0, clicked: 0 }, B: { sent: 0, clicked: 0 } },
+  });
+  /* ইন-অ্যাপ নোটিশ হিসেবে দুটি ভ্যারিয়েন্টে ভাগ করা */
+  const title = '📢 বিশেষ অফার';
+  for (const g of [{ list: groupA, variant: 'A', text: a }, { list: groupB, variant: 'B', text: b }]) {
+    for (const u of g.list.slice(0, 500)) {
+      await db.push('notices/' + u, { title, message: g.text, at: now(), read: false, link: '', type: 'admin', level: 'info', ab: id, variant: g.variant }).catch(() => {});
+    }
+    await db.update('broadcast_ab/' + id + '/results/' + g.variant, { sent: g.list.length });
+  }
+  return { abId: id, groupA: groupA.length, groupB: groupB.length };
+}
+async function abClick(uid, body) {
+  const abId = clean(body.abId, 60), variant = clean(body.variant, 1);
+  if (!abId || !variant) return { ok: false };
+  const cur = await db.get('broadcast_ab/' + abId + '/results/' + variant + '/clicked').catch(() => 0);
+  await db.set('broadcast_ab/' + abId + '/results/' + variant + '/clicked', num(cur) + 1).catch(() => {});
+  return { ok: true };
+}
+async function abStats() {
+  const all = listOf(await db.get('broadcast_ab').catch(() => null))
+    .sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 10)
+    .map(x => ({
+      id: x._key, segment: x.segment, at: x.createdAt,
+      a: x.results && x.results.A ? x.results.A : { sent: 0, clicked: 0 },
+      b: x.results && x.results.B ? x.results.B : { sent: 0, clicked: 0 },
+      winner: (function () {
+        const A = x.results && x.results.A ? num(x.results.A.clicked) : 0;
+        const B = x.results && x.results.B ? num(x.results.B.clicked) : 0;
+        return A === B ? 'tie' : (A > B ? 'A' : 'B');
+      })(),
+    }));
+  return { tests: all };
+}
+
+/* ───────── ১৩) চ্যানেল মেম্বারশিপ গেট ───────── */
+async function membershipStatus(uid) {
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'membershipGate')) return { required: false, joined: true };
+  const channel = String(cfg.channel || '').replace(/^@/, '');
+  if (!channel) return { required: false, joined: true };
+  const u = await getUser(uid);
+  const tgId = String(u.telegramId || '');
+  if (!tgId) return { required: false, joined: true };
+  const r = await L.tgApi('getChatMember', { chat_id: '@' + channel, user_id: tgId });
+  const st = r && r.ok && r.result ? String(r.result.status || '') : '';
+  const joined = ['creator', 'administrator', 'member', 'restricted'].indexOf(st) !== -1;
+  return { required: true, joined, channel: '@' + channel, status: st || 'unknown', joinUrl: 'https://t.me/' + channel };
+}
+async function adminAttendance(uid, body) {
+  await db.set('config/membershipGraceUntil', num(body && body.graceUntil) || 0);
+  return { saved: true };
+}
+
+/* ───────── ১৪) ইনলাইন সার্চ (বট → /api/tg hook) ───────── */
+async function inlineSearch(q) {
+  const query = String(q || '').trim().toLowerCase();
+  const products = listOf(await db.get('products').catch(() => null))
+    .filter(p => p.status !== 'hidden' && p.status !== 'draft');
+  const list = query ? products.filter(p => String(p.title || '').toLowerCase().indexOf(query) !== -1) : products;
+  return list.slice(0, 20).map(p => ({
+    id: p._key, title: p.title || '', desc: String(p.description || '').replace(/<[^>]+>/g, '').slice(0, 120),
+    thumb: p.thumbnail || p.thumb || '', price: priceOf(p),
+  }));
+}
+
+/* ───────── ১৫) ডেইলি রিপোর্ট ───────── */
+async function dailyReport() {
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'dailyReport')) return { skipped: 'dailyReport বন্ধ' };
+  const dayAgo = now() - 86400000;
+  const orders = listOf(await db.get('orders').catch(() => null));
+  const today = orders.filter(o => num(o.timestamp) >= dayAgo);
+  const completed = today.filter(o => o.status === 'completed');
+  const revenue = completed.reduce((a, o) => a + num(o.exactPriceNum), 0);
+  const users = listOf(await db.get('users').catch(() => null));
+  const newUsers = users.filter(u => num(u.joinDate) >= dayAgo).length;
+  const deposits = listOf(await db.get('deposits').catch(() => null)).filter(d => num(d.at) >= dayAgo);
+  const cur = cfg.currencySymbol || '৳';
+  const text = '📊 <b>দৈনিক রিপোর্ট — ADBOX Tele SHOP</b>\n\n'
+    + '🛒 নতুন অর্ডার: <b>' + today.length + '</b> (সম্পন্ন ' + completed.length + ')\n'
+    + '💰 আয়: <b>' + cur + money(revenue) + '</b>\n'
+    + '👤 নতুন ইউজার: <b>' + newUsers + '</b>\n'
+    + '💳 ডিপোজিট রিকোয়েস্ট: <b>' + deposits.length + '</b>\n'
+    + '⏳ অপেক্ষমাণ অর্ডার: <b>' + orders.filter(o => o.status === 'pending').length + '</b>';
+  const target = cfg.notifyChatId || '';
+  if (target) await L.tgApi('sendMessage', { chat_id: target, parse_mode: 'HTML', text }).catch(() => {});
+  await db.set('config/lastDailyReportAt', now()).catch(() => {});
+  return { sent: !!target, orders: today.length, revenue, newUsers };
+}
+
+/* ───────── ১৬) সেলার পেআউট রিকোয়েস্ট ───────── */
+async function sellerPayoutRequest(uid, body) {
+  const cfg = await cfgGet();
+  if (!featOn(cfg.features, 'sellerPayout')) return { error: 'এই ফিচার বন্ধ' };
+  const amount = money(body.amount), method = clean(body.method, 40) || 'bKash', account = clean(body.account, 120);
+  if (!amount || amount <= 0) return { error: 'পরিমাণ দিন' };
+  if (!account) return { error: 'অ্যাকাউন্ট নম্বর দিন' };
+  const logs = listOf(await db.get('users/' + uid + '/seller_logs').catch(() => null));
+  const approved = logs.filter(l => l.status === 'approved').reduce((a, l) => a + num(l.amount), 0);
+  const requested = listOf(await db.get('seller_payout_requests').catch(() => null))
+    .filter(r => String(r.uid) === String(uid) && r.status !== 'rejected')
+    .reduce((a, r) => a + num(r.amount), 0);
+  const available = money(approved - requested);
+  if (amount > available) return { error: 'উপলব্ধ সেলার আয় ' + available + ' মাত্র' };
+  const id = await db.push('seller_payout_requests', { uid, amount, method, account, status: 'pending', at: now() });
+  await db.push('notices/' + uid, { title: '💸 পেআউট অনুরোধ', message: money(amount) + ' — যাচাই হচ্ছে', at: now(), read: false, link: 'seller-sales', type: 'earn', level: 'info' }).catch(() => {});
+  return { requestId: id, available: money(available - amount) };
+}
+async function adminPayouts() {
+  const all = listOf(await db.get('seller_payout_requests').catch(() => null))
+    .sort((a, b) => num(b.at) - num(a.at)).slice(0, 60)
+    .map(r => ({ id: r._key, uid: r.uid, amount: num(r.amount), method: r.method, account: r.account, status: r.status, at: r.at }));
+  return { payouts: all };
+}
+async function adminSetPayout(uid, body) {
+  const id = clean(body.id, 60), st = clean(body.status, 20);
+  if (['approved', 'rejected'].indexOf(st) === -1) return { error: 'ভুল স্ট্যাটাস' };
+  const r = await db.get('seller_payout_requests/' + id).catch(() => null);
+  if (!r) return { error: 'পাওয়া যায়নি' };
+  if (r.status !== 'pending') return { error: 'আগেই প্রসেস হয়েছে' };
+  await db.update('seller_payout_requests/' + id, { status: st, at2: now(), note: clean(body.note, 200) });
+  await db.push('notices/' + r.uid, {
+    title: st === 'approved' ? '✅ পেআউট অনুমোদিত' : '❌ পেআউট বাতিল',
+    message: num(r.amount) + ' — ' + (r.method || ''), at: now(), read: false,
+    link: 'seller-sales', type: 'earn', level: st === 'approved' ? 'success' : 'error',
+  }).catch(() => {});
+  await audit(uid, 'setPayout', { id, st });
+  return { updated: true, status: st };
+}
+
+/* ───────── ১৭) RBAC — একাধিক অ্যাডমিন রোল ───────── */
+const ROLE_PERMS = {
+  full: ['*'],
+  orders: ['adminOrders', 'adminSetOrder', 'adminOverview'],
+  wallet: ['adminDeposits', 'adminSetDeposit', 'adminWithdrawals', 'adminSetWithdraw', 'adminUsers', 'adminSetUser', 'adminPayouts', 'adminSetPayout'],
+  catalog: ['saveProduct', 'deleteProduct', 'adminSubmissions', 'adminReviewSubmission', 'adminMethods'],
+  marketing: ['adminBroadcast', 'adminNotice', 'scheduleBroadcast', 'abStats', 'startAbTest', 'segmentInfo'],
+  support: ['adminTickets', 'addTicketMessage'],
+};
+async function adminRolesList() {
+  const owners = listOf(await db.get('admins').catch(() => null))
+    .map(a => ({ uid: a._key, role: typeof a === 'object' ? (a.role || 'full') : 'full' }));
+  return { roles: Object.keys(ROLE_PERMS), owners, perms: ROLE_PERMS };
+}
+async function adminSetRole(uid, body) {
+  const target = clean(body.uid, 100), role = clean(body.role, 20) || 'full';
+  if (!target) return { error: 'uid দিন' };
+  if (!ROLE_PERMS[role]) return { error: 'ভুল রোল' };
+  if ((await L.adminRole(uid)) !== 'full') return { error: 'শুধু ফুল অ্যাডমিন রোল দিতে পারেন' };
+  if (String(target) === String(uid)) return { error: 'নিজের রোল বদলানো যাবে না' };
+  const exists = await db.get('users/' + target).catch(() => null);
+  if (!exists) return { error: 'এই uid-এর কোনো ইউজার নেই' };
+  /* ⚠️ শুধু verified নোড — ব্রাউজার থেকে সরাসরি লেখা যায় না (rules-এ .write false) */
+  await db.set('auth/users/' + target + '/customClaims', { admin: true, role, at: now(), by: uid });
+  await db.set('config/adminRoles/' + target, { role, at: now(), by: uid });
+  await audit(uid, 'setRole', { target, role });
+  return { saved: true, uid: target, role };
+}
+
+/* ═══ অ্যাডমিন তালিকা — শুধু verified সূত্র (.env / Admin SDK নোড) ═══ */
+async function adminAdminList(actorUid) {
+  const panel = listOf(await db.get('config/adminRoles').catch(() => null))
+    .map(r => ({ uid: r._key, role: (r && r.role) || 'full', source: 'panel' }));
+  const envUids = String(process.env.ADMIN_UIDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const envTg = String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const envUsers = listOf(await db.get('users').catch(() => null))
+    .filter(u => envTg.indexOf(String(u.telegramId || '').replace(/^tg/, '')) !== -1)
+    .map(u => ({ uid: u._key, role: 'full', source: 'env-tg', fixed: true }));
+  const merged = {};
+  envUids.forEach(u => { merged[u] = { uid: u, role: 'full', source: 'env', fixed: true }; });
+  envUsers.forEach(u => { if (!merged[u.uid]) merged[u.uid] = u; });
+  panel.forEach(r => { merged[r.uid] = Object.assign({}, merged[r.uid] || {}, r); });
+  return {
+    admins: Object.values(merged), roles: Object.keys(ROLE_PERMS), perms: ROLE_PERMS,
+    me: { uid: actorUid, role: await L.adminRole(actorUid) },
+  };
+}
+
+/* ═══ নিজের রোল/অনুমতি (ক্লায়েন্ট মেনু দেখানোর জন্য) ═══ */
+async function myAdminInfo(uid) {
+  const role = await L.adminRole(uid);
+  if (!role) return { isAdmin: false, role: null, perms: [] };
+  return { isAdmin: true, role, perms: L.permsOf(role), verified: true };
+}
+/* ───────── ১৯) DB ব্যাকআপ ───────── */
+/* ১৫) অ্যাডমিন → ইউজার সরাসরি মেসেজ (অ্যাপের ভেতরে + Telegram-এ) */
+async function adminMessageUser(uid, body) {
+  const target = clean(body.uid, 100), text = clean(body.text, 1500);
+  if (!target) return { error: 'ইউজার বাছুন' };
+  if (!text) return { error: 'বার্তা লিখুন' };
+  const u = await db.get('users/' + target).catch(() => null);
+  if (!u) return { error: 'ইউজার পাওয়া যায়নি' };
+  await db.push('notices/' + target, {
+    title: clean(body.subject, 60) || 'অ্যাডমিনের বার্তা', message: text,
+    at: now(), read: false, link: '', type: 'admin', level: 'info',
+  }).catch(() => {});
+  let tgOk = false;
+  const chatId = String(u.telegramId || '').replace(/^tg/, '');
+  if (chatId && body.viaTelegram !== false) {
+    const r = await L.tgApi('sendMessage', {
+      chat_id: chatId, parse_mode: 'HTML',
+      text: '<b>' + (clean(body.subject, 60) || 'অ্যাডমিনের বার্তা') + '</b>\n\n' + text + '\n\n<i>— ' + (await cfgGet()).storeName + '</i>',
+    }).catch(() => null);
+    tgOk = !!(r && r.ok);
+  }
+  await audit(uid, 'messageUser', { target, tgOk });
+  return { sent: true, inApp: true, telegram: tgOk };
+}
+
+/* ১৩) অ্যাডমিন চাইলে সাথে সাথে হট-সেল ডাইজেস্ট / নতুন প্রোডাক্ট পোস্ট পাঠাতে পারবে */
+async function adminRunHotDigest() {
+  const cfg = await cfgGet();
+  const list = listOf(await db.get('products').catch(() => null))
+    .filter(p => p && p.status !== 'draft' && p.status !== 'hidden' && num(p.soldCount) > 0);
+  if (!list.length) return { okCount: 0, targets: 0, reason: 'বিক্রি হওয়া প্রোডাক্ট নেই' };
+  const targets = [];
+  if (cfg.channel) targets.push(cfg.channel);
+  if (cfg.notifyChatId && String(cfg.notifyChatId) !== String(cfg.channel)) targets.push(cfg.notifyChatId);
+  if (cfg.hotSalesToUsers === true) {
+    const users = listOf(await db.get('users').catch(() => null));
+    users.filter(u => u && u.telegramId && u.botBlocked !== true).slice(0, 500).forEach(u => targets.push(String(u.telegramId)));
+  }
+  if (!targets.length) return { okCount: 0, targets: 0, reason: 'চ্যানেল/গ্রুপ সেট নেই' };
+  const top = list.slice().sort((a, b) => parseInt(b.soldCount || 0, 10) - parseInt(a.soldCount || 0, 10))[0];
+  let okCount = 0;
+  for (const t of targets) {
+    const r = await AP.send(t, AP.hotSalesDigest(list, cfg), AP.imgOf(top, cfg), cfg, '', null);
+    if (r && r.ok) okCount++;
+    await new Promise(z => setTimeout(z, 40));
+  }
+  await db.update('config', { lastHotDailyAt: now() }).catch(() => {});
+  await audit('admin', 'runHotDigest', { okCount, targets: targets.length });
+  return { okCount, targets: targets.length };
+}
+
+async function adminAuditLog() {
+  const all = listOf(await db.get('audit_log').catch(() => null))
+    .sort((a, b) => num(b.at) - num(a.at)).slice(0, 80)
+    .map(a => ({ by: a.by || a.uid || 'admin', action: a.action, at: a.at, meta: a.meta || a.detail }));
+  return { events: all };
+}
+async function adminBackup(uid) {
+  const nodes = ['config', 'users', 'products', 'orders', 'deposits', 'withdraw_requests',
+    'submitted_products', 'reviews', 'notices', 'carts', 'support_tickets', 'broadcast_queue', 'leaderboard'];
+  const dump = { at: now(), version: 'v2', nodes: {} };
+  for (const n of nodes) {
+    dump.nodes[n] = await db.get(n).catch(() => null);
+  }
+  const compact = { at: dump.at, version: dump.version, counts: {} };
+  Object.keys(dump.nodes).forEach(k => {
+    const v = dump.nodes[k];
+    compact.counts[k] = v ? Object.keys(v).length : 0;
+  });
+  await db.set('backups/' + Math.floor(now() / 1000), compact).catch(() => {});
+  await audit(uid, 'backup', compact.counts);
+  const json = JSON.stringify(dump);
+  return { counts: compact.counts, sizeKb: Math.round(json.length / 1024), dump: json.length < 900000 ? json : null, tooBig: json.length >= 900000 };
+}
+
+/* ───────── ৯) ফিচার টগল (অ্যাডমিন) ───────── */
+async function adminFeatures(uid, body) {
+  if (!body || body.features === undefined) {
+    const cfg = await cfgGet();
+    return { features: Object.assign({}, cfg.features || {}), available: FEATURE_LIST };
+  }
+  const next = {};
+  FEATURE_LIST.forEach(k => {
+    if (body.features && body.features[k] !== undefined) next[k] = body.features[k] !== false;
+  });
+  await db.update('config', { features: Object.assign({}, (await cfgGet()).features || {}, next) });
+  if (body.depositBonus !== undefined) {
+    await db.set('config/depositBonus', {
+      min: num(body.depositBonus.min || 500), percent: num(body.depositBonus.percent || 0), max: num(body.depositBonus.max || 0),
+    });
+  }
+  if (body.spin !== undefined) await db.set('config/spin', { cooldownHours: num(body.spin.cooldownHours || 24) });
+  await audit(uid, 'setFeatures', next);
+  return { saved: true, features: next };
+}
+
+/* ───────── boostSales (পুরনো ফিচার — অটো প্রোমো + সোশ্যাল প্রুফ) ───────── */
+async function boostSales(uid, body) {
+  const cfg = await cfgGet();
+  const kind = clean(body.kind, 30) || 'featured';
+  const chatId = clean(body.chatId, 80) || cfg.channel || cfg.notifyChatId || '';
+  if (!chatId) return { error: 'চ্যানেল সেট নেই' };
+  const products = listOf(await db.get('products').catch(() => null)).filter(p => p.status !== 'hidden' && p.status !== 'draft');
+  if (!products.length) return { error: 'কোনো প্রোডাক্ট নেই' };
+  const pickOne = kind === 'top'
+    ? products.slice().sort((a, b) => parseInt(b.soldCount || 0, 10) - parseInt(a.soldCount || 0, 10))[0]
+    : products[Math.floor(Math.random() * products.length)];
+  const cur = cfg.currencySymbol || '৳';
+  const price = priceOf(pickOne);
+  const text = '🔥 <b>' + (pickOne.title || '') + '</b>\n\n💰 ' + cur + price + '\n\n📱 মিনি-অ্যাপে অর্ডার করুন।';
+  const botUser = (cfg.botUsername || 'adboxshopbot').replace(/^@/, '');
+  const markup = { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: cfg.miniAppUrl || ('https://' + botUser + '.t.me') } }]] };
+  const r = pickOne.thumbnail
+    ? await L.tgApi('sendPhoto', { chat_id: chatId, photo: pickOne.thumbnail, caption: text, parse_mode: 'HTML', reply_markup: markup })
+    : await L.tgApi('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', reply_markup: markup });
+  /* সোশ্যাল প্রুফ বুস্ট (পুরনো ফিচার — চাইলে বন্ধ) */
+  const fakeOn = !(cfg.features && cfg.features.boostSales === false);
+  if (fakeOn && r && r.ok) {
+    await db.update('products/' + pickOne._key, { soldCount: parseInt(pickOne.soldCount || 0, 10) + 1 + Math.floor(Math.random() * 3) }).catch(() => {});
+  }
+  await db.push('broadcast_log', { boost: true, chatId, ok: !!(r && r.ok), at: now() }).catch(() => {});
+  await audit(uid, 'boostSales', { productId: pickOne._key, ok: !!(r && r.ok) });
+  return { ok: !!(r && r.ok), product: pickOne.title, chatId, error: r && !r.ok ? r.description : undefined };
 }
 
 /* ───────────────────── ROUTER ───────────────────── */
@@ -866,6 +1889,10 @@ module.exports = async (req, res) => {
 
   /* লগইন ছাড়া */
   if (action === 'store') { try { return L.ok(res, await publicStore()); } catch (e) { return L.fail(res, e.message, 500); } }
+  if (action === 'supportInfo') { try { return L.ok(res, await supportInfo()); } catch (e) { return L.fail(res, e.message, 500); } }
+  if (action === 'features') { try { const cfg = await cfgGet(); return L.ok(res, { features: Object.assign({}, cfg.features || {}), spin: cfg.spin || {}, depositBonus: cfg.depositBonus || {} }); } catch (e) { return L.fail(res, e.message, 500); } }
+  if (action === 'leaderboard') { try { return L.ok(res, await leaderboard()); } catch (e) { return L.fail(res, e.message, 500); } }
+  if (action === 'inlineSearch') { try { return L.ok(res, { results: await inlineSearch((req.query && req.query.q) || body.q) }); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'branding') { try { return L.ok(res, await publicBranding()); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'ping') return L.ok(res, { now: now(), v: 'v2.1' });
   if (action === 'reviewsFor') { try { return L.ok(res, await reviewsFor(body)); } catch (e) { return L.fail(res, e.message, 500); } }
@@ -878,12 +1905,18 @@ module.exports = async (req, res) => {
 
     switch (action) {
       case 'me': return out(res, await me(uid));
+      case 'myAdminInfo': return out(res, await myAdminInfo(uid));
+      case 'supportThreadTest': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return L.ok(res, await supportThreadTest(uid)); }
       case 'updateProfile': return out(res, await updateProfile(uid, body));
       case 'wishlistToggle': return out(res, await toggleWishlist(uid, body));
       case 'orders': return out(res, await listOrders(uid));
       case 'buy': return out(res, await buy(uid, body));
       case 'notices': return out(res, await listNotices(uid));
       case 'noticesRead': return out(res, await markNoticesRead(uid));
+      case 'markWelcomed': return out(res, await markWelcomed(uid));
+      case 'supportMessage': return out(res, await supportMessage(uid, body));
+      case 'supportThreadMessage': return out(res, await supportThreadMessage(uid, body));
+      case 'mySupportChat': return out(res, await mySupportChat(uid));
       case 'submitExtraInfo': return out(res, await submitExtraInfo(uid, body));
       case 'submitReview': return out(res, await submitReview(uid, body));
       case 'reviewsFor': return out(res, await reviewsFor(body));
@@ -896,6 +1929,26 @@ module.exports = async (req, res) => {
       case 'sellerSubmit': return out(res, await sellerSubmit(uid, body));
       case 'saveProduct': return out(res, await saveProduct(uid, isAdminUser, body));
       case 'deleteProduct': return out(res, await deleteProduct(uid, isAdminUser, body));
+      case 'spinStatus': return out(res, await spinStatus(uid));
+      case 'spinPlay': return out(res, await spinPlay(uid));
+      case 'leaderboard': return out(res, await leaderboard());
+      case 'createTicket': return out(res, await createTicket(uid, body));
+      case 'myTickets': return out(res, await myTickets(uid));
+      case 'ticketThread': return out(res, await ticketThread(uid, body));
+      case 'addTicketMessage': return out(res, await addTicketMessage(uid, body));
+      case 'cartGet': return out(res, await cartGet(uid));
+      case 'cartSet': return out(res, await cartSet(uid, body));
+      case 'resendLink': return out(res, await resendLink(uid, body));
+      case 'membershipStatus': return out(res, await membershipStatus(uid));
+      case 'sellerPayoutRequest': return out(res, await sellerPayoutRequest(uid, body));
+      case 'segmentsForMe': return out(res, await segmentInfo());
+      case 'abClick': return out(res, await abClick(uid, body));
+      case 'scheduleBroadcast': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await scheduleBroadcast(uid, body)); }
+      case 'listBroadcastQueue': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await listBroadcastQueue()); }
+      case 'segmentInfo': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await segmentInfo()); }
+      case 'startAbTest': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await startAbTest(uid, body)); }
+      case 'abStats': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await abStats()); }
+      case 'boostSales': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await boostSales(uid, body)); }
       default: break;
     }
 
@@ -906,7 +1959,7 @@ module.exports = async (req, res) => {
         case 'adminOrders': return out(res, await adminOrders(body));
         case 'adminSetOrder': return out(res, await adminSetOrder(body));
         case 'adminUsers': return out(res, await adminUsers(body));
-        case 'adminSetUser': return out(res, await adminSetUser(body));
+        case 'adminSetUser': return out(res, await adminSetUser(uid, body));
         case 'adminDeposits': return out(res, await adminDeposits());
         case 'adminSetDeposit': return out(res, await adminSetDeposit(body));
         case 'adminWithdrawals': return out(res, await adminWithdrawals());
@@ -917,7 +1970,22 @@ module.exports = async (req, res) => {
       case 'adminMethods': return out(res, await adminMethods(body));
         case 'adminBroadcast': return out(res, await adminBroadcast(body));
         case 'adminNotice': return out(res, await adminNotice(body));
-        case 'adminSetAdmins': return out(res, await adminSetAdmins(body));
+        case 'adminSetAdmins': return out(res, await adminSetAdmins(uid, body));
+              case 'adminSellerEarnings': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSellerEarnings()); }
+              case 'adminReleaseEarnings': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminReleaseEarnings(uid, body)); }
+              case 'adminTickets': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminTickets()); }
+              case 'adminPayouts': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminPayouts()); }
+              case 'adminSetPayout': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSetPayout(uid, body)); }
+              case 'adminRoles': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminAdminList(uid)); }
+              case 'adminSetRole': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSetRole(uid, body)); }
+              case 'adminBackup': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBackup(uid)); }
+              case 'adminFeatures': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminFeatures(uid, body)); }
+              case 'adminAuditLog': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminAuditLog()); }
+              case 'adminDailyReport': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await dailyReport()); }
+              case 'adminRunQueue': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await runBroadcastQueue()); }
+              case 'adminRunHotDigest': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminRunHotDigest()); }
+              case 'adminMessageUser': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminMessageUser(uid, body)); }
+
         default: return L.fail(res, 'অজানা অ্যাডমিন action: ' + action, 404);
       }
     }
@@ -927,3 +1995,9 @@ module.exports = async (req, res) => {
     return L.fail(res, (e && e.message) || e, 500);
   }
 };
+
+/* tg.js-এর জন্য */
+module.exports.ticketReplyFromTelegram = ticketReplyFromTelegram;
+module.exports.threadReplyToUser = threadReplyToUser;
+module.exports.ensureThread = ensureThread;
+module.exports.notifyAdminsOfTicket = notifyAdminsOfTicket;

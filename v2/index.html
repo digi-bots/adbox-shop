@@ -197,7 +197,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 .premium-card{background:linear-gradient(180deg,var(--surface) 0%,#0B0F19 100%);border:1px solid var(--line);
  border-radius:16px;padding:16px;margin-bottom:13px}
 .tab-controls{display:flex;background:var(--surface);padding:4px;border-radius:12px;border:1px solid var(--line);gap:3px;margin-bottom:13px}
-.tab-controls.scroll-x{overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.tab-controls.scroll-x{overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior-x:contain}
 .tab-controls.scroll-x::-webkit-scrollbar{display:none}
 .tab-controls.scroll-x .tab-btn{flex:0 0 auto;padding:9px 13px}
 .tab-btn{flex:1;padding:9px 4px;border:none;background:transparent;color:var(--muted);font-weight:600;
@@ -247,6 +247,67 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 .review-item{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:7px}
 .star-row{color:#F59E0B;font-size:1.5rem;letter-spacing:5px;cursor:pointer;text-align:center}
 .avatar-lg{width:78px;height:78px;border-radius:50%;border:3px solid var(--primary);object-fit:cover;margin-bottom:8px}
+/* ══════════ অ্যাডমিন: সাইড মেনু + স্ক্রল বাটন ══════════ */
+.adm-tabbar{display:flex;align-items:center;gap:5px;margin-bottom:13px}
+.adm-tabbar .tab-controls{margin-bottom:0;flex:1;min-width:0}
+.adm-scroll-btn{flex:0 0 auto;width:38px;height:40px;border-radius:11px;border:1px solid rgba(139,92,246,.45);background:rgba(139,92,246,.16);color:#C4B5FD;display:grid;place-items:center;font-size:.86rem;cursor:pointer;transition:.18s;-webkit-tap-highlight-color:transparent}
+.adm-scroll-btn:active{transform:scale(.9);background:rgba(139,92,246,.34);color:#fff}
+.adm-scroll-btn.off{opacity:.32;pointer-events:none}
+.adm-tabbar .tab-controls{cursor:grab}
+.adm-tabbar .tab-controls:active{cursor:grabbing}
+.adm-topline{display:flex;gap:7px;margin-bottom:10px}
+.adm-side,.adm-menu-fab,.adm-menu-backdrop,.adm-hide-side{display:none}
+.adm-menu-fab{align-items:center;gap:7px;padding:8px 14px;border-radius:11px;border:1px solid rgba(139,92,246,.5);
+  background:rgba(139,92,246,.18);color:#C4B5FD;font-size:.78rem;font-weight:700;font-family:inherit;cursor:pointer;transition:.16s;-webkit-tap-highlight-color:transparent}
+.adm-menu-fab:hover{background:rgba(139,92,246,.3);color:#fff}
+.adm-menu-fab:active{transform:scale(.95)}
+.adm-menu-fab i{font-size:.76rem}
+@media(max-width:999px){.adm-menu-fab#admMenuFab{display:inline-flex}}
+@media(min-width:1000px){#admHideSideBtn{display:inline-flex}}
+.adm-nav{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font-size:.83rem;font-weight:600;text-align:left;cursor:pointer;transition:.16s;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.adm-nav i{width:17px;text-align:center;font-size:.78rem;flex:0 0 17px}
+.adm-nav:hover{background:rgba(139,92,246,.12);color:#fff}
+.adm-nav.on{background:linear-gradient(135deg,rgba(139,92,246,.32),rgba(59,130,246,.18));color:#fff;box-shadow:inset 0 0 0 1px rgba(139,92,246,.45)}
+.adm-side-close{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:8px;padding:9px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.04);color:var(--muted);font-size:.78rem;font-family:inherit;cursor:pointer}
+@media(min-width:1000px){.adm-side-close{display:none}}
+
+.adm-role-tag{font-size:.58rem;padding:2px 8px;border-radius:99px;background:rgba(139,92,246,.22);color:#C4B5FD;font-weight:800;text-transform:uppercase}
+@media(min-width:1000px){
+  #admin-page{padding:16px}
+  #admin-page.active{display:flex;gap:16px;align-items:flex-start}
+  #admin-page .page-header-box{display:none}
+  .adm-wrap{flex:1;min-width:0}
+  .adm-hide-side{display:inline-flex}
+  .adm-side{display:flex;flex-direction:column;gap:3px;position:sticky;top:10px;width:212px;flex:0 0 212px;
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:9px;max-height:calc(100vh - 28px);overflow-y:auto}
+  .adm-side-head{display:flex;align-items:center;gap:7px;font-size:.8rem;color:#C4B5FD;padding:6px 8px 10px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:5px}
+  body.adm-side-off .adm-side{display:none}
+  body.adm-side-off #admin-page{gap:0}
+}
+@media(max-width:999px){
+  .adm-hide-side{display:none!important}
+  .adm-side .adm-nav{padding:12px 13px;font-size:.86rem}
+  .adm-side{display:none;position:fixed;top:0;left:0;bottom:0;width:264px;z-index:9999;flex-direction:column;gap:3px;
+    background:#12101c;border-right:1px solid rgba(139,92,246,.3);padding:14px 10px;overflow-y:auto;box-shadow:18px 0 50px rgba(0,0,0,.65)}
+  .adm-menu-backdrop{display:none;position:fixed;inset:0;background:rgba(4,3,10,.66);z-index:9998}
+  body.adm-menu-open .adm-side{display:flex;animation:admSlide .22s ease-out}
+  body.adm-menu-open .adm-menu-backdrop{display:block}
+}
+@keyframes admSlide{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+
+.security-note{display:flex;gap:8px;align-items:flex-start;font-size:.68rem;line-height:1.5;color:#9CA3AF;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.28);border-radius:10px;padding:9px 10px;margin-bottom:10px}
+.security-note i{color:#C4B5FD;margin-top:2px}
+.security-note code{font-size:.64rem;color:#C4B5FD;background:rgba(0,0,0,.28);padding:1px 4px;border-radius:4px}
+/* ডেস্কটপে অ্যাডমিন প্যানেল পুরো চওড়া */
+@media(min-width:1000px){
+  body.adm-wide #app{max-width:min(1520px,calc(100vw - 20px))}
+  body.adm-wide .bottom-nav{display:none}
+  body.adm-wide #app{padding-bottom:26px}
+  body.adm-wide .adm-wrap{display:flex;flex-direction:column}
+  body.adm-wide .adm-tabbar{order:0}
+  body.adm-wide .adm-topline{order:1;margin-top:-4px}
+  body.adm-wide #admBody{order:2;width:100%}
+}
 </style>
 </head>
 <body>
@@ -306,6 +367,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
     </div>
     <div style="display:flex;gap:7px">
       <button class="icon-btn" id="adminBtn" onclick="switchPage('admin-page')" style="display:none;background:rgba(139,92,246,.2);border-color:rgba(139,92,246,.5);color:#C4B5FD"><i class="fas fa-shield-halved"></i></button>
+      <button class="icon-btn" onclick="openCart()"><i class="fas fa-cart-shopping"></i><span id="cartBadge" class="badge-dot" style="display:none">0</span></button>
       <button class="icon-btn" onclick="openNoticeModal()"><i class="fas fa-bell"></i><span id="notice-badge" class="badge-dot" style="display:none">0</span></button>
     </div>
   </header>
@@ -319,6 +381,9 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
           <span id="marqueeText">🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।</span>
           <span aria-hidden="true" id="marqueeText2">🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।</span>
         </div>
+      </div>
+      <div id="liveFeedBar" class="hide" style="display:flex;align-items:center;gap:7px;font-size:.72rem;color:#94A3B8;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);border-radius:10px;padding:7px 10px;margin-bottom:10px">
+        <i class="fas fa-bolt" style="color:#10B981"></i><span id="liveFeedText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
       <div class="category-slider-container"><ul class="category-list" id="category-list"></ul></div>
       <div class="search-container">
@@ -412,6 +477,27 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <div id="coupon-list-container"></div>
       </div>
 
+      <div class="premium-card" id="spinCard" style="border-color:rgba(245,158,11,.4);background:linear-gradient(180deg,rgba(245,158,11,.12) 0%,#0B0F19 100%)">
+        <div class="flex-between mb-2">
+          <h3 style="font-size:1rem;color:#FCD34D"><i class="fas fa-dharmachakra"></i> ডেইলি স্পিন</h3>
+          <span class="badge" style="background:rgba(245,158,11,.2);color:#FCD34D">ফ্রি বোনাস</span>
+        </div>
+        <p class="text-muted" style="font-size:.79rem;margin-bottom:11px">দিনে একবার ঘুরিয়ে ৳৫–৫০ ওয়ালেট বোনাস জিতুন।</p>
+        <div id="spinWheelBox" style="text-align:center">
+          <div id="spinFace" style="font-size:2.4rem;margin-bottom:8px;transition:transform .6s ease-out">🎡</div>
+          <button id="spinBtn" class="action-btn btn-primary block-btn" style="padding:11px;font-size:.86rem" onclick="doSpin()"><i class="fas fa-play"></i> স্পিন করুন</button>
+          <div id="spinNote" class="text-muted" style="font-size:.72rem;margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div class="premium-card">
+        <div class="flex-between mb-2">
+          <h3 style="font-size:1rem"><i class="fas fa-trophy text-warning"></i> লিডারবোর্ড</h3>
+          <span class="badge bg-primary">টপ ২০</span>
+        </div>
+        <div id="leaderboardBox"><div class="text-muted" style="font-size:.78rem;text-align:center"><i class="fas fa-spinner fa-spin"></i></div></div>
+      </div>
+
       <div class="settings-list">
         <div class="settings-item" style="cursor:default">
           <div style="display:flex;align-items:center;gap:11px;flex:1"><i class="fas fa-coins text-warning"></i><span>মুদ্রা</span></div>
@@ -420,8 +506,10 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
           </select>
         </div>
         <button class="settings-item" onclick="openSavedMethods()"><i class="fas fa-wallet text-primary"></i><span style="flex:1;text-align:left">সেভ করা পেমেন্ট</span><i class="fas fa-chevron-right text-muted"></i></button>
-        <button class="settings-item" onclick="contactSupport()"><i class="fas fa-headset text-success"></i><span style="flex:1;text-align:left">সাপোর্ট</span><i class="fas fa-chevron-right text-muted"></i></button>
-        <button class="settings-item" id="admEntry" style="display:none;border-color:rgba(139,92,246,.5)" onclick="switchPage('admin-page')"><i class="fas fa-shield-halved" style="color:#C4B5FD"></i><span style="flex:1;text-align:left">অ্যাডমিন প্যানেল</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" onclick="openGuide()"><i class="fas fa-circle-info" style="color:#60A5FA"></i><span style="flex:1;text-align:left">কীভাবে ব্যবহার করবেন (গাইড)</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" onclick="openTickets()"><i class="fas fa-headset text-success"></i><span style="flex:1;text-align:left">সাপোর্ট টিকেট</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" onclick="openSupportModal()"><i class="fab fa-telegram text-primary"></i><span style="flex:1;text-align:left">সরাসরি সাপোর্ট (Telegram-এর ভেতরেই)</span><i class="fas fa-chevron-right text-muted"></i></button>
+        <button class="settings-item" id="admEntry" style="display:none;border-color:rgba(139,92,246,.5)" onclick="openAdmin()"><i class="fas fa-shield-halved" style="color:#C4B5FD"></i><span style="flex:1;text-align:left">অ্যাডমিন প্যানেল</span><i class="fas fa-chevron-right text-muted"></i></button>
       </div>
     </div>
 
@@ -431,21 +519,69 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <i class="fas fa-shield-halved page-header-icon" style="color:#C4B5FD"></i>
         <h2>অ্যাডমিন প্যানেল</h2><p>মিনি অ্যাপের ভেতরেই</p>
       </div>
-      <div class="tab-controls scroll-x" id="adminTabs">
-        <button class="tab-btn active" data-at="dash" onclick="admTab('dash',this)">ড্যাশবোর্ড</button>
-        <button class="tab-btn" data-at="orders" onclick="admTab('orders',this)">অর্ডার</button>
-        <button class="tab-btn" data-at="deposits" onclick="admTab('deposits',this)">ডিপোজিট</button>
-        <button class="tab-btn" data-at="withdrawals" onclick="admTab('withdrawals',this)">উইথড্র</button>
-        <button class="tab-btn" data-at="users" onclick="admTab('users',this)">ইউজার</button>
-        <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
-        <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
-        <button class="tab-btn" data-at="settings" onclick="admTab('settings',this)">সেটিংস</button>
-        <button class="tab-btn" data-at="broadcast" onclick="admTab('broadcast',this)">ব্রডকাস্ট</button>
+      <!-- 📱 সাইড মেনু (বড় স্ক্রিনে পাশে, মোবাইলে ড্রয়ার) ═══ -->
+      <div class="adm-menu-backdrop" id="admMenuBackdrop" onclick="admMenu(false)"></div>
+      <aside class="adm-side" id="admSide">
+        <div class="adm-side-head"><i class="fas fa-shield-halved"></i> <b>অ্যাডমিন</b> <span id="admRoleTag" class="adm-role-tag">—</span></div>
+        <button class="adm-nav" data-at="dash" onclick="admTab('dash',this)"><i class="fas fa-gauge-high"></i> ড্যাশবোর্ড</button>
+        <button class="adm-nav" data-at="orders" onclick="admTab('orders',this)"><i class="fas fa-receipt"></i> অর্ডার</button>
+        <button class="adm-nav" data-at="deposits" onclick="admTab('deposits',this)"><i class="fas fa-arrow-down-to-line"></i> ডিপোজিট</button>
+        <button class="adm-nav" data-at="withdrawals" onclick="admTab('withdrawals',this)"><i class="fas fa-arrow-up-from-bracket"></i> উইথড্র</button>
+        <button class="adm-nav" data-at="users" onclick="admTab('users',this)"><i class="fas fa-users"></i> ইউজার</button>
+        <button class="adm-nav" data-at="products" onclick="admTab('products',this)"><i class="fas fa-box"></i> প্রোডাক্ট</button>
+        <button class="adm-nav" data-at="submissions" onclick="admTab('submissions',this)"><i class="fas fa-store"></i> সেলার</button>
+        <button class="adm-nav" data-at="settings" onclick="admTab('settings',this)"><i class="fas fa-gear"></i> সেটিংস</button>
+        <button class="adm-nav" data-at="broadcast" onclick="admTab('broadcast',this)"><i class="fas fa-bullhorn"></i> ব্রডকাস্ট</button>
+        <button class="adm-nav" data-at="tickets" onclick="admTab('tickets',this)"><i class="fas fa-headset"></i> টিকেট</button>
+        <button class="adm-nav" data-at="payouts" onclick="admTab('payouts',this)"><i class="fas fa-money-bill-transfer"></i> পেআউট</button>
+        <button class="adm-nav" data-at="earnings" onclick="admTab('earnings',this)"><i class="fas fa-chart-line"></i> সেলার আয়</button>
+        <button class="adm-nav" data-at="schedule" onclick="admTab('schedule',this)"><i class="fas fa-clock"></i> শিডিউল</button>
+        <button class="adm-nav" data-at="marketing" onclick="admTab('marketing',this)"><i class="fas fa-chart-pie"></i> মার্কেটিং</button>
+        <button class="adm-nav" data-at="features" onclick="admTab('features',this)"><i class="fas fa-toggle-on"></i> ফিচার</button>
+        <button class="adm-nav" data-at="roles" onclick="admTab('roles',this)"><i class="fas fa-user-shield"></i> রোল</button>
+        <button class="adm-nav" data-at="system" onclick="admTab('system',this)"><i class="fas fa-server"></i> সিস্টেম</button>
+        <button class="adm-side-close" onclick="admMenu(false)"><i class="fas fa-xmark"></i> বন্ধ করুন</button>
+      </aside>
+      <div class="adm-wrap">
+      <div class="adm-topline">
+        <button class="adm-menu-fab" id="admMenuFab" onclick="admMenu()"><i class="fas fa-bars"></i> মেনু</button>
+        <button class="adm-menu-fab adm-hide-side" id="admHideSideBtn" onclick="admToggleSide()"><i class="fas fa-table-columns"></i> পুরো স্ক্রিন</button>
       </div>
+      <div class="adm-tabbar">
+        <button class="adm-scroll-btn" onclick="admScrollTabs(-1)" aria-label="বাঁয়ে"><i class="fas fa-chevron-left"></i></button>
+        <div class="tab-controls scroll-x" id="adminTabs">
+          <button class="tab-btn active" data-at="dash" onclick="admTab('dash',this)">ড্যাশবোর্ড</button>
+          <button class="tab-btn" data-at="orders" onclick="admTab('orders',this)">অর্ডার</button>
+          <button class="tab-btn" data-at="deposits" onclick="admTab('deposits',this)">ডিপোজিট</button>
+          <button class="tab-btn" data-at="withdrawals" onclick="admTab('withdrawals',this)">উইথড্র</button>
+          <button class="tab-btn" data-at="users" onclick="admTab('users',this)">ইউজার</button>
+          <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
+          <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
+          <button class="tab-btn" data-at="settings" onclick="admTab('settings',this)">সেটিংস</button>
+          <button class="tab-btn" data-at="broadcast" onclick="admTab('broadcast',this)">ব্রডকাস্ট</button>
+          <button class="tab-btn" data-at="tickets" onclick="admTab('tickets',this)">টিকেট</button>
+          <button class="tab-btn" data-at="payouts" onclick="admTab('payouts',this)">পেআউট</button>
+          <button class="tab-btn" data-at="earnings" onclick="admTab('earnings',this)">সেলার আয়</button>
+          <button class="tab-btn" data-at="schedule" onclick="admTab('schedule',this)">শিডিউল</button>
+          <button class="tab-btn" data-at="marketing" onclick="admTab('marketing',this)">মার্কেটিং</button>
+          <button class="tab-btn" data-at="features" onclick="admTab('features',this)">ফিচার</button>
+          <button class="tab-btn" data-at="roles" onclick="admTab('roles',this)">রোল</button>
+          <button class="tab-btn" data-at="system" onclick="admTab('system',this)">সিস্টেম</button>
+        </div>
+        <button class="adm-scroll-btn" onclick="admScrollTabs(1)" aria-label="ডানে"><i class="fas fa-chevron-right"></i></button>
+      </div>
+
+      <div id="admBody">
       <div id="a-dash"></div><div id="a-orders" class="hide"></div><div id="a-deposits" class="hide"></div>
       <div id="a-withdrawals" class="hide"></div><div id="a-users" class="hide"></div>
       <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div>
       <div id="a-settings" class="hide"></div><div id="a-broadcast" class="hide"></div>
+      <div id="a-tickets" class="hide"></div><div id="a-payouts" class="hide"></div>
+      <div id="a-earnings" class="hide"></div><div id="a-schedule" class="hide"></div>
+      <div id="a-marketing" class="hide"></div><div id="a-features" class="hide"></div>
+      <div id="a-roles" class="hide"></div><div id="a-system" class="hide"></div>
+      </div>
+      </div>
     </div>
 
   </main>
@@ -494,7 +630,8 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
     <div class="modal-actions-grid">
       <button id="modal-demo-btn" class="action-btn btn-secondary"><i class="fas fa-external-link-alt"></i> ডেমো</button>
       <button id="modal-share-btn" class="action-btn btn-secondary"><i class="fas fa-share-alt"></i> শেয়ার</button>
-      <button id="modal-buy-btn" class="action-btn btn-success" style="grid-column:span 2;padding:12px;font-size:1rem"><i class="fas fa-shopping-bag"></i> এখনই কিনুন</button>
+      <button id="modal-cart-btn" class="action-btn btn-secondary" style="grid-column:span 2;padding:10px;font-size:.86rem" onclick="addToCart(S.cartSel.id)"><i class="fas fa-cart-plus"></i> কার্টে যোগ করুন</button>
+      <button id="modal-buy-btn" class="action-btn btn-success" style="grid-column:span 2;padding:12px;font-size:1rem"><i class="fas fa-shopping-bag"></i> এখনই কেনুন</button>
     </div>
   </div>
 </div>
@@ -544,6 +681,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div class="form-group">
         <label>পেমেন্ট মেথড <span class="text-danger">*</span></label>
         <select id="checkout-payment-method" class="clean-input" onchange="onPayMethodChange()"></select>
+        <div id="pay-method-chips" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"></div>
       </div>
       <div id="admin-payment-info" class="hide" style="background:rgba(16,185,129,.1);border:1px dashed #10B981;padding:13px;border-radius:10px;margin-bottom:14px;text-align:center">
         <p id="admin-instruction-text" style="font-size:.82rem;color:#A7F3D0;margin-bottom:4px">এই নম্বরে টাকা পাঠান:</p>
@@ -551,7 +689,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <button class="action-btn btn-secondary" style="padding:6px 11px;font-size:.76rem" onclick="copyPayNumber()"><i class="fas fa-copy"></i> কপি</button>
         <div id="admin-payment-desc" class="hide" style="font-size:.8rem;color:#FCD34D;background:rgba(245,158,11,.1);padding:9px;border-radius:8px;margin-top:7px;text-align:left"></div>
       </div>
-      <label style="display:flex;gap:9px;align-items:center;cursor:pointer;margin-bottom:13px">
+      <label style="display:flex;gap:9px;align-items:center;cursor:pointer;margin:14px 0 13px">
         <input type="checkbox" id="step1-confirm-check" style="width:17px;height:17px" onchange="checkStep1()">
         <span style="font-size:.82rem;color:var(--muted)">আমি টাকা পাঠিয়ে দিয়েছি।</span>
       </label>
@@ -597,6 +735,68 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
   </div>
 </div>
 
+<!-- ═══ লাইভ সাপোর্ট চ্যাট (গ্রুপ টপিক/থ্রেড) ═══ -->
+<div id="support-chat-modal" class="popup-overlay">
+  <div class="popup-content" style="display:flex;flex-direction:column;max-height:88vh">
+    <div class="flex-between mb-2 border-bottom pb-2">
+      <h3 style="color:#6EE7B7;font-size:.95rem"><i class="fas fa-comments"></i> লাইভ সাপোর্ট</h3>
+      <span class="modal-close-btn" onclick="closeModal('support-chat-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="sc-messages" style="flex:1;overflow-y:auto;min-height:180px;max-height:52vh;padding:4px 2px"></div>
+    <div style="display:flex;gap:7px;margin-top:9px">
+      <input id="sc-input" class="clean-input" style="margin:0" placeholder="আপনার সমস্যা লিখুন…" maxlength="1500"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();sendSupportChat();}">
+      <button class="action-btn btn-primary" style="padding:0 15px" onclick="sendSupportChat()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+    <div style="font-size:.64rem;color:#64748B;margin-top:7px;line-height:1.5"><i class="fas fa-circle-info"></i> আপনার কথা অ্যাডমিনের সাপোর্ট গ্রুপে আপনার নিজের আলাদা থ্রেডে যায় — অন্য কেউ দেখে না। উত্তর এখানেই আসবে।</div>
+  </div>
+</div>
+
+<!-- ═══ অ্যাডমিন → ইউজার সরাসরি মেসেজ ═══ -->
+<div id="user-msg-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-2 border-bottom pb-2">
+      <h3 style="color:#C4B5FD"><i class="fas fa-comment-dots"></i> ইউজারকে মেসেজ</h3>
+      <span class="modal-close-btn" onclick="closeModal('user-msg-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="um-target" class="text-muted" style="font-size:.78rem;margin-bottom:10px"></div>
+    <div class="form-group"><label>বিষয়</label><input id="um-subject" class="clean-input" maxlength="60" placeholder="অ্যাডমিনের বার্তা"></div>
+    <textarea id="um-text" class="clean-input" rows="4" maxlength="1500" placeholder="বার্তা লিখুন…"></textarea>
+    <label style="display:flex;gap:8px;align-items:center;font-size:.78rem;color:#9CA3AF;margin:8px 0">
+      <input type="checkbox" id="um-tg" checked> সাথে Telegram-এও পাঠান</label>
+    <button class="action-btn btn-primary block-btn" style="padding:11px" onclick="admSendUserMsg()"><i class="fas fa-paper-plane"></i> পাঠান</button>
+  </div>
+</div>
+
+<!-- ═══ সরাসরি সাপোর্ট (ব্রাউজার ছাড়াই) ═══ -->
+<div id="support-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-2 border-bottom pb-2">
+      <h3 style="color:#60A5FA"><i class="fas fa-headset"></i> সরাসরি সাপোর্ট</h3>
+      <span class="modal-close-btn" onclick="closeModal('support-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <p class="text-muted" style="font-size:.78rem;margin-bottom:11px">সব কিছু Telegram-এর ভেতরেই খুলবে — আলাদা ব্রাউজারে যেতে হবে না।</p>
+    <div id="support-links" style="display:grid;gap:8px;margin-bottom:14px"></div>
+    <div class="premium-card" style="padding:12px">
+      <h4 style="font-size:.86rem;margin-bottom:7px"><i class="fas fa-paper-plane text-success"></i> এখানেই লিখে পাঠান</h4>
+      <textarea id="support-msg-input" class="clean-input" rows="3" maxlength="1500" placeholder="আপনার সমস্যা লিখুন — অ্যাডমিন সাথে সাথে Telegram-এ পাবেন"></textarea>
+      <button class="action-btn btn-success block-btn" style="padding:10px;font-size:.84rem" onclick="sendSupportMsg()"><i class="fas fa-paper-plane"></i> পাঠান</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ সম্পূর্ণ গাইড (প্রথমবার অটো খোলে) ═══ -->
+<div id="guide-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-2 border-bottom pb-2">
+      <h3 style="color:#60A5FA"><i class="fas fa-circle-info"></i> কীভাবে ব্যবহার করবেন</h3>
+      <span class="modal-close-btn" onclick="closeGuide()"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="guide-body" style="max-height:65vh;overflow-y:auto;font-size:.83rem;line-height:1.75"></div>
+    <button class="action-btn btn-primary block-btn mt-2" style="padding:11px" onclick="closeGuide()"><i class="fas fa-check"></i> বুঝেছি, শপে যাই</button>
+  </div>
+</div>
+
 <!-- ═══ ডিপোজিট ═══ -->
 <div id="deposit-modal" class="popup-overlay">
   <div class="popup-content">
@@ -613,8 +813,10 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       </div>
     </div>
     <div class="form-group"><label>পেমেন্ট মেথড <span class="text-danger">*</span></label>
-      <select id="deposit-method-select" class="clean-input"></select></div>
+      <select id="deposit-method-select" class="clean-input"></select>
+      <div id="deposit-method-chips" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"></div></div>
     <div id="deposit-admin-info" class="hide" style="background:rgba(16,185,129,.1);border:1px dashed #10B981;padding:12px;border-radius:10px;margin-bottom:13px;text-align:center">
+      <span id="deposit-method-logo" style="display:inline-block;margin-bottom:4px"></span>
       <p style="font-size:.78rem;color:#A7F3D0;margin-bottom:4px">এই নম্বরে পাঠান:</p>
       <strong id="deposit-target-number" style="font-size:1.05rem;color:#10B981;display:block;margin-bottom:6px;word-break:break-all">—</strong>
       <button class="action-btn btn-secondary" style="padding:5px 10px;font-size:.74rem" onclick="copyText(document.getElementById('deposit-target-number').textContent)"><i class="fas fa-copy"></i> কপি</button>
@@ -746,11 +948,93 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div class="stat-box" style="background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)"><div class="l">অপেক্ষমাণ আয়</div><div class="v" id="seller-stat-pending" style="color:#FCD34D">৳0</div></div>
       <div class="stat-box" style="background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3)"><div class="l">অনুমোদিত আয়</div><div class="v" id="seller-stat-approved" style="color:#10B981">৳0</div></div>
     </div>
+    <button class="action-btn btn-success block-btn" style="padding:10px;font-size:.84rem;margin-bottom:10px" onclick="closeModal('seller-dash-modal'); openSellerPayout();"><i class="fas fa-money-bill-transfer"></i> সেলার আয় পেআউট নিন</button>
     <div class="tab-controls">
       <button class="tab-btn active" id="tab-seller-prods" onclick="switchSellerTab('products')"><i class="fas fa-box"></i> প্রোডাক্ট</button>
       <button class="tab-btn" id="tab-seller-sales" onclick="switchSellerTab('sales')"><i class="fas fa-coins"></i> সেল লগ</button>
     </div>
     <div id="seller-dash-content"></div>
+  </div>
+</div>
+
+
+<!-- ═══ সাপোর্ট টিকেট ═══ -->
+<div id="ticket-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#10B981"><i class="fas fa-headset"></i> সাপোর্ট টিকেট</h3>
+      <span class="modal-close-btn" onclick="closeModal('ticket-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="ticket-list-view">
+      <div id="ticket-list"></div>
+      <button class="action-btn btn-primary block-btn mt-2" style="padding:11px" onclick="showTicketForm()"><i class="fas fa-plus"></i> নতুন টিকেট</button>
+    </div>
+    <div id="ticket-form-view" class="hide">
+      <div class="form-group"><label>বিষয় <span class="text-danger">*</span></label><input id="tk-subject" class="clean-input" placeholder="যেমন ডেলিভারি লিংক কাজ করছে না"></div>
+      <div class="form-group"><label>বিস্তারিত <span class="text-danger">*</span></label><textarea id="tk-message" class="clean-input" rows="4" placeholder="সমস্যাটি লিখুন…"></textarea></div>
+      <div style="display:flex;gap:9px">
+        <button class="action-btn btn-secondary w-50" onclick="showTicketList()">পিছনে</button>
+        <button class="action-btn btn-success w-50" onclick="createTicketNow()">পাঠান</button>
+      </div>
+    </div>
+    <div id="ticket-thread-view" class="hide">
+      <div class="flex-between mb-2"><strong id="ticket-thread-subject" style="font-size:.9rem"></strong><span id="ticket-thread-status" class="badge bg-warning"></span></div>
+      <div id="ticket-thread-list" style="max-height:44vh;overflow-y:auto"></div>
+      <div class="input-with-btn mt-2">
+        <input id="ticket-reply" class="clean-input" style="margin:0" placeholder="উত্তর লিখুন…">
+        <button class="action-btn btn-primary" style="padding:9px 13px" onclick="sendTicketReply()"><i class="fas fa-paper-plane"></i></button>
+      </div>
+      <button class="action-btn btn-secondary block-btn mt-2" onclick="showTicketList()">সব টিকেট</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ কার্ট ═══ -->
+<div id="cart-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#60A5FA"><i class="fas fa-cart-shopping"></i> আমার কার্ট</h3>
+      <span class="modal-close-btn" onclick="closeModal('cart-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="cart-items"></div>
+    <div class="flex-between mt-2 pb-2 border-bottom"><span style="font-size:.86rem">মোট:</span><strong id="cart-total" class="text-success" style="font-size:1.05rem">৳0</strong></div>
+    <button class="action-btn btn-success block-btn mt-2" style="padding:12px" onclick="checkoutFromCart()"><i class="fas fa-bolt"></i> কার্ট থেকে অর্ডার</button>
+  </div>
+</div>
+
+<!-- ═══ সেলার পেআউট ═══ -->
+<div id="payout-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-3 border-bottom pb-2">
+      <h3 style="color:#10B981"><i class="fas fa-money-bill-transfer"></i> সেলার পেআউট</h3>
+      <span class="modal-close-btn" onclick="closeModal('payout-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div style="background:rgba(16,185,129,.1);border:1px dashed #10B981;border-radius:12px;padding:10px;margin-bottom:12px">
+      <small class="text-muted" style="font-size:.72rem">উপলব্ধ সেলার আয়</small>
+      <strong id="payout-available" style="display:block;color:#10B981;font-size:1.15rem">৳0</strong>
+    </div>
+    <small id="payout-hint" style="display:none;font-size:.7rem;color:#FCD34D;margin-bottom:8px"></small>
+    <div class="form-group"><label>মেথড</label><select id="payout-method" class="clean-input"></select>
+      <div id="payout-chips" style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"></div></div>
+    <div class="form-group"><label>অ্যাকাউন্ট নম্বর <span class="text-danger">*</span></label><input id="payout-account" class="clean-input"></div>
+    <div class="form-group"><label>পরিমাণ <span class="text-danger">*</span></label><input id="payout-amount" type="number" class="clean-input"></div>
+    <small id="payout-error" class="text-danger" style="display:none;font-size:.78rem"></small>
+    <button class="action-btn btn-success block-btn mt-2" style="padding:12px" onclick="submitPayout()">অনুরোধ পাঠান</button>
+  </div>
+</div>
+
+
+<!-- ═══ চ্যানেল জয়েন গেট ═══ -->
+<div id="join-modal" class="popup-overlay">
+  <div class="popup-content" style="text-align:center">
+    <div style="font-size:2.6rem;margin-bottom:8px">📢</div>
+    <h3 style="margin-bottom:6px">চ্যানেলে জয়েন করুন</h3>
+    <p class="text-muted" style="font-size:.82rem;line-height:1.7;margin-bottom:14px">
+      অর্ডার করার আগে আমাদের চ্যানেলে জয়েন করতে হবে।<br>
+      <strong id="join-channel-name" style="color:#60A5FA">@adboxpro</strong>
+    </p>
+    <button id="join-channel-link" class="action-btn btn-primary block-btn" style="padding:12px;margin-bottom:8px"><i class="fab fa-telegram"></i> চ্যানেলে যান</button>
+    <button class="action-btn btn-secondary block-btn" style="padding:11px" onclick="recheckMembership()"><i class="fas fa-rotate"></i> জয়েন করেছি, আবার দেখুন</button>
   </div>
 </div>
 
@@ -841,7 +1125,53 @@ function money(v) {
   if (userPrefCurrency === 'USDT') return '<span style="font-weight:bold">$' + usdt + '</span> <small style="font-size:.75em;color:#9CA3AF;font-weight:normal">(৳' + bdt.toFixed(2) + ')</small>';
   return '<span style="font-weight:bold">' + S.cur + bdt.toFixed(2) + '</span> <small style="font-size:.75em;color:#9CA3AF;font-weight:normal">($' + usdt + ')</small>';
 }
-const moneyPlain = (v) => S.cur + (parseFloat(v) || 0).toFixed(2);
+/* ───────── পেমেন্ট/উইথড্র মেথডের লোগো ─────────
+   অ্যাডমিন লোগো URL দিতে পারেন, নাহলে নাম দেখে বিল্ট-ইন ব্র্যান্ড লোগো বসে।
+   সব SVG inline — বাইরের কোনো ছবি/CDN লাগে না, মিনি-অ্যাপে নির্ভরযোগ্য। */
+const BRAND_SVG = {
+  bkash: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#E2136E"/><path d="M15 12h9.5c4.2 0 6.6 2 6.6 5.4 0 2.3-1.2 3.9-3.2 4.7 2.6.7 4.1 2.5 4.1 5 0 3.7-2.6 6-7.2 6H15V12Zm5 4v5.4h3.6c1.8 0 2.8-.9 2.8-2.7 0-1.8-1-2.7-2.8-2.7H20Zm0 9v5.5h4.2c1.9 0 2.9-1 2.9-2.8 0-1.8-1-2.7-2.9-2.7H20Z" fill="#fff"/><circle cx="35" cy="35" r="3.2" fill="#FFD1E6"/></svg>',
+  nagad: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#F58220"/><path d="M16 34V14h4.4l8.2 12.3V14H33v20h-4.3l-8.3-12.4V34H16Z" fill="#fff"/><path d="M13 37h22" stroke="#FFE0C2" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  rocket: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#8B1E8B"/><path d="M30.5 13c3.6.4 6.1 2.9 6.5 6.5-3.6-.4-6.1-2.9-6.5-6.5Z" fill="#fff"/><path d="M32 16c-2.2-2.2-5-3.2-8.4-3-4.9.3-9.2 4.4-11.6 10.8-1 2.6-1.5 5.6-1.5 8.8 3.2 0 6.2-.5 8.8-1.5 6.4-2.4 10.5-6.7 10.8-11.6.2-3.4-.8-6.2-3-8.4Z" fill="#fff" opacity=".95"/><circle cx="21" cy="27" r="3.1" fill="#8B1E8B"/></svg>',
+  upay: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#00A0E3"/><path d="M15 14h5v11.5c0 2.6 1.3 4 3.9 4s3.9-1.4 3.9-4V14h5v11.7c0 5.4-3.4 8.5-8.9 8.5S15 31 15 25.7V14Z" fill="#fff"/><circle cx="37" cy="35" r="3" fill="#BDEBFF"/></svg>',
+  binance: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#F3BA2F"/><g fill="#fff"><path d="m24 11 5 5-5 5-5-5 5-5Z"/><path d="m24 27 5 5-5 5-5-5 5-5Z"/><path d="m16 19 5 5-5 5-5-5 5-5Z"/><path d="m32 19 5 5-5 5-5-5 5-5Z"/><rect x="21.5" y="21.5" width="5" height="5" transform="rotate(45 24 24)"/></g></svg>',
+  usdt: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#26A17B"/><path d="M12 16h24v5h-9.3v3.2c4.6.3 8 1.7 8 3.4 0 1.7-3.4 3.1-8 3.4V36h-5.4v-5c-4.6-.3-8-1.7-8-3.4 0-1.7 3.4-3.1 8-3.4V21H12v-5Zm5.4 11.6c0 .7 2.2 1.3 5.3 1.5v-3c-3.1.2-5.3.8-5.3 1.5Zm13.2 0c0-.7-2.2-1.3-5.3-1.5v3c3.1-.2 5.3-.8 5.3-1.5Z" fill="#fff"/></svg>',
+  paypal: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#003087"/><path d="M18 34l3.4-20h7.2c4 0 6.4 2 6.4 5.4 0 4.3-3 6.8-7.6 6.8h-2.8L23.4 34H18Z" fill="#fff"/><path d="M21 36l3.4-20h3.2l-3 17.6c-.3 1.6-1.1 2.4-2.6 2.4H21Z" fill="#009CDE" opacity=".85"/></svg>',
+  card: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#4F46E5"/><rect x="11" y="16" width="26" height="17" rx="3" fill="#fff"/><rect x="11" y="21" width="26" height="3.6" fill="#4F46E5"/><rect x="14" y="27.5" width="7" height="2.6" rx="1.3" fill="#C7D2FE"/></svg>',
+  bank: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#0EA5E9"/><path d="M24 12l13 7v3H11v-3l13-7Z" fill="#fff"/><rect x="14" y="24" width="4" height="9" fill="#fff"/><rect x="22" y="24" width="4" height="9" fill="#fff"/><rect x="30" y="24" width="4" height="9" fill="#fff"/><rect x="11" y="34" width="26" height="3.4" rx="1.7" fill="#fff"/></svg>',
+  wallet: '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect width="48" height="48" rx="11" fill="#10B981"/><rect x="11" y="16" width="26" height="17" rx="4" fill="#fff"/><rect x="26" y="22" width="13" height="6" rx="3" fill="#10B981"/><circle cx="30.5" cy="25" r="1.7" fill="#fff"/></svg>',
+};
+const BRAND_MATCH = [
+  [/bkash|বিকাশ/i, 'bkash'], [/nagad|নগদ/i, 'nagad'], [/rocket/i, 'rocket'],
+  [/upay|ইউপে/i, 'upay'], [/binance/i, 'binance'], [/usdt|tether|trc20/i, 'usdt'],
+  [/paypal/i, 'paypal'], [/visa|master|card|কার্ড/i, 'card'],
+  [/bank|ব্যাংক/i, 'bank'],
+];
+function brandLogo(name) {
+  const n = String(name || '');
+  for (const [re, key] of BRAND_MATCH) if (re.test(n)) return key;
+  return 'wallet';
+}
+/* ছোট গোলাকার লোগো (২৮px) — চেকআউট/ডিপোজিট সিলেক্টে */
+function methodIconHTML(m, size) {
+  const sz = size || 28;
+  if (m && m.logo) return '<img src="' + esc(m.logo) + '" alt="" style="width:' + sz + 'px;height:' + sz + 'px;border-radius:' + Math.round(sz / 4) + 'px;object-fit:contain;background:#fff;padding:2px;flex:0 0 ' + sz + 'px">';
+  return '<span style="width:' + sz + 'px;height:' + sz + 'px;flex:0 0 ' + sz + 'px;display:inline-block">' + (BRAND_SVG[brandLogo(m && m.name)] || BRAND_SVG.wallet) + '</span>';
+}
+window.methodIconHTML = methodIconHTML;
+function methodLogoOf(name) {
+  const list = (S.store && S.store.paymentMethods) || [];
+  const hit = list.find(m => String(m.name) === String(name));
+  return hit ? hit.logo || '' : '';
+}
+const moneyPlain = (v) => { const n = parseFloat(v) || 0; return S.cur + (n % 1 === 0 ? String(n) : n.toFixed(2)); };
+const timeAgo = (ts) => {
+  if (!ts) return '';
+  const d = Date.now() - Number(ts);
+  if (d < 60000) return 'এইমাত্র';
+  if (d < 3600000) return Math.floor(d / 60000) + ' মিনিট আগে';
+  if (d < 86400000) return Math.floor(d / 3600000) + ' ঘণ্টা আগে';
+  return dtOf(ts);
+};
 const dtOf = (ts) => ts ? new Date(ts).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : '—';
 const dOf = (ts) => ts ? new Date(ts).toLocaleDateString('en-GB') : '—';
 
@@ -913,6 +1243,13 @@ async function boot(retry) {
     renderWishlist();
     loadNotices();
     setTimeout(startNoticePoll, 8000);
+    loadFeatures();
+    loadSupportInfo();
+    maybeShowGuide();
+    loadSpin();
+    loadLeaderboard();
+    renderLiveFeed(S.store.liveFeed || []);
+    try { const cg = await api('cartGet'); updateCartBadge((cg.items || []).length); } catch (e) {}
 
     if (window._openProduct) {
       setTimeout(() => openProductModal(window._openProduct), 700);
@@ -1008,6 +1345,8 @@ function setupNav() {
   });
 }
 function switchPage(id) {
+  /* অ্যাডমিন প্যানেল থেকে বেরোলে ফুল-উইড্থ মোড বন্ধ */
+  if (id !== 'admin-page') { document.body.classList.remove('adm-wide'); admMenu(false); }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const pg = $(id); if (pg) pg.classList.add('active');
@@ -1017,7 +1356,10 @@ function switchPage(id) {
   if (id === 'profile-page') renderProfile();
   if (id === 'orders-page') renderOrdersTab('pending');
   if (id === 'wishlist-page') renderWishlist();
-  if (id === 'admin-page') admTab('dash', document.querySelector('#adminTabs .tab-btn'));
+  if (id === 'admin-page') {
+    try { if (localStorage.getItem('admSideOff') === '1') document.body.classList.add('adm-wide'); } catch (e) {}
+    admTab('dash', document.querySelector('#adminTabs .tab-btn'));
+  }
 }
 window.switchPage = switchPage;
 
@@ -1036,7 +1378,7 @@ function renderCategories() {
 function filterCat(id, el) {
   activeCat = id;
   document.querySelectorAll('.cat-item').forEach(x => x.classList.remove('active'));
-  if (el) el.classList.add('active');
+  if (el) { el.classList.add('active'); try { el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) {} }
   renderProducts(id === 'all' ? S.products : S.products.filter(p => String(p.category) === String(id)), 'product-list');
 }
 window.filterCat = filterCat;
@@ -1116,12 +1458,12 @@ function openProductModal(id) {
   $('modal-wishlist-btn').onclick = () => toggleWishlist(p.id);
 
   $('modal-demo-btn').style.display = p.demoLink ? 'inline-flex' : 'none';
-  $('modal-demo-btn').onclick = () => { try { tg.openLink(p.demoLink); } catch (e) { window.open(p.demoLink, '_blank'); } };
+  $('modal-demo-btn').onclick = () => { openSmart(p.demoLink); };
 
   $('modal-share-btn').onclick = () => {
     const bot = S.store.botUsername || 'adboxshopbot';
     const deep = 'https://t.me/' + bot + '/app?startapp=' + S.uid + '_' + p.id;
-    try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(deep) + '&text=' + encodeURIComponent('ADBOX — ' + p.title)); }
+    try { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(deep) + '&text=' + encodeURIComponent('ADBOX — ' + p.title)); haptic && haptic(); }
     catch (e) { copyText(deep); }
   };
 
@@ -1169,7 +1511,9 @@ window.toggleWishlist = toggleWishlist;
 /* ───────── চেকআউট ───────── */
 let basePrice = 0, finalPrice = 0, appliedCoupon = null, payMethodData = {};
 
-function openCheckoutModal(p) {
+async function openCheckoutModal(p) {
+  const gateOk = await checkMembershipGate();
+  if (!gateOk) return;
   S.cartSel = p;
   const hasDis = p.discountPrice > 0 && p.discountPrice < p.regularPrice;
   basePrice = hasDis ? p.discountPrice : p.price;
@@ -1201,6 +1545,7 @@ function openCheckoutModal(p) {
     opt.dataset.desc = m.desc || '';
     sel.appendChild(opt);
   });
+  renderPayChips();
 
   refreshWalletBox();
   loadAvailableCoupons(p);
@@ -1265,6 +1610,99 @@ async function applyCouponCode() {
 }
 window.applyCouponCode = applyCouponCode;
 
+/* সেলার পেআউটেও লোগোসহ উইথড্র মেথড কার্ড */
+function renderPayoutChips() {
+  const box = $('payout-chips'); if (!box) return;
+  const list = S.store.withdrawMethods || [];
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = list.map(m =>
+    '<button type="button" class="pay-chip" data-name="' + esc(m.name) + '" onclick="pickPayoutChip(\'' + esc(m.name).replace(/'/g, "\\'") + '\')" '
+    + 'style="display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;cursor:pointer;font-family:inherit;'
+    + 'border:1px solid var(--line);background:rgba(255,255,255,.04);color:#E2E8F0;font-size:.8rem;font-weight:600">'
+    + methodIconHTML(m, 24) + esc(m.name) + '</button>').join('');
+  syncPayoutChipHighlight();
+}
+window.renderPayoutChips = renderPayoutChips;
+function pickPayoutChip(name) {
+  const sel = $('payout-method'); if (!sel) return;
+  sel.value = name;
+  if (sel.onchange) sel.onchange();
+  syncPayoutChipHighlight();
+  haptic && haptic();
+}
+window.pickPayoutChip = pickPayoutChip;
+function syncPayoutChipHighlight() {
+  const sel = $('payout-method'); const cur = sel ? sel.value : '';
+  document.querySelectorAll('#payout-chips .pay-chip').forEach(b => {
+    const on = b.dataset.name === cur;
+    b.style.borderColor = on ? '#10B981' : 'var(--line)';
+    b.style.background = on ? 'rgba(16,185,129,.15)' : 'rgba(255,255,255,.04)';
+  });
+}
+window.syncPayoutChipHighlight = syncPayoutChipHighlight;
+
+/* ডিপোজিটেও লোগোসহ মেথড কার্ড */
+function renderDepositChips() {
+  const box = $('deposit-method-chips'); if (!box) return;
+  const list = S.store.paymentMethods || [];
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = list.map(m =>
+    '<button type="button" class="pay-chip" data-name="' + esc(m.name) + '" onclick="pickDepositChip(\'' + esc(m.name).replace(/'/g, "\\'") + '\')" '
+    + 'style="display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;cursor:pointer;font-family:inherit;'
+    + 'border:1px solid var(--line);background:rgba(255,255,255,.04);color:#E2E8F0;font-size:.8rem;font-weight:600">'
+    + methodIconHTML(m, 24) + esc(m.name) + '</button>').join('');
+  syncDepositChipHighlight();
+}
+window.renderDepositChips = renderDepositChips;
+function pickDepositChip(name) {
+  const sel = $('deposit-method-select'); if (!sel) return;
+  sel.value = name;
+  if (sel.onchange) sel.onchange();
+  syncDepositChipHighlight();
+  haptic && haptic();
+}
+window.pickDepositChip = pickDepositChip;
+function syncDepositChipHighlight() {
+  const sel = $('deposit-method-select'); const cur = sel ? sel.value : '';
+  document.querySelectorAll('#deposit-method-chips .pay-chip').forEach(b => {
+    const on = b.dataset.name === cur;
+    b.style.borderColor = on ? '#10B981' : 'var(--line)';
+    b.style.background = on ? 'rgba(16,185,129,.15)' : 'rgba(255,255,255,.04)';
+  });
+}
+window.syncDepositChipHighlight = syncDepositChipHighlight;
+
+/* চেকআউটে লোগোসহ মেথড কার্ড — চাপ দিলে সিলেক্ট বদলে যায় */
+function renderPayChips() {
+  const box = $('pay-method-chips'); if (!box) return;
+  const list = S.store.paymentMethods || [];
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = list.map(m =>
+    '<button type="button" class="pay-chip" data-name="' + esc(m.name) + '" onclick="pickPayChip(\'' + esc(m.name).replace(/'/g, "\\'") + '\')" '
+    + 'style="display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;cursor:pointer;font-family:inherit;'
+    + 'border:1px solid var(--line);background:rgba(255,255,255,.04);color:#E2E8F0;font-size:.8rem;font-weight:600">'
+    + methodIconHTML(m, 24) + esc(m.name) + '</button>').join('');
+  syncPayChipHighlight();
+}
+window.renderPayChips = renderPayChips;
+function pickPayChip(name) {
+  const sel = $('checkout-payment-method'); if (!sel) return;
+  sel.value = name;
+  if (typeof onPayMethodChange === 'function') onPayMethodChange();
+  syncPayChipHighlight();
+  haptic && haptic();
+}
+window.pickPayChip = pickPayChip;
+function syncPayChipHighlight() {
+  const sel = $('checkout-payment-method'); const cur = sel ? sel.value : '';
+  document.querySelectorAll('#pay-method-chips .pay-chip').forEach(b => {
+    const on = b.dataset.name === cur;
+    b.style.borderColor = on ? '#10B981' : 'var(--line)';
+    b.style.background = on ? 'rgba(16,185,129,.15)' : 'rgba(255,255,255,.04)';
+  });
+}
+window.syncPayChipHighlight = syncPayChipHighlight;
+
 function onPayMethodChange() {
   const sel = $('checkout-payment-method');
   const opt = sel.options[sel.selectedIndex];
@@ -1293,6 +1731,7 @@ function onPayMethodChange() {
   const shown = isCrypto ? '$' + (finalPrice / 125).toFixed(2) + ' USDT' : moneyPlain(finalPrice);
   $('dynamic-confirm-text').innerHTML = 'আমি সঠিকভাবে <strong class="text-success">' + shown + '</strong> পাঠিয়েছি। ভুয়া দাবি করলে অ্যাকাউন্ট ব্লক হবে।';
   checkStep1();
+  syncPayChipHighlight();
 }
 window.onPayMethodChange = onPayMethodChange;
 
@@ -1412,7 +1851,8 @@ async function renderOrdersTab(status) {
       const ic = o.status === 'completed' ? 'check-circle' : (o.status === 'rejected' ? 'times-circle' : 'clock');
       let extra = '';
       if (status === 'completed') {
-        extra = '<button class="action-btn btn-secondary w-100 mt-2" style="font-size:.82rem;padding:9px;color:#FCD34D" onclick="openReviewModal(\'' + o.id + '\')"><i class="fas fa-star"></i> রেটিং দিন</button>';
+        extra = '<button class="action-btn btn-secondary w-100 mt-2" style="font-size:.82rem;padding:9px;color:#FCD34D" onclick="openReviewModal(\'' + o.id + '\')"><i class="fas fa-star"></i> রেটিং দিন</button>'
+          + '<button class="action-btn btn-secondary w-100 mt-1" style="font-size:.82rem;padding:9px;margin-top:6px" onclick="resendLink(\'' + o.id + '\')"><i class="fas fa-paper-plane"></i> লিংক আবার পাঠান</button>';
       } else if (status === 'pending' && o.extraRequired && !o.extraGiven) {
         extra = '<button class="action-btn w-100 mt-2" style="font-size:.82rem;padding:9px;background:#F59E0B;color:#fff" onclick="openExtraInfo(\'' + o.id + '\')"><i class="fas fa-exclamation-triangle"></i> তথ্য দিন</button>';
       }
@@ -1490,6 +1930,8 @@ function renderProfile() {
   $('affiliate-link').value = 'https://t.me/' + bot + '/app?startapp=' + S.uid;
   $('total-refers').textContent = (u.totalRefers || 0) + ' (' + Math.max(0, (u.totalRefers || 0) - (u.spentRefers || 0)) + ' উপলব্ধ)';
   renderCoupons();
+  loadSpin();
+  loadLeaderboard();
   const sel = $('user-currency-pref'); if (sel) sel.value = userPrefCurrency;
 }
 function changeCurrencyPref(v) {
@@ -1556,11 +1998,173 @@ async function saveMyBio() {
 }
 window.saveMyBio = saveMyBio;
 
-function contactSupport() {
-  const link = S.store.supportLink || S.store.support || '';
-  if (!link) return toast('সাপোর্ট লিংক সেট করা নেই');
-  try { tg.openLink(link); } catch (e) { window.open(link, '_blank'); }
+/* ───────── সাপোর্ট: সব Telegram-এর ভেতরেই (openTelegramLink) ───────── */
+function supportTargetsList() {
+  const t = (S.support && Array.isArray(S.support.targets)) ? S.support.targets : [];
+  if (t.length) return t;
+  const legacy = (S.store.supportLink || S.store.support || '').trim();
+  return legacy ? [{ kind: 'admin', value: legacy, label: 'সাপোর্ট' }] : [];
 }
+/* t.me লিংক বানাই — গ্রুপ আইডি (-100...) হলেও চলে */
+function tgUrlOf(t) {
+  let v = String(t.value || '').trim();
+  if (/^https?:\/\//i.test(v)) return v;
+  const m = v.match(/t\.me\/(?:joinchat\/)?\+?([A-Za-z0-9_\-]+)/i);
+  if (m) v = m[1];
+  v = v.replace(/^@/, '');
+  if (/^-100\d+$/.test(v)) return 'https://t.me/c/' + v.replace('-100', '') + '/1';
+  return 'https://t.me/' + v;
+}
+/* সব লিংক ব্রাউজার-ঝামেলা ছাড়া:
+   t.me লিংক → Telegram-অ্যাপের ভেতরে; অন্য লিংক → Telegram-এর ইন-অ্যাপ ব্রাউজার (openLink) */
+function isTgLink(u) { return /^(https?:\/\/)?(t\.me|telegram\.me)\//i.test(String(u || '')); }
+function openSmart(url) {
+  if (!url) return toast('লিংক নেই');
+  if (isTgLink(url)) return openInTelegram(url);
+  try { tg.openLink(url, { try_instant_view: false }); return; } catch (e) {}
+  try { tg.openLink(url); return; } catch (e) {}
+  try { navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে', 3000); } catch (e) { toast(url, 4000); }
+}
+window.openSmart = openSmart;
+
+/* Telegram-এর ভেতরে খুলি, না পারলে কপি করে দিই — বাইরের ব্রাউজার নয় */
+function openInTelegram(url) {
+  if (!url) return toast('লিংক সেট করা নেই');
+  try { tg.openTelegramLink(url); haptic && haptic(); return; } catch (e) {}
+  try { tg.openLink(url); return; } catch (e) {}
+  try { navigator.clipboard.writeText(url); toast('লিংক কপি হয়েছে — Telegram-এ পেস্ট করুন', 3500); } catch (e) { toast(url, 5000); }
+}
+window.openInTelegram = openInTelegram;
+const SUPPORT_META = {
+  admin: ['fa-user-shield', 'অ্যাডমিনকে মেসেজ', '#8B5CF6'],
+  group: ['fa-users', 'সাপোর্ট গ্রুপ', '#10B981'],
+  channel: ['fa-bullhorn', 'চ্যানেল', '#3B82F6'],
+  user: ['fa-headset', 'সাপোর্ট', '#F59E0B'],
+};
+async function loadSupportInfo() {
+  try { S.support = await api('supportInfo'); } catch (e) { S.support = { targets: [] }; }
+  return S.support;
+}
+window.loadSupportInfo = loadSupportInfo;
+async function openSupportModal() {
+  const box = $('support-links');
+  box.innerHTML = '<div class="text-muted" style="font-size:.78rem"><i class="fas fa-spinner fa-spin"></i></div>';
+  openModal('support-modal');
+  if (!S.support) await loadSupportInfo();
+  const list = supportTargetsList();
+  const botUser = (S.support && S.support.botUsername) || (S.store.botUsername ? '@' + String(S.store.botUsername).replace(/^@/, '') : '');
+  let html = list.map(t => {
+    const meta = SUPPORT_META[t.kind] || SUPPORT_META.admin;
+    return '<button onclick="openInTelegram(\'' + tgUrlOf(t).replace(/'/g, "\\'") + '\')" '
+      + 'style="display:flex;align-items:center;gap:10px;padding:11px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;'
+      + 'border:1px solid ' + meta[2] + '55;background:' + meta[2] + '1a;color:#E2E8F0">'
+      + '<span style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:' + meta[2] + '33;color:' + meta[2] + '"><i class="fab ' + (t.kind === 'group' ? 'fa-telegram' : 'fa-telegram') + '"></i></span>'
+      + '<span style="flex:1"><strong style="font-size:.85rem;display:block">' + esc(t.label || meta[1]) + '</strong>'
+      + '<small class="text-muted" style="font-size:.68rem">' + esc(meta[1]) + ' · Telegram-এ খুলবে</small></span>'
+      + '<i class="fas fa-chevron-right" style="font-size:.7rem;color:#64748B"></i></button>';
+  }).join('');
+  if (botUser) {
+    html += '<button onclick="openInTelegram(\'https://t.me/' + String(botUser).replace('@', '') + '\')" '
+      + 'style="display:flex;align-items:center;gap:10px;padding:11px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;'
+      + 'border:1px solid #3B82F655;background:#3B82F61a;color:#E2E8F0">'
+      + '<span style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#3B82F633;color:#3B82F6"><i class="fab fa-telegram"></i></span>'
+      + '<span style="flex:1"><strong style="font-size:.85rem;display:block">বটে লিখুন ' + esc(botUser) + '</strong>'
+      + '<small class="text-muted" style="font-size:.68rem">Telegram চ্যাটেই খুলবে</small></span>'
+      + '<i class="fas fa-chevron-right" style="font-size:.7rem;color:#64748B"></i></button>';
+  }
+  if (!html) html = '<div class="text-muted" style="font-size:.78rem">অ্যাডমিন এখনো সাপোর্ট লিংক সেট করেননি — নিচে লিখে পাঠান, টিকেট হয়ে যাবে।</div>';
+  /* গ্রুপ টপিক/থ্রেড চালু থাকলে — অ্যাপের ভেতরেই লাইভ কথোপকথন */
+  if (S.support && S.support.topicSupport) {
+    html = '<button onclick="openSupportChat()" style="display:flex;align-items:center;gap:10px;padding:11px;border-radius:12px;cursor:pointer;font-family:inherit;text-align:left;'
+      + 'border:1px solid #10B98155;background:#10B9811a;color:#E2E8F0;margin-bottom:8px">'
+      + '<span style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#10B98133;color:#10B981"><i class="fas fa-comments"></i></span>'
+      + '<span style="flex:1"><strong style="font-size:.85rem;display:block">লাইভ চ্যাটে কথা বলুন</strong>'
+      + '<small class="text-muted" style="font-size:.68rem">এখানেই লিখুন — উত্তর এখানেই আসবে</small></span>'
+      + '<i class="fas fa-chevron-right" style="font-size:.7rem;color:#64748B"></i></button>' + html;
+  }
+  box.innerHTML = html;
+  $('support-msg-input').value = '';
+}
+
+/* ───────── লাইভ চ্যাট (গ্রুপ টপিক/থ্রেড) ───────── */
+function openSupportChat() {
+  closeModal('support-modal');
+  openModal('support-chat-modal');
+  renderSupportChat();
+}
+window.openSupportChat = openSupportChat;
+
+async function renderSupportChat() {
+  const box = $('sc-messages');
+  if (!box) return;
+  try {
+    const j = await api('mySupportChat');
+    S.supChat = j.messages || [];
+    box.innerHTML = S.supChat.length ? S.supChat.map(m => {
+      const mine = m.from === 'user';
+      return '<div style="display:flex;justify-content:' + (mine ? 'flex-end' : 'flex-start') + ';margin-bottom:7px">'
+        + '<div style="max-width:82%;padding:9px 12px;border-radius:14px;font-size:.82rem;line-height:1.5;'
+        + (mine ? 'background:linear-gradient(135deg,#8B5CF6,#3B82F6);color:#fff;border-bottom-right-radius:4px'
+                : 'background:rgba(255,255,255,.07);color:#E2E8F0;border-bottom-left-radius:4px')
+        + '">' + esc(m.text).replace(/\n/g, '<br>')
+        + '<div style="font-size:.58rem;opacity:.65;margin-top:3px">' + (mine ? 'আপনি' : 'সাপোর্ট') + ' · ' + timeAgo(m.at) + '</div></div></div>';
+    }).join('') : '<div class="empty" style="padding:18px"><i class="fas fa-comments" style="font-size:26px;opacity:.35"></i><p style="margin-top:8px;font-size:.78rem">এখনো কোনো বার্তা নেই — নিচে লিখে শুরু করুন।</p></div>';
+    const sc = box; sc.scrollTop = sc.scrollHeight;
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.renderSupportChat = renderSupportChat;
+
+/* অ্যাডমিন: গ্রুপ/ফোরাম সেটআপ টেস্ট */
+async function admThreadTest() {
+  const box = $('st-test-out');
+  if (!box) return;
+  box.innerHTML = '<i class="fas fa-spinner fa-spin"></i> চেক করা হচ্ছে…';
+  try {
+    const j = await api('supportThreadTest');
+    if (j.error) {
+      box.innerHTML = '<div class="security-note" style="border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.1)">'
+        + '<i class="fas fa-circle-exclamation" style="color:#F87171"></i><div><b>সমস্যা:</b> ' + esc(j.error)
+        + (j.isForum === false ? '<br><br>👉 গ্রুপটা যদি <b>চ্যানেলের সাথে লিংকড discussion group</b> হয়, Telegram সেখানে Topics দেয় না — তখন একটা <b>আলাদা গ্রুপ</b> খুলে সেটার ID দিন। বিস্তারিত: <code>SUPPORT-GROUP-TOPICS-SETUP.md</code>' : '')
+        + '</div></div>';
+      return;
+    }
+    box.innerHTML = '<div class="security-note" style="border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.12)">'
+      + '<i class="fas fa-circle-check" style="color:#34D399"></i><div><b>সব ঠিক আছে!</b><br>'
+      + 'গ্রুপ: ' + esc(j.group || '') + '<br>ফোরাম (Topics): ' + (j.isForum ? 'চালু ✅' : 'বন্ধ ❌')
+      + (j.created ? '<br>টেস্ট টপিক তৈরি হয়েছে — থ্রেড #' + esc(String(j.threadId)) + '<br><i>ওই টপিকটা গ্রুপ থেকে মুছে ফেলতে পারেন।</i>' : '')
+      + '</div></div>';
+    toast('✅ থ্রেড সেটআপ ঠিক আছে');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.admThreadTest = admThreadTest;
+
+async function sendSupportChat() {
+  const el = $('sc-input');
+  const text = (el.value || '').trim();
+  if (!text) return toast('বার্তা লিখুন');
+  el.value = '';
+  try {
+    await api('supportThreadMessage', { text });
+    haptic && haptic();
+    renderSupportChat();
+  } catch (e) { el.value = text; toast('❌ ' + e.message, 4500); }
+}
+window.sendSupportChat = sendSupportChat;
+window.openSupportModal = openSupportModal;
+async function sendSupportMsg() {
+  const el = $('support-msg-input');
+  const text = (el.value || '').trim();
+  if (!text) return toast('বার্তা লিখুন');
+  try {
+    const j = await api('supportMessage', { text });
+    el.value = '';
+    toast('✅ পাঠানো হয়েছে (টিকেট #' + (j.ticketId || '') + ') — অ্যাডমিন Telegram-এ পেয়েছেন', 4500);
+    haptic && haptic();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.sendSupportMsg = sendSupportMsg;
+/* পুরনো নাম রাখা হলো (অন্য জায়গা থেকে ডাকা হয়) */
+function contactSupport() { openSupportModal(); }
 window.contactSupport = contactSupport;
 
 /* ───────── ওয়ালেট ───────── */
@@ -1578,11 +2182,15 @@ function openDepositModal() {
     o.dataset.number = m.number || '';
     sel.appendChild(o);
   });
+  renderDepositChips();
   sel.onchange = function () {
     const opt = this.options[this.selectedIndex];
     const n = opt.dataset.number || '';
     $('deposit-target-number').textContent = n || '—';
+    const lg = $('deposit-method-logo');
+    if (lg) lg.innerHTML = opt.value ? methodIconHTML({ name: opt.value, logo: (S.store.paymentMethods || []).find(x => x.name === opt.value) ? (S.store.paymentMethods || []).find(x => x.name === opt.value).logo : '' }, 34) : '';
     $('deposit-admin-info').classList.toggle('hide', !n);
+    syncDepositChipHighlight();
     const lower = (opt.value || '').toLowerCase();
     $('deposit-trx-group').style.display = (lower.indexOf('binance') !== -1 || lower.indexOf('usdt') !== -1) ? 'none' : 'block';
   };
@@ -1705,7 +2313,7 @@ function openSavedMethods() {
   const methods = S.store.paymentMethods || [];
   if (!methods.length) { box.innerHTML = '<p class="text-muted text-center py-4">অ্যাডমিন কোনো মেথড সেট করেননি।</p>'; }
   else box.innerHTML = methods.map(m =>
-    '<div class="form-group"><label>' + esc(m.name) + '</label>'
+    '<div class="form-group"><label style="display:flex;align-items:center;gap:7px">' + methodIconHTML(m, 20) + esc(m.name) + '</label>'
     + '<input type="text" class="clean-input sp-method" data-name="' + esc(m.name) + '" value="' + esc(savedMethods[m.name] || '') + '" placeholder="নম্বর/আইডি"></div>').join('');
   openModal('saved-methods-modal');
 }
@@ -1893,11 +2501,17 @@ window.switchSellerTab = switchSellerTab;
 
 /* ═════════ অ্যাডমিন ═════════ */
 function admTab(tab, el) {
-  ['dash','orders','deposits','withdrawals','users','products','submissions','settings','broadcast'].forEach(x => {
+  ['dash','orders','deposits','withdrawals','users','products','submissions','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
     const e = $('a-' + x); if (e) e.classList.toggle('hide', x !== tab);
   });
   document.querySelectorAll('#adminTabs .tab-btn').forEach(b => b.classList.remove('active'));
   if (el) el.classList.add('active');
+  /* সাইড মেনুও সিঙ্ক */
+  document.querySelectorAll('#admSide .adm-nav').forEach(b => b.classList.toggle('on', b.dataset.at === tab));
+  const act = document.querySelector('#adminTabs .tab-btn.active');
+  if (act && act.scrollIntoView) { try { act.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) {} }
+  setTimeout(admScrollState, 360);
+  admMenu(false);
   if (tab === 'dash') admDash();
   if (tab === 'orders') admOrders();
   if (tab === 'deposits') admDeposits();
@@ -1907,8 +2521,105 @@ function admTab(tab, el) {
   if (tab === 'submissions') admSubmissions();
   if (tab === 'settings') admSettings();
   if (tab === 'broadcast') admBroadcast();
+  if (tab === 'tickets') admTickets();
+  if (tab === 'payouts') admPayouts();
+  if (tab === 'earnings') admEarnings();
+  if (tab === 'schedule') admSchedule();
+  if (tab === 'marketing') admMarketing();
+  if (tab === 'features') admFeatures();
+  if (tab === 'roles') admRoles();
+  if (tab === 'system') admSystem();
 }
 window.admTab = admTab;
+
+/* ── মেনু বার ম্যানুয়াল স্ক্রল (◀ ▶) ── */
+function admScrollTabs(dir) {
+  const box = $('adminTabs');
+  if (!box) return;
+  const step = Math.max(150, box.clientWidth * 0.75);
+  try { box.scrollBy({ left: dir * step, behavior: 'smooth' }); }
+  catch (e) { box.scrollLeft += dir * step; }   /* পুরনো WebView ফলব্যাক */
+  setTimeout(admScrollState, 340);
+}
+/* কোন দিকে আর স্ক্রল করা যাবে — বাটন গ্রে করে দেখাই */
+function admScrollState() {
+  const box = $('adminTabs');
+  if (!box) return;
+  const btns = document.querySelectorAll('.adm-scroll-btn');
+  if (btns.length < 2) return;
+  const max = box.scrollWidth - box.clientWidth;
+  btns[0].classList.toggle('off', box.scrollLeft <= 2);
+  btns[1].classList.toggle('off', box.scrollLeft >= max - 2);
+}
+window.admScrollTabs = admScrollTabs;
+window.admScrollState = admScrollState;
+/* ট্যাব বার স্ক্রল করলেই বাটনের অবস্থা আপডেট + রিসাইজে রিসেট */
+document.addEventListener('DOMContentLoaded', function () {
+  const box = $('adminTabs');
+  if (box) { box.addEventListener('scroll', admScrollState, { passive: true }); setTimeout(admScrollState, 400); }
+  window.addEventListener('resize', admScrollState);
+  window.addEventListener('orientationchange', function () { setTimeout(admScrollState, 400); });
+});
+
+/* ── সাইড মেনু (মোবাইল ড্রয়ার) ── */
+function admMenu(show) {
+  const open = show === undefined ? !document.body.classList.contains('adm-menu-open') : !!show;
+  document.body.classList.toggle('adm-menu-open', open);
+}
+window.admMenu = admMenu;
+
+/* ── পাশের মেনু লুকিয়ে পুরো স্ক্রিন (সেটিংস ঠিকভাবে দেখার জন্য) ── */
+function admToggleSide() {
+  const off = document.body.classList.toggle('adm-side-off');
+  document.body.classList.toggle('adm-wide', off);
+  try { localStorage.setItem('admSideOff', off ? '1' : '0'); } catch (e) {}
+  const b = $('admHideSideBtn');
+  if (b) b.innerHTML = off ? '<i class="fas fa-table-columns"></i> মেনু ফিরিয়ে আনুন' : '<i class="fas fa-expand"></i> পুরো স্ক্রিন';
+  toast(off ? 'সাইড মেনু লুকানো — সেটিংস পুরো স্ক্রিনে' : 'সাইড মেনু ফিরে এলো');
+}
+window.admToggleSide = admToggleSide;
+try { if (localStorage.getItem('admSideOff') === '1') { document.body.classList.add('adm-side-off'); document.body.classList.add('adm-wide'); } } catch (e) {}
+
+/* ── 🛡️ অ্যাডমিন রোল/পারমিশন অনুযায়ী মেনু লুকানো ── */
+const ADM_PERMS = {
+  dash: [], orders: ['adminOrders'], deposits: ['adminDeposits'], withdrawals: ['adminWithdrawals'],
+  users: ['adminUsers'], products: ['saveProduct'], submissions: ['adminSubmissions'],
+  settings: ['adminSaveConfig'], broadcast: ['adminBroadcast'], tickets: ['adminTickets'],
+  payouts: ['adminPayouts'], earnings: ['adminUsers'], schedule: ['scheduleBroadcast'],
+  marketing: ['abStats'], features: ['adminSaveConfig'], roles: ['adminSetAdmins'], system: ['adminSaveConfig'],
+};
+function admApplyRole(perms, role) {
+  const all = !perms || perms.indexOf('*') !== -1;
+  const has = p => all || (perms || []).indexOf(p) !== -1;
+  document.querySelectorAll('#adminTabs .tab-btn, #admSide .adm-nav').forEach(b => {
+    const need = ADM_PERMS[b.dataset.at] || [];
+    const ok = need.length === 0 || need.some(has);
+    b.style.display = ok ? '' : 'none';
+  });
+  const tag = $('admRoleTag');
+  if (tag) tag.textContent = role || '—';
+}
+window.admApplyRole = admApplyRole;
+
+/* অ্যাডমিন প্যানেলে ঢোকার আগে সার্ভার থেকে রোল নিশ্চিত করি */
+async function guardAdmin() {
+  if (!S.isAdmin) { switchPage('home-page'); toast('❌ অ্যাডমিন অনুমতি নেই', 3500); return false; }
+  try {
+    const j = await api('myAdminInfo');
+    if (!j || j.isAdmin !== true) { S.isAdmin = false; switchPage('home-page'); toast('❌ অ্যাডমিন অনুমতি নেই', 3500); return false; }
+    S.admPerms = j.perms || ['*']; S.admRole = j.role || 'full';
+    admApplyRole(S.admPerms, S.admRole);
+    return true;
+  } catch (e) {
+    switchPage('home-page'); toast('❌ ' + e.message, 3500); return false;
+  }
+}
+window.guardAdmin = guardAdmin;
+async function openAdmin() {
+  const ok = await guardAdmin();
+  if (ok) switchPage('admin-page');
+}
+window.openAdmin = openAdmin;
 
 async function admDash() {
   const box = $('a-dash'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
@@ -2011,10 +2722,11 @@ async function admUsers() {
     box.innerHTML = '<input class="clean-input" placeholder="🔍 খুঁজুন…" oninput="filterRows(this.value)">'
       + '<div id="userRows">' + j.users.map(u =>
       '<div class="order-card" style="padding:11px"><div class="flex-between">'
-      + '<div><div style="font-size:.85rem;font-weight:700">' + esc(u.name || u.uid) + (u.isAdmin ? ' 🛡️' : '') + '</div>'
-      + '<div style="font-size:.7rem;color:#9CA3AF">TG ' + esc(u.tg || '—') + ' · ' + moneyPlain(u.balance) + '</div></div>'
+      + '<div><div style="font-size:.85rem;font-weight:700">' + esc(u.name || u.uid) + (u.isAdmin ? ' <i class="fas fa-shield-halved" style="color:#C4B5FD;font-size:.7rem"></i>' : '') + '</div>'
+      + '<div style="font-size:.7rem;color:#9CA3AF">TG ' + esc(u.tg || '—') + ' · ' + moneyPlain(u.balance) + (u.adminFixed ? ' · <span style="color:#C4B5FD">.env</span>' : '') + '</div></div>'
       + '<div style="display:flex;gap:6px">'
-      + '<button class="action-btn btn-secondary" style="padding:7px;font-size:.74rem" onclick="admEditUser(\'' + u.uid + '\',' + u.balance + ',' + (u.isAdmin ? 'true' : 'false') + ')">✏️</button></div>'
+      + '<button class="action-btn btn-secondary" style="padding:7px;font-size:.74rem" title="মেসেজ" onclick="admOpenUserMsg(\'' + u.uid + '\',\'' + esc(u.name || u.uid).replace(/'/g, '') + '\')">💬</button>'
+      + '<button class="action-btn btn-secondary" style="padding:7px;font-size:.74rem" onclick="admEditUser(\'' + u.uid + '\',' + u.balance + ',' + (u.isAdmin ? 'true' : 'false') + ',\'' + esc(u.adminFixed ? 'fixed' : '') + '\')">✏️</button></div>'
       + '</div></div>').join('') + '</div>';
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
@@ -2023,14 +2735,46 @@ function filterRows(q) {
   document.querySelectorAll('#userRows .order-card').forEach(r => { r.style.display = r.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none'; });
 }
 window.filterRows = filterRows;
-async function admEditUser(uid, bal, isAdm) {
+/* ───────── অ্যাডমিন → ইউজার সরাসরি মেসেজ ───────── */
+function admOpenUserMsg(uid, name) {
+  S.msgUid = uid;
+  $('um-target').innerHTML = 'প্রাপক: <b style="color:#C4B5FD">' + esc(name || uid) + '</b> <span class="text-muted">(' + esc(uid) + ')</span>';
+  $('um-subject').value = '';
+  $('um-text').value = '';
+  $('um-tg').checked = true;
+  openModal('user-msg-modal');
+}
+window.admOpenUserMsg = admOpenUserMsg;
+async function admSendUserMsg() {
+  const text = ($('um-text').value || '').trim();
+  if (!text) return toast('বার্তা লিখুন');
+  try {
+    const j = await api('adminMessageUser', { uid: S.msgUid, text, subject: ($('um-subject').value || '').trim(), viaTelegram: $('um-tg').checked });
+    toast('✅ পাঠানো হয়েছে' + (j.telegram ? ' — অ্যাপ + Telegram দুটোতেই' : ' — অ্যাপে'), 4000);
+    haptic && haptic();
+    closeModal('user-msg-modal');
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admSendUserMsg = admSendUserMsg;
+
+async function admEditUser(uid, bal, isAdm, fixed) {
   const v = prompt('নতুন ব্যালেন্স (৳):', bal);
   if (v === null) return;
-  const makeAdmin = confirm('এই ইউজারকে অ্যাডমিন বানাবেন?\n(OK = হ্যাঁ, Cancel = না)');
   try {
-    await api('adminSetUser', { uid, balance: parseFloat(v) || 0, isAdmin: makeAdmin });
-    toast('✅ আপডেট'); admUsers();
-  } catch (e) { toast('❌ ' + e.message); }
+    await api('adminSetUser', { uid, balance: parseFloat(v) || 0 });
+    toast('✅ ব্যালেন্স আপডেট');
+  } catch (e) { return toast('❌ ' + e.message, 4000); }
+  /* 🛡️ অ্যাডমিন বানানো/বাতিল — শুধু ফুল অ্যাডমিন, আর .env থেকে আসা অ্যাডমিন ছোঁয়া যায় না */
+  if (S.admRole !== 'full') { admUsers(); return toast('ℹ️ রোল বদলাতে ফুল অ্যাডমিন লাগবে'); }
+  if (fixed) { admUsers(); return toast('ℹ️ এই অ্যাডমিন .env (ADMIN_TG_IDS) থেকে — এখান থেকে বদলানো যায় না'); }
+  if (String(uid) === String(S.uid)) { admUsers(); return toast('ℹ️ নিজের অ্যাডমিন স্ট্যাটাস বদলানো যায় না'); }
+  const want = confirm('এই ইউজারকে অ্যাডমিন বানাবেন/অ্যাডমিন থেকে বাদ দেবেন?\n\nOK = ব্যাজ বদলান, Cancel = কিছু না');
+  if (!want) { admUsers(); return; }
+  const role = isAdm ? '' : (prompt('রোল দিন: full / orders / wallet / catalog / marketing / support', 'support') || 'support');
+  try {
+    await api('adminSetUser', { uid, isAdmin: !isAdm, role });
+    toast(isAdm ? '✅ অ্যাডমিন বাতিল' : '✅ অ্যাডমিন বানানো হলো'); admUsers();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
 }
 window.admEditUser = admEditUser;
 
@@ -2157,6 +2901,76 @@ function admBindMethods() {
   });
 }
 
+/* ───────── অ্যাডমিন: সাপোর্ট টার্গেট এডিটর ───────── */
+function admRenderSupport() {
+  const box = $('st-list'); if (!box) return;
+  const list = ADM.supportTargets || [];
+  const kinds = [['admin', 'অ্যাডমিন ব্যক্তিগত'], ['group', 'সাপোর্ট গ্রুপ'], ['channel', 'চ্যানেল'], ['user', 'অন্য সাপোর্ট']];
+  if (!list.length) { box.innerHTML = '<div style="font-size:.78rem;color:#9CA3AF;margin-bottom:6px">এখনো কিছু সেট করা নেই — পুরনো সাপোর্ট লিংক থাকলে সেটাই কাজ করবে।</div>'; return; }
+  box.innerHTML = list.map((t, i) =>
+    '<div class="adm-row" style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-bottom:8px">'
+    + '<div class="flex-between mb-1" style="gap:6px">'
+    + '<select data-f="kind" class="clean-input" style="margin:0;padding:8px;font-size:.78rem;flex:1">'
+    + kinds.map(k => '<option value="' + k[0] + '"' + ((t.kind || 'admin') === k[0] ? ' selected' : '') + '>' + k[1] + '</option>').join('')
+    + '</select>'
+    + '<button class="modal-close-btn" style="flex:0 0 32px" onclick="admRemoveSupport(' + i + ')"><i class="fas fa-trash"></i></button></div>'
+    + '<input data-f="label" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.8rem" placeholder="বাটনের নাম (যেমন: সাপোর্ট গ্রুপ)" value="' + esc(t.label || '') + '">'
+    + '<input data-f="value" class="clean-input" style="margin:0;padding:8px;font-size:.8rem" placeholder="@username অথবা t.me লিংক অথবা -100... আইডি" value="' + esc(t.value || '') + '">'
+    + '</div>').join('');
+  box.querySelectorAll('.adm-row').forEach((row, i) => {
+    row.querySelectorAll('[data-f]').forEach(el => {
+      el.oninput = () => { ADM.supportTargets[i][el.dataset.f] = el.value; };
+      el.onchange = () => { ADM.supportTargets[i][el.dataset.f] = el.value; };
+    });
+  });
+}
+window.admRenderSupport = admRenderSupport;
+function admAddSupport() {
+  ADM.supportTargets = ADM.supportTargets || [];
+  ADM.supportTargets.push({ kind: 'group', value: '', label: '' });
+  admRenderSupport();
+}
+window.admAddSupport = admAddSupport;
+function admRemoveSupport(i) {
+  ADM.supportTargets.splice(i, 1);
+  admRenderSupport();
+}
+window.admRemoveSupport = admRemoveSupport;
+
+/* অ্যাডমিন: মেথডের লোগো সারি — লাইভ প্রিভিউ + ব্র্যান্ড বাটন + নিজের URL */
+function admLogoRow(kind, m, i) {
+  const preview = methodIconHTML(m, 32);
+  const brands = [['bkash', 'bKash'], ['nagad', 'Nagad'], ['rocket', 'Rocket'], ['upay', 'Upay'], ['binance', 'Binance'], ['usdt', 'USDT'], ['paypal', 'PayPal'], ['card', 'কার্ড'], ['bank', 'ব্যাংক'], ['wallet', 'অন্যান্য']];
+  return '<div class="flex-between" style="gap:6px;align-items:center;margin-bottom:6px">'
+    + '<span id="lg-prev-' + kind + '-' + i + '" style="flex:0 0 auto;display:inline-flex;align-items:center">' + preview + '</span>'
+    + '<input data-f="logo" class="clean-input" style="margin:0;padding:8px;font-size:.78rem;flex:1;min-width:0" placeholder="লোগো URL (ঐচ্ছিক)" value="' + esc(m.logo || '') + '">'
+    + '</div>'
+    + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:7px">'
+    + brands.map(b => '<button type="button" onclick="admPickLogo(\'' + kind + '\',' + i + ',\'' + b[0] + '\')" '
+      + 'style="font-size:.62rem;padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#9CA3AF;cursor:pointer">' + b[1] + '</button>').join('')
+    + '</div>';
+}
+window.admLogoRow = admLogoRow;
+
+/* ব্র্যান্ড বাটনে চাপ → সেই ব্র্যান্ডের লোগো (নিজের URL খালি করে দেয়) */
+function admPickLogo(kind, i, key) {
+  const arr = kind === 'pm' ? ADM.paymentMethods : ADM.withdrawMethods;
+  if (!arr[i]) return;
+  arr[i].logo = '';
+  const prev = document.getElementById('lg-prev-' + kind + '-' + i);
+  if (prev) prev.innerHTML = '<span style="width:32px;height:32px;display:inline-block">' + BRAND_SVG[key] + '</span>';
+  const holder = prev && prev.parentElement;
+  const urlInput = holder ? holder.querySelector('input[data-f="logo"]') : null;
+  if (urlInput) urlInput.value = '';
+  if (!arr[i].name) {
+    const nameMap = { bkash: 'bKash', nagad: 'Nagad', rocket: 'Rocket', upay: 'Upay', binance: 'Binance Pay', usdt: 'USDT (TRC20)', paypal: 'PayPal', card: 'Card', bank: 'Bank', wallet: '' };
+    const nameInput = holder ? holder.parentElement.querySelector('input[data-f="name"]') : null;
+    if (nameInput && nameMap[key]) { nameInput.value = nameMap[key]; arr[i].name = nameMap[key]; }
+  }
+  haptic && haptic();
+}
+window.admPickLogo = admPickLogo;
+
 function admRenderMethods() {
   const pm = $('pm-list'), wm = $('wm-list'), ct = $('cat-list');
   const del = (kind, i) => 'onclick="admRemoveMethod(\'' + kind + '\',' + i + ')"';
@@ -2167,6 +2981,7 @@ function admRenderMethods() {
     + '<button class="modal-close-btn" style="flex:0 0 32px" ' + del('pm', i) + '><i class="fas fa-trash"></i></button></div>'
     + '<input data-f="number" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.82rem" placeholder="নম্বর / ওয়ালেট আইডি" value="' + esc(m.number) + '">'
     + '<input data-f="desc" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.82rem" placeholder="নির্দেশনা (ঐচ্ছিক) যেমন Send Money করুন" value="' + esc(m.desc || '') + '">'
+    + admLogoRow('pm', m, i)
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF">'
     + '<input type="checkbox" data-f="active" ' + (m.active !== false ? 'checked' : '') + '> চালু</label>'
     + '</div>').join('') : '<div style="font-size:.78rem;color:#9CA3AF;margin-bottom:6px">এখনো কোনো মেথড নেই — চেকআউটে মেথড দেখাবে না।</div>';
@@ -2177,6 +2992,7 @@ function admRenderMethods() {
     + '<input data-f="name" class="clean-input" style="margin:0;padding:8px;font-size:.82rem" placeholder="নাম (bKash / Nagad / Binance Pay)" value="' + esc(m.name) + '">'
     + '<button class="modal-close-btn" style="flex:0 0 32px" ' + del('wm', i) + '><i class="fas fa-trash"></i></button></div>'
     + '<input data-f="desc" class="clean-input" style="margin:0 0 6px;padding:8px;font-size:.82rem" placeholder="নির্দেশনা (ঐচ্ছিক)" value="' + esc(m.desc || '') + '">'
+    + admLogoRow('wm', m, i)
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF">'
     + '<input type="checkbox" data-f="active" ' + (m.active !== false ? 'checked' : '') + '> চালু</label>'
     + '</div>').join('') : '<div style="font-size:.78rem;color:#9CA3AF;margin-bottom:6px">কোনো উইথড্র মেথড নেই।</div>';
@@ -2200,9 +3016,11 @@ async function admSaveMethods() {
       categories: ADM.categories,
       minWithdraw: parseFloat(($('cf-minWithdraw') || {}).value || 0),
       withdrawSystemEnabled: !!($('cf-withdrawSystemEnabled') || {}).checked,
+      supportTargets: (ADM.supportTargets || []).filter(t => (t.value || '').trim()),
     });
-    ADM = { paymentMethods: j.paymentMethods || [], withdrawMethods: j.withdrawMethods || [], categories: j.categories || [] };
+    ADM = { paymentMethods: j.paymentMethods || [], withdrawMethods: j.withdrawMethods || [], categories: j.categories || [], supportTargets: j.supportTargets || ADM.supportTargets || [] };
     admRenderMethods();
+    admRenderSupport();
     await loadStore();
     toast('✅ ' + (j.paymentMethods || []).length + 'টি পেমেন্ট মেথড সেভ হয়েছে');
     haptic();
@@ -2218,7 +3036,7 @@ async function admSettings() {
     const f = (label, key, val, type) =>
       '<div class="form-group"><label>' + label + '</label><input id="cf-' + key + '" class="clean-input" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '"></div>';
     const arr = (v) => (Array.isArray(v) ? v.slice() : (v && typeof v === 'object' ? Object.values(v) : []));
-    ADM = { paymentMethods: arr(c.paymentMethods), withdrawMethods: arr(c.withdrawMethodsList), categories: arr(c.categories) };
+    ADM = { paymentMethods: arr(c.paymentMethods), withdrawMethods: arr(c.withdrawMethodsList), categories: arr(c.categories), supportTargets: arr(c.supportTargets) };
     box.innerHTML = '<div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-store text-primary"></i> স্টোর</h3>'
       + f('স্টোরের নাম', 'storeName', c.storeName)
@@ -2230,6 +3048,16 @@ async function admSettings() {
       + f('বট ইউজারনেম', 'botUsername', c.botUsername)
       + f('সাপোর্ট লিংক', 'supportLink', c.supportLink)
       + f('মার্কি লেখা', 'marquee', c.marquee)
+      + '</div><div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:6px"><i class="fas fa-headset text-success"></i> সরাসরি সাপোর্ট (Telegram-এর ভেতরে)</h3>'
+      + '<div style="font-size:.72rem;color:#9CA3AF;margin-bottom:9px">অ্যাপ থেকে চাপ দিলে <b>Telegram-এর ভেতরেই</b> এই গ্রুপ/চ্যানেল/অ্যাডমিন চ্যাট খুলবে — ব্রাউজারে যাবে না।</div>'
+      + '<div class="form-group"><label><i class="fas fa-comments"></i> গ্রুপ থ্রেড সাপোর্ট — ফোরাম গ্রুপের ID</label>'
+      + '<input id="st-groupid" class="clean-input" placeholder="-1001234567890" value="' + esc(c.supportGroupId || '') + '"></div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.8rem;margin:0 0 8px" onclick="admThreadTest()"><i class="fas fa-vial"></i> থ্রেড সেটআপ টেস্ট করুন</button>'
+      + '<div id="st-test-out" style="font-size:.72rem;line-height:1.6;margin:0 0 10px"></div>'
+      + '<div style="font-size:.68rem;color:#9CA3AF;margin:-4px 0 10px;line-height:1.5">ফাঁকা রাখলে থ্রেড সাপোর্ট বন্ধ থাকবে। চালু করতে: গ্রুপ → <b>Edit → Topics চালু</b> → বটকে অ্যাডমিন → গ্রুপ লিংক <code>t.me/c/1234567890/…</code> থেকে সংখ্যাটা নিয়ে <code>-100…</code> বসান। প্রতিটা ইউজারের জন্য আলাদা থ্রেড নিজে নিজেই তৈরি হবে।</div>'
+      + '<div id="st-list"></div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem;margin-top:6px" onclick="admAddSupport()"><i class="fas fa-plus"></i> সাপোর্ট চ্যানেল যোগ করুন</button>'
       + '</div><div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-credit-card text-success"></i> পেমেন্ট</h3>'
       + f('চ্যানেল (@name)', 'channel', c.channel)
@@ -2250,7 +3078,7 @@ async function admSettings() {
       + f('সর্বনিম্ন উইথড্র', 'minWithdraw', c.minWithdraw, 'number')
       + '<label style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">'
       + '<span style="font-size:.84rem;font-weight:600">উইথড্র সিস্টেম চালু</span>'
-      + '<input type="checkbox" id="cf-withdrawSystemEnabled" ' + (c.withdrawSystemEnabled !== false ? 'checked' : '') + ' style="width:44px;height:24px"></label>'
+      + '<input type="checkbox" id="cf-withdrawSystemEnabled" ' + (c.withdrawSystemEnabled !== false ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
       + '</div>'
       + '<div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-layer-group text-warning"></i> ক্যাটাগরি</h3>'
@@ -2261,7 +3089,7 @@ async function admSettings() {
       + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-rotate text-warning"></i> অটো-ব্রডকাস্ট (GAS ছাড়াই)</h3>'
       + '<label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0">'
       + '<span style="font-size:.86rem;font-weight:600">চালু আছে?</span>'
-      + '<input type="checkbox" id="cf-autoBroadcast" ' + (c.autoBroadcast === true ? 'checked' : '') + ' style="width:44px;height:24px"></label>'
+      + '<input type="checkbox" id="cf-autoBroadcast" ' + (c.autoBroadcast === true ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
       + f('কত ঘণ্টা পরপর', 'broadcastIntervalHours', c.broadcastIntervalHours || 6, 'number')
       + '<div class="form-group"><label>কী পোস্ট হবে</label>'
       + '<select id="cf-broadcastSource" class="clean-input" onchange="onBroadcastSourceChange()">'
@@ -2272,12 +3100,45 @@ async function admSettings() {
       + '</select></div>'
       + '<div class="form-group" id="bc-custom-wrap"><label>নিজের মেসেজ (HTML চলবে)</label>'
       + '<textarea id="cf-broadcastCustomText" class="clean-input" rows="3">' + esc(c.broadcastCustomText || '') + '</textarea></div>'
-      + '<div style="font-size:.7rem;color:#9CA3AF;margin:2px 0 8px">প্রতিটি পোস্টের নিচে <b>🛍 শপ খুলুন</b> বাটন অটো যুক্ত হবে।</div>'
+      + '<div style="font-size:.7rem;color:#9CA3AF;margin:2px 0 8px">প্রতিটি পোস্টের নিচে <b>শপ খুলুন</b> বাটন অটো যুক্ত হবে।</div>'
       + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem" onclick="testAutoBroadcast()"><i class="fas fa-paper-plane"></i> এখনই একটি পোস্ট পাঠিয়ে টেস্ট করুন</button>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem;margin-top:7px" onclick="testHotDigest()"><i class="fas fa-fire"></i> এখনই হট-সেল ডাইজেস্ট পাঠান</button>'
+      + '<div id="hot-test-result" style="font-size:.74rem;color:#9CA3AF;margin-top:6px"></div>'
       + '<div id="bc-test-result" style="font-size:.74rem;color:#9CA3AF;margin-top:6px"></div>'
+      + '</div>'
+      + '<div class="premium-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:11px"><i class="fas fa-wand-magic-sparkles text-success"></i> অটো-পোস্ট (চ্যানেল + গ্রুপ)</h3>'
+      + '<div style="font-size:.72rem;color:#9CA3AF;margin-bottom:9px">নিচের ঘটনাগুলো ঘটলে বট নিজেই চ্যানেল ও গ্রুপে সুন্দর পোস্ট পাঠাবে।</div>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+      + '<span style="font-size:.84rem;font-weight:600"><i class="fas fa-circle-plus text-success"></i> নতুন প্রোডাক্ট লাইভ হলে শো-অফ</span>'
+      + '<input type="checkbox" id="cf-newProductPost" ' + (c.newProductPost !== false ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+      + '<span style="font-size:.84rem;font-weight:600"><i class="fas fa-fire text-danger"></i> দৈনিক হট সেল (দিনে ১ বার)</span>'
+      + '<input type="checkbox" id="cf-dailyHotSales" ' + (c.dailyHotSales !== false ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+      + '<span style="font-size:.84rem;font-weight:600"><i class="fas fa-wallet text-warning"></i> ডিপোজিট হলে পোস্ট</span>'
+      + '<input type="checkbox" id="cf-depositAutoPost" ' + (c.depositAutoPost !== false ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+      + '<span style="font-size:.84rem;font-weight:600"><i class="fas fa-money-bill-transfer text-primary"></i> উইথড্র সম্পন্ন হলে পোস্ট</span>'
+      + '<input type="checkbox" id="cf-withdrawAutoPost" ' + (c.withdrawAutoPost !== false ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+      + '<span style="font-size:.84rem;font-weight:600"><i class="fas fa-user-secret text-warning"></i> নাম গোপন রাখুন <small style="color:#9CA3AF">(নিরাপত্তার জন্য)</small></span>'
+      + '<input type="checkbox" id="cf-maskPublicName" ' + (c.maskPublicName === true ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>'
+      + '<div style="font-size:.72rem;color:#9CA3AF;margin:10px 0 5px">একই পোস্ট <b>ইউজারদের ইনবক্সেও</b> পাঠাবে?</div>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">'
+      + '<span style="font-size:.82rem">অটো-ব্রডকাস্ট → ইউজার</span>'
+      + '<input type="checkbox" id="cf-broadcastToUsers" ' + (c.broadcastToUsers === true ? 'checked' : '') + ' style="width:40px;height:22px;accent-color:#3B82F6"></label>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">'
+      + '<span style="font-size:.82rem">নতুন প্রোডাক্ট → ইউজার</span>'
+      + '<input type="checkbox" id="cf-newProductToUsers" ' + (c.newProductToUsers !== false ? 'checked' : '') + ' style="width:40px;height:22px;accent-color:#3B82F6"></label>'
+      + '<label style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">'
+      + '<span style="font-size:.82rem">হট সেল → ইউজার</span>'
+      + '<input type="checkbox" id="cf-hotSalesToUsers" ' + (c.hotSalesToUsers !== false ? 'checked' : '') + ' style="width:40px;height:22px;accent-color:#3B82F6"></label>'
+      + '<div style="font-size:.7rem;color:#FCD34D;margin-top:8px">⚠️ ইউজারকে পাঠালে Telegram সীমা (৩০ মেসেজ/সেকেন্ড) মনে রাখুন — ক্রন একবারে সর্বোচ্চ ৫০০ জনকে পাঠায়।</div>'
       + '</div>'
       + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveAllAdminSettings()"><i class="fas fa-save"></i> সব সেভ করুন</button>';
     admRenderMethods();
+    admRenderSupport();
     onBroadcastSourceChange();
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
@@ -2288,6 +3149,7 @@ async function saveAdmSettings() {
     storeLogo: g('storeLogo'), dashboardTitle: g('dashboardTitle'),
     currencySymbol: g('currencySymbol'), botUsername: g('botUsername'),
     supportLink: g('supportLink'), marquee: g('marquee'), channel: g('channel'),
+    supportGroupId: ($('st-groupid') ? $('st-groupid').value.trim() : undefined),
     notifyChatId: g('notifyChatId'),
     sellerPlatformFee: parseFloat(g('sellerPlatformFee')) || 20,
     directCommission: parseFloat(g('directCommission')) || 0,
@@ -2297,6 +3159,14 @@ async function saveAdmSettings() {
     broadcastSource: ($('cf-broadcastSource') || {}).value || 'product',
     broadcastCustomText: ($('cf-broadcastCustomText') || {}).value || '',
     autoBroadcast: !!($('cf-autoBroadcast') || {}).checked,
+    newProductPost: !!($('cf-newProductPost') || {}).checked,
+    dailyHotSales: !!($('cf-dailyHotSales') || {}).checked,
+    depositAutoPost: !!($('cf-depositAutoPost') || {}).checked,
+    withdrawAutoPost: !!($('cf-withdrawAutoPost') || {}).checked,
+    maskPublicName: !!($('cf-maskPublicName') || {}).checked,
+    broadcastToUsers: !!($('cf-broadcastToUsers') || {}).checked,
+    newProductToUsers: !!($('cf-newProductToUsers') || {}).checked,
+    hotSalesToUsers: !!($('cf-hotSalesToUsers') || {}).checked,
   };
   try {
     await api('adminSaveConfig', { config });
@@ -2317,6 +3187,16 @@ function onBroadcastSourceChange() {
 }
 window.onBroadcastSourceChange = onBroadcastSourceChange;
 
+async function testHotDigest() {
+  const out = $('hot-test-result');
+  out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠাচ্ছে…';
+  try {
+    const j = await api('adminRunHotDigest', {});
+    out.innerHTML = (j.okCount > 0 ? '✅ ' : '⚠️ ') + (j.okCount || 0) + '/' + (j.targets || 0) + ' জায়গায় পাঠানো হয়েছে'
+      + (j.reason ? ' — ' + esc(j.reason) : '');
+  } catch (e) { out.innerHTML = '❌ ' + esc(e.message); }
+}
+window.testHotDigest = testHotDigest;
 async function testAutoBroadcast() {
   const box = $('bc-test-result');
   if (box) box.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠানো হচ্ছে…';
@@ -2369,6 +3249,629 @@ async function sendNoticeAll() {
   } catch (e) { toast('❌ ' + e.message, 4000); }
 }
 window.sendNoticeAll = sendNoticeAll;
+
+
+/* ══════════════════════════════════════════════════════════════
+   নতুন ফিচার (১-১৯) — UI লজিক
+   ══════════════════════════════════════════════════════════════ */
+let FEATURES = {};      /* অ্যাডমিন ফিচার টগল */
+let SPIN_STATE = null;
+
+async function loadFeatures() {
+  try {
+    const j = await api('features');
+    FEATURES = j.features || {};
+    if ($('spinCard')) $('spinCard').style.display = FEATURES.spinWheel === false ? 'none' : 'block';
+  } catch (e) {}
+}
+
+/* ── ৭) লাইভ ফিড ── */
+function renderLiveFeed(items) {
+  if (!items || !items.length) return;
+  const bar = $('liveFeedBar'), txt = $('liveFeedText');
+  if (!bar || !txt) return;
+  if (FEATURES.liveFeed === false) { bar.classList.add('hide'); return; }
+  bar.classList.remove('hide');
+  let i = 0;
+  const show = () => { txt.textContent = items[i % items.length].text; i++; };
+  show(); setInterval(show, 4000);
+}
+
+/* ── ১) স্পিন হুইল ── */
+async function loadSpin() {
+  try {
+    const j = await api('spinStatus');
+    SPIN_STATE = j;
+    const btn = $('spinBtn'), note = $('spinNote');
+    if (!btn) return;
+    if (j.enabled === false) { $('spinCard').style.display = 'none'; return; }
+    if (j.canSpin) {
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-play"></i> স্পিন করুন';
+      note.textContent = 'আজকের স্পিন বাকি আছে 🎉';
+    } else {
+      btn.disabled = true; btn.innerHTML = '<i class="fas fa-clock"></i> ' + j.remainsHours + ' ঘণ্টা পরে';
+      note.textContent = 'পরের স্পিন: ' + dtOf(j.nextAt);
+    }
+  } catch (e) {}
+}
+async function doSpin() {
+  const face = $('spinFace'), btn = $('spinBtn');
+  if (btn) btn.disabled = true;
+  if (face) face.style.transform = 'rotate(1440deg)';
+  haptic('warning');
+  try {
+    const j = await api('spinPlay');
+    setTimeout(() => {
+      if (face) { face.style.transform = 'rotate(0deg)'; face.textContent = j.won > 0 ? '🎉' : '😅'; }
+      if (j.won > 0) { toast('আপনি জিতেছেন ' + moneyPlain(j.won) + ' 🎉', 4000); haptic(); }
+      else { toast('এবার কিছু হয়নি — কাল আবার চেষ্টা করুন', 3500); }
+      refreshMe(); loadSpin();
+    }, 700);
+  } catch (e) {
+    if (face) face.style.transform = 'rotate(0deg)';
+    toast('❌ ' + e.message, 4000);
+    loadSpin();
+  }
+}
+window.doSpin = doSpin;
+
+/* ── ২) লিডারবোর্ড ── */
+async function loadLeaderboard() {
+  const box = $('leaderboardBox'); if (!box) return;
+  try {
+    const j = await api('leaderboard');
+    if (!j.rows || !j.rows.length) { box.innerHTML = '<div class="text-muted" style="font-size:.78rem;text-align:center;padding:10px">এখনো কেউ র‍্যাংকিংয়ে নেই</div>'; return; }
+    const medal = (i) => i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '<span style="color:#64748B;font-weight:700">' + (i + 1) + '</span>';
+    box.innerHTML = j.rows.slice(0, 10).map((r, i) =>
+      '<div class="flex-between" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+      + '<div style="display:flex;align-items:center;gap:8px;min-width:0">'
+      + '<span style="width:22px;text-align:center;font-size:.9rem">' + medal(i) + '</span>'
+      + '<strong style="font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.name) + '</strong></div>'
+      + '<div style="text-align:right"><div class="text-primary" style="font-size:.78rem;font-weight:700">' + r.refers + ' রেফার</div>'
+      + '<div class="text-muted" style="font-size:.68rem">' + moneyPlain(r.earned) + '</div></div></div>').join('');
+  } catch (e) { box.innerHTML = '<div class="text-muted" style="font-size:.76rem">' + esc(e.message) + '</div>'; }
+}
+
+/* ── ৩) সাপোর্ট টিকেট ── */
+function openTickets() {
+  showTicketList();
+  openModal('ticket-modal');
+}
+window.openTickets = openTickets;
+function showTicketList() {
+  $('ticket-list-view').classList.remove('hide');
+  $('ticket-form-view').classList.add('hide');
+  $('ticket-thread-view').classList.add('hide');
+  loadTickets();
+}
+window.showTicketList = showTicketList;
+function showTicketForm() {
+  $('ticket-list-view').classList.add('hide');
+  $('ticket-form-view').classList.remove('hide');
+  $('tk-subject').value = ''; $('tk-message').value = '';
+}
+window.showTicketForm = showTicketForm;
+async function loadTickets() {
+  const box = $('ticket-list'); box.innerHTML = '<div class="text-muted" style="font-size:.78rem;text-align:center"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('myTickets');
+    if (!j.tickets.length) { box.innerHTML = '<div class="empty" style="padding:16px"><div class="e"><i class="fas fa-inbox"></i></div>কোনো টিকেট নেই</div>'; return; }
+    box.innerHTML = j.tickets.map(t =>
+      '<div class="order-card" style="padding:11px;cursor:pointer" onclick="openTicketThread(\'' + t.id + '\')">'
+      + '<div class="flex-between mb-1"><strong style="font-size:.84rem">' + esc(t.subject) + '</strong>'
+      + '<span class="badge ' + (t.status === 'answered' ? 'bg-success' : t.status === 'closed' ? 'bg-danger' : 'bg-warning') + '">' + t.status + '</span></div>'
+      + '<div class="text-muted" style="font-size:.7rem">#' + t.id + ' · ' + dtOf(t.at) + ' · ' + t.count + ' বার্তা</div></div>').join('');
+  } catch (e) { box.innerHTML = '<div class="text-muted">❌ ' + esc(e.message) + '</div>'; }
+}
+async function createTicketNow() {
+  const subject = $('tk-subject').value.trim(), message = $('tk-message').value.trim();
+  if (!subject || !message) return toast('বিষয় ও বার্তা দিন');
+  try {
+    const j = await api('createTicket', { subject, message });
+    toast('✅ টিকেট #' + j.ticketId + ' তৈরি হয়েছে');
+    openTicketThread(j.ticketId);
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.createTicketNow = createTicketNow;
+async function openTicketThread(id) {
+  $('ticket-list-view').classList.add('hide');
+  $('ticket-form-view').classList.add('hide');
+  $('ticket-thread-view').classList.remove('hide');
+  const list = $('ticket-thread-list');
+  list.innerHTML = '<div class="text-muted" style="text-align:center"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('ticketThread', { ticketId: id });
+    $('ticket-thread-subject').textContent = j.subject;
+    $('ticket-thread-status').textContent = j.status;
+    $('ticket-thread-status').className = 'badge ' + (j.status === 'answered' ? 'bg-success' : 'bg-warning');
+    list.innerHTML = j.messages.map(m =>
+      '<div style="margin-bottom:8px;text-align:' + (m.from === 'admin' ? 'left' : 'right') + '">'
+      + '<div style="display:inline-block;max-width:85%;padding:9px 11px;border-radius:12px;font-size:.82rem;line-height:1.5;'
+      + (m.from === 'admin' ? 'background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.35)' : 'background:rgba(16,185,129,.13);border:1px solid rgba(16,185,129,.3)')
+      + '">' + esc(m.text) + '</div>'
+      + '<div class="text-muted" style="font-size:.64rem;margin-top:2px">' + (m.from === 'admin' ? 'অ্যাডমিন' : 'আপনি') + ' · ' + dtOf(m.at) + '</div></div>').join('');
+    $('ticket-reply').value = '';
+    S.ticketId = id;
+    list.scrollTop = list.scrollHeight;
+  } catch (e) { list.innerHTML = '❌ ' + esc(e.message); }
+}
+window.openTicketThread = openTicketThread;
+async function sendTicketReply() {
+  const text = ($('ticket-reply').value || '').trim();
+  if (!text) return toast('বার্তা লিখুন');
+  try {
+    await api('addTicketMessage', { ticketId: S.ticketId, text });
+    $('ticket-reply').value = '';
+    openTicketThread(S.ticketId);
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.sendTicketReply = sendTicketReply;
+
+/* ── ৫) কার্ট ── */
+async function addToCart(pid) {
+  try {
+    const j = await api('cartSet', { productId: pid });
+    toast('✅ কার্টে যোগ হয়েছে (' + j.items.length + ')');
+    updateCartBadge(j.items.length);
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.addToCart = addToCart;
+function updateCartBadge(n) {
+  const b = $('cartBadge'); if (!b) return;
+  b.textContent = n; b.style.display = n ? 'grid' : 'none';
+}
+async function openCart() {
+  openModal('cart-modal');
+  const box = $('cart-items'); box.innerHTML = '<div class="text-muted" style="text-align:center"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('cartGet');
+    S.cart = j;
+    updateCartBadge((j.items || []).length);
+    if (!j.items.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-cart-shopping"></i></div>কার্ট খালি</div>'; $('cart-total').textContent = moneyPlain(0); return; }
+    box.innerHTML = j.items.map((it, i) =>
+      '<div class="flex-between" style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06);gap:8px">'
+      + (it.thumb ? '<img src="' + esc(it.thumb) + '" style="width:40px;height:40px;border-radius:8px;object-fit:cover">' : '<div style="width:40px;height:40px;border-radius:8px;background:#0F172A;display:grid;place-items:center">🛍</div>')
+      + '<div style="flex:1;min-width:0"><div style="font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(it.title) + '</div>'
+      + '<div class="text-success" style="font-size:.78rem;font-weight:700">' + moneyPlain(it.price) + '</div></div>'
+      + '<button class="modal-close-btn" style="flex:0 0 30px" onclick="removeFromCart(\'' + it.productId + '\')"><i class="fas fa-trash"></i></button></div>').join('');
+    $('cart-total').textContent = moneyPlain(j.total);
+  } catch (e) { box.innerHTML = '❌ ' + esc(e.message); }
+}
+window.openCart = openCart;
+async function removeFromCart(pid) {
+  try { await api('cartSet', { productId: pid, remove: true }); openCart(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+window.removeFromCart = removeFromCart;
+function checkoutFromCart() {
+  const c = S.cart;
+  if (!c || !c.items || !c.items.length) return toast('কার্ট খালি');
+  const p = S.products.find(x => x.id === c.items[0].productId);
+  if (!p) return toast('প্রোডাক্ট পাওয়া যায়নি');
+  closeModal('cart-modal');
+  openCheckoutModal(p);
+}
+window.checkoutFromCart = checkoutFromCart;
+
+/* ── ৮) ডেলিভারি লিংক রিসেন্ড (অর্ডার কার্ডে বাটন) ── */
+async function resendLink(orderId) {
+  try {
+    await api('resendLink', { orderId });
+    toast('✅ লিংক বটে পাঠানো হয়েছে', 3500);
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.resendLink = resendLink;
+
+/* ── ১৩) চ্যানেল মেম্বারশিপ গেট ── */
+async function checkMembershipGate() {
+  try {
+    const j = await api('membershipStatus');
+    if (j.required && !j.joined) {
+      openModal('join-modal');
+      $('join-channel-name').textContent = j.channel || '';
+      $('join-channel-link').onclick = () => { openInTelegram(j.joinUrl); };
+      return false;
+    }
+    return true;
+  } catch (e) { return true; }
+}
+window.checkMembershipGate = checkMembershipGate;
+async function recheckMembership() {
+  const ok = await checkMembershipGate();
+  if (ok) { closeModal('join-modal'); toast('✅ ধন্যবাদ! এখন কিনতে পারবেন'); }
+  else toast('❌ এখনো চ্যানেলে জয়েন করেননি', 3000);
+}
+window.recheckMembership = recheckMembership;
+
+/* ── ১৬) সেলার পেআউট ── */
+async function openSellerPayout() {
+  const sel = $('payout-method');
+  sel.innerHTML = '';
+  (S.store.withdrawMethods || []).forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.name; o.textContent = m.name; sel.appendChild(o);
+  });
+  renderPayoutChips();
+  $('payout-account').value = savedMethods[sel.value] || '';
+  $('payout-amount').value = '';
+  $('payout-error').style.display = 'none';
+  openModal('payout-modal');
+  try {
+    const j = await api('sellerStats');
+    const avail = (j.available !== undefined) ? j.available : j.approved;
+    $('payout-available').textContent = moneyPlain(avail);
+    S.payoutAvailable = Number(avail) || 0;
+    if (j.requested > 0) {
+      const hint = document.getElementById('payout-hint');
+      if (hint) { hint.style.display = 'block'; hint.textContent = 'আগে অনুরোধ করা হয়েছে ' + moneyPlain(j.requested) + ' (অনুমোদনের অপেক্ষায়)'; }
+    }
+  } catch (e) {}
+}
+window.openSellerPayout = openSellerPayout;
+async function submitPayout() {
+  const err = $('payout-error');
+  const fail = (m) => { err.textContent = m; err.style.display = 'block'; };
+  const method = $('payout-method').value, account = $('payout-account').value.trim(), amount = parseFloat($('payout-amount').value);
+  if (!method) return fail('মেথড বাছুন');
+  if (!account) return fail('অ্যাকাউন্ট নম্বর দিন');
+  if (!amount || amount <= 0) return fail('পরিমাণ দিন');
+  try {
+    await api('sellerPayoutRequest', { method, account, amount });
+    closeModal('payout-modal');
+    toast('✅ পেআউট অনুরোধ পাঠানো হয়েছে', 3500);
+    haptic();
+  } catch (e) { fail('❌ ' + e.message); }
+}
+window.submitPayout = submitPayout;
+
+
+/* ───────── সম্পূর্ণ গাইড (প্রথমবার অটো + প্রোফাইল থেকে) ───────── */
+const GUIDE_STEPS = [
+  ['fa-cart-shopping', 'কেনাকাটা', 'প্রোডাক্টে চাপ দিন → <b>কিনুন</b> → পেমেন্ট মেথড (bKash/Nagad) বাছুন → Send Money করে <b>TrxID</b> লিখে সাবমিট করুন। অ্যাডমিন যাচাই করলেই প্রোডাক্ট <b>অটো ডেলিভারি</b>।'],
+  ['fa-cart-plus', 'একাধিক প্রোডাক্ট', 'প্রোডাক্ট কার্ডের <b>কার্টে যোগ</b> বাটনে চাপুন, তারপর হেডারের কার্ট আইকন থেকে একসাথে অর্ডার করুন।'],
+  ['fa-wallet', 'ওয়ালেট ডিপোজিট', 'টাকা পাঠিয়ে TrxID দিন — অনুমোদনের পরই ব্যালেন্স যোগ হবে। ডিপোজিট বোনাস থাকলে সেটাও পাবেন।'],
+  ['fa-money-bill-transfer', 'উইথড্র', 'প্রোফাইল → <b>উইথড্র</b> → মেথড + অ্যাকাউন্ট + পরিমাণ → অনুরোধ। সর্বনিম্ন সীমা সেটিংসে দেওয়া থাকে।'],
+  ['fa-receipt', 'অর্ডার ট্র্যাক', 'নিচের <b>অর্ডার</b> আইকনে সব অর্ডারের স্ট্যাটাস। ডেলিভারি লিংক হারালে <b>লিংক আবার পাঠান</b> চাপুন।'],
+  ['fa-gift', 'রেফার ও কুপন', 'প্রোফাইল → রেফার লিংক কপি করে বন্ধুদের পাঠান। নির্দিষ্ট রেফারে ১০%/২৫% কুপন আনলক হয়।'],
+  ['fa-dharmachakra', 'দৈনিক স্পিন', 'হোমের স্পিন কার্ডে দিনে একবার ঘুরিয়ে ওয়ালেট বোনাস জিতুন।'],
+  ['fa-store', 'সেলার হতে চান?', 'প্রোফাইল → <b>সেলার সেন্টার → প্রোডাক্ট দিন</b>। ডেলিভারি লিংকসহ তথ্য দিন, অ্যাডমিন অনুমোদন করলেই লাইভ। প্রতি সেলে ৮০% আয় আপনার।'],
+  ['fa-headset', 'সমস্যা হলে', 'প্রোফাইল → <b>সাপোর্ট</b> → নতুন টিকেট। অ্যাডমিন উত্তর দিলে নোটিফিকেশন পাবেন।'],
+];
+function renderGuide() {
+  const box = $('guide-body'); if (!box) return;
+  box.innerHTML = GUIDE_STEPS.map((g, i) =>
+    '<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)">'
+    + '<div style="flex:0 0 30px;height:30px;border-radius:9px;background:rgba(59,130,246,.15);display:grid;place-items:center;font-size:.85rem;color:#60A5FA"><i class="fas ' + g[0] + '"></i></div>'
+    + '<div style="flex:1"><strong style="font-size:.86rem">' + (i + 1) + '. ' + g[1] + '</strong>'
+    + '<div style="color:#9CA3AF;font-size:.78rem;margin-top:2px">' + g[2] + '</div></div></div>').join('')
+    + '<div style="font-size:.74rem;color:#9CA3AF;margin-top:10px">📌 বটে কমান্ড: <b>/start</b> · <b>/guide</b> · <b>/orders</b> · <b>/rules</b> · <b>/support</b></div>';
+}
+function openGuide() { renderGuide(); openModal('guide-modal'); }
+window.openGuide = openGuide;
+function closeGuide() {
+  closeModal('guide-modal');
+  try { if (!S.welcomed) { S.welcomed = true; api('markWelcomed', {}).catch(() => {}); } } catch (e) {}
+}
+window.closeGuide = closeGuide;
+async function maybeShowGuide() {
+  try {
+    const m = await api('me');
+    S.welcomed = !!m.welcomed;
+    if (!m.welcomed) setTimeout(() => openGuide(), 1200);
+  } catch (e) {}
+}
+window.maybeShowGuide = maybeShowGuide;
+
+/* ═════════ অ্যাডমিন: নতুন ট্যাবের লজিক (৩,৪,৯,১০,১১,১২,১৬,১৭,১৮,১৯ + boost) ═════════ */
+
+/* ── টিকেট (৩) ── */
+async function admTickets() {
+  const box = $('a-tickets'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminTickets');
+    if (!j.tickets.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-inbox"></i></div>কোনো টিকেট নেই</div>'; return; }
+    box.innerHTML = j.tickets.map(t =>
+      '<div class="order-card" style="padding:11px">'
+      + '<div class="flex-between mb-1"><strong style="font-size:.84rem">' + esc(t.subject) + '</strong>'
+      + '<span class="badge ' + (t.status === 'answered' ? 'bg-success' : 'bg-warning') + '">' + t.status + '</span></div>'
+      + '<div class="text-muted" style="font-size:.7rem">' + esc(t.name) + ' · #' + t.id + ' · ' + dtOf(t.at) + '</div>'
+      + '<button class="action-btn btn-primary block-btn mt-2" style="padding:8px;font-size:.78rem" onclick="admOpenTicket(\'' + t.id + '\')">খুলে দেখুন / উত্তর দিন</button>'
+      + '</div>').join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admOpenTicket(id) {
+  const box = $('a-tickets');
+  try {
+    const j = await api('ticketThread', { ticketId: id });
+    box.innerHTML = '<button class="action-btn btn-secondary block-btn mb-2" style="padding:8px" onclick="admTickets()"><i class="fas fa-arrow-left"></i> সব টিকেট</button>'
+      + '<div class="premium-card"><h3 style="font-size:.92rem;margin-bottom:8px">' + esc(j.subject) + '</h3>'
+      + j.messages.map(m => '<div style="margin-bottom:8px"><div style="padding:8px 10px;border-radius:10px;font-size:.82rem;'
+        + (m.from === 'admin' ? 'background:rgba(59,130,246,.15)' : 'background:rgba(255,255,255,.05)') + '">'
+        + '<b style="font-size:.68rem;color:#94A3B8">' + (m.from === 'admin' ? 'অ্যাডমিন' : 'ইউজার') + '</b><br>' + esc(m.text) + '</div></div>').join('')
+      + '<textarea id="adm-tk-reply" class="clean-input" rows="3" placeholder="উত্তর লিখুন…"></textarea>'
+      + '<button class="action-btn btn-success block-btn" style="padding:10px" onclick="admTicketReply(\'' + id + '\')"><i class="fas fa-paper-plane"></i> উত্তর পাঠান</button>'
+      + '</div>';
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.admOpenTicket = admOpenTicket;
+async function admTicketReply(id) {
+  const text = ($('adm-tk-reply').value || '').trim();
+  if (!text) return toast('উত্তর লিখুন');
+  try { await api('addTicketMessage', { ticketId: id, text }); toast('✅ উত্তর পাঠানো হয়েছে'); admOpenTicket(id); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+window.admTicketReply = admTicketReply;
+
+/* ── পেআউট (১৬) ── */
+async function admPayouts() {
+  const box = $('a-payouts'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminPayouts');
+    if (!j.payouts.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-money-bill-transfer"></i></div>কোনো পেআউট অনুরোধ নেই</div>'; return; }
+    box.innerHTML = j.payouts.map(r => {
+      const cls = r.status === 'approved' ? 'success' : r.status === 'rejected' ? 'danger' : 'warning';
+      return '<div class="order-card"><div class="flex-between mb-1"><strong>' + moneyPlain(r.amount) + '</strong>'
+        + '<span class="badge bg-' + cls + '">' + r.status + '</span></div>'
+        + '<div class="text-muted" style="font-size:.72rem">' + esc(r.uid) + ' · ' + esc(r.method) + ' · ' + esc(r.account) + '<br>' + dtOf(r.at) + '</div>'
+        + (r.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:8px">'
+          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetPayout(\'' + r.id + '\',\'approved\')">✅ পেইড</button>'
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetPayout(\'' + r.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+        + '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admSetPayout(id, st) {
+  try { await api('adminSetPayout', { id, status: st }); toast('✅ আপডেট'); admPayouts(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+window.admSetPayout = admSetPayout;
+
+/* ── সেলার আয় রিলিজ (৪) ── */
+async function admEarnings() {
+  const box = $('a-earnings'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminSellerEarnings');
+    if (!j.sellers.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-coins"></i></div>রিলিজ করার মতো সেলার আয় নেই</div>'; return; }
+    box.innerHTML = j.sellers.map(s =>
+      '<div class="order-card" style="padding:11px"><div class="flex-between mb-1">'
+      + '<strong style="font-size:.86rem">' + esc(s.name) + '</strong>'
+      + '<strong class="text-success">' + moneyPlain(s.pendingAmount) + '</strong></div>'
+      + '<div class="text-muted" style="font-size:.7rem">' + s.pendingCount + 'টি পেন্ডিং সেল · ' + esc(s.uid) + '</div>'
+      + '<button class="action-btn btn-success block-btn mt-2" style="padding:8px;font-size:.78rem" onclick="admRelease(\'' + s.uid + '\')"><i class="fas fa-check"></i> ওয়ালেটে রিলিজ করুন</button></div>').join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admRelease(uid) {
+  try { const j = await api('adminReleaseEarnings', { uid }); toast('✅ ' + moneyPlain(j.released) + ' রিলিজ হয়েছে', 3500); admEarnings(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admRelease = admRelease;
+
+/* ── শিডিউলড ব্রডকাস্ট (১০) ── */
+async function admSchedule() {
+  const box = $('a-schedule');
+  box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-clock text-primary"></i> নতুন শিডিউল</h3>'
+    + '<textarea id="sq-text" class="clean-input" rows="3" placeholder="বার্তা (HTML চলবে)"></textarea>'
+    + '<input id="sq-photo" class="clean-input" placeholder="ছবির লিংক (ঐচ্ছিক)">'
+    + '<div class="form-group"><label>কোথায়?</label><select id="sq-target" class="clean-input"><option value="channel">চ্যানেল</option><option value="chat">নোটিফিকেশন চ্যাট</option></select></div>'
+    + '<div class="form-group"><label>কখন পাঠাবে?</label><input id="sq-at" class="clean-input" type="datetime-local"></div>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:11px" onclick="admQueueBroadcast()"><i class="fas fa-calendar-plus"></i> কিউতে যোগ করুন</button></div>'
+    + '<div id="sq-list"></div>';
+  admScheduleList();
+}
+async function admQueueBroadcast() {
+  const text = ($('sq-text').value || '').trim();
+  const atLocal = ($('sq-at').value || '').trim();
+  if (!text) return toast('বার্তা লিখুন');
+  if (!atLocal) return toast('সময় দিন');
+  const sendAt = new Date(atLocal).getTime();
+  if (!sendAt || sendAt < Date.now()) return toast('ভবিষ্যতের সময় দিন');
+  try {
+    await api('scheduleBroadcast', { text, photo: ($('sq-photo').value || '').trim(), target: $('sq-target').value, sendAt });
+    toast('✅ কিউতে যোগ হয়েছে'); $('sq-text').value = ''; $('sq-at').value = '';
+    admScheduleList();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.admQueueBroadcast = admQueueBroadcast;
+async function admScheduleList() {
+  const box = $('sq-list'); if (!box) return;
+  box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('listBroadcastQueue');
+    if (!j.queue.length) { box.innerHTML = '<div class="empty" style="padding:12px">কিউ খালি</div>'; return; }
+    box.innerHTML = '<h3 style="font-size:.86rem;margin:0 0 8px">কিউ (' + j.queue.length + ')</h3>' + j.queue.map(q =>
+      '<div class="order-card" style="padding:10px"><div class="flex-between mb-1">'
+      + '<span style="font-size:.8rem">' + esc(q.text) + '</span>'
+      + '<span class="badge ' + (q.sent ? 'bg-success' : 'bg-warning') + '">' + (q.sent ? 'sent' : 'pending') + '</span></div>'
+      + '<div class="flex-between"><small class="text-muted" style="font-size:.68rem">' + dtOf(q.sendAt) + '</small>'
+      + (q.sent ? '' : '<button class="modal-close-btn" style="width:28px;height:28px" onclick="admDeleteQueued(\'' + q.id + '\')"><i class="fas fa-trash"></i></button>')
+      + '</div></div>').join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admDeleteQueued(id) {
+  try { await api('scheduleBroadcast', { delete: id }); admScheduleList(); } catch (e) { toast('❌ ' + e.message); }
+}
+window.admDeleteQueued = admDeleteQueued;
+
+/* ── মার্কেটিং: সেগমেন্ট + A/B + boost (১১,১২, boostSales) ── */
+async function admMarketing() {
+  const box = $('a-marketing');
+  box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-users text-primary"></i> সেগমেন্ট</h3>'
+    + '<div id="seg-box"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div></div>'
+    + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-flask text-warning"></i> A/B টেস্ট</h3>'
+    + '<div class="form-group"><label>কোন সেগমেন্টে?</label><select id="ab-seg" class="clean-input"></select></div>'
+    + '<textarea id="ab-a" class="clean-input" rows="2" placeholder="ভ্যারিয়েন্ট A"></textarea>'
+    + '<textarea id="ab-b" class="clean-input" rows="2" placeholder="ভ্যারিয়েন্ট B"></textarea>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:10px" onclick="admStartAb()"><i class="fas fa-play"></i> টেস্ট শুরু</button>'
+    + '<div id="ab-stats" class="mt-2"></div></div>'
+    + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-rocket text-danger"></i> সেলস বুস্ট (boostSales)</h3>'
+    + '<p class="text-muted" style="font-size:.76rem;margin-bottom:9px">এখনই একটি প্রোডাক্ট কার্ড চ্যানেলে পোস্ট করবে (পুরনো ফিচার)।</p>'
+    + '<div class="form-group"><label>ধরন</label><select id="bs-kind" class="clean-input"><option value="featured">যেকোনো প্রোডাক্ট</option><option value="top">সবচেয়ে বেশি বিক্রিত</option></select></div>'
+    + '<button class="action-btn btn-danger block-btn" style="padding:10px" onclick="admBoost()"><i class="fas fa-bolt"></i> এখনই বুস্ট করুন</button></div>';
+  try {
+    const j = await api('segmentInfo');
+    const segs = j.segments || [];
+    $('seg-box').innerHTML = segs.map(s =>
+      '<div class="flex-between" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.06)">'
+      + '<span style="font-size:.82rem">' + esc(s.label) + '</span>'
+      + '<strong class="text-primary" style="font-size:.84rem">' + s.count + ' জন</strong></div>').join('');
+    $('ab-seg').innerHTML = segs.map(s => '<option value="' + s.key + '">' + esc(s.label) + ' (' + s.count + ')</option>').join('');
+  } catch (e) { $('seg-box').innerHTML = '❌ ' + esc(e.message); }
+  admAbStats();
+}
+async function admStartAb() {
+  const a = ($('ab-a').value || '').trim(), b = ($('ab-b').value || '').trim();
+  if (!a || !b) return toast('দুটো ভ্যারিয়েন্ট লিখুন');
+  try {
+    const j = await api('startAbTest', { textA: a, textB: b, segment: $('ab-seg').value });
+    toast('✅ A/B শুরু — A: ' + j.groupA + ' জন, B: ' + j.groupB + ' জন', 4500);
+    $('ab-a').value = ''; $('ab-b').value = '';
+    admAbStats();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admStartAb = admStartAb;
+async function admAbStats() {
+  const box = $('ab-stats'); if (!box) return;
+  try {
+    const j = await api('abStats');
+    if (!j.tests.length) { box.innerHTML = ''; return; }
+    box.innerHTML = '<h4 style="font-size:.8rem;margin-bottom:6px;color:#94A3B8">সাম্প্রতিক টেস্ট</h4>' + j.tests.map(t =>
+      '<div style="background:rgba(255,255,255,.04);border-radius:10px;padding:9px;margin-bottom:7px;font-size:.76rem">'
+      + '<div class="flex-between mb-1"><span>' + esc(t.segment) + ' · ' + dtOf(t.at) + '</span>'
+      + '<span class="badge ' + (t.winner === 'tie' ? 'bg-warning' : 'bg-success') + '">' + (t.winner === 'tie' ? 'tie' : 'বিজয়ী ' + t.winner) + '</span></div>'
+      + '<div>A: ' + t.a.sent + ' পাঠানো · ' + t.a.clicked + ' ক্লিক</div>'
+      + '<div>B: ' + t.b.sent + ' পাঠানো · ' + t.b.clicked + ' ক্লিক</div></div>').join('');
+  } catch (e) {}
+}
+window.admAbStats = admAbStats;
+async function admBoost() {
+  try {
+    const j = await api('boostSales', { kind: $('bs-kind').value });
+    if (j.ok) toast('✅ পোস্ট হয়েছে: ' + j.product, 4000);
+    else toast('❌ ' + (j.error || 'পাঠানো যায়নি'), 4500);
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admBoost = admBoost;
+
+/* ── ফিচার টগল (৯) ── */
+const FEATURE_LABELS = {
+  spinWheel: 'স্পিন হুইল', leaderboard: 'লিডারবোর্ড', supportTickets: 'সাপোর্ট টিকেট',
+  cartReminder: 'কার্ট রিমাইন্ডার', depositBonus: 'ডিপোজিট বোনাস', liveFeed: 'লাইভ ফিড',
+  resendLink: 'লিংক রিসেন্ড', membershipGate: 'চ্যানেল গেট', scheduledBroadcast: 'শিডিউলড ব্রডকাস্ট',
+  dailyReport: 'দৈনিক রিপোর্ট', sellerPayout: 'সেলার পেআউট', inlineSearch: 'ইনলাইন সার্চ',
+  auditLog: 'অডিট লগ', boostSales: 'সেলস বুস্ট', demoFeed: 'ডেমো ফিড',
+};
+async function admFeatures() {
+  const box = $('a-features'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminFeatures');
+    const f = j.features || {};
+    box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-toggle-on text-success"></i> ফিচার চালু/বন্ধ</h3>'
+      + (j.available || Object.keys(FEATURE_LABELS)).map(k =>
+        '<label style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+        + '<span style="font-size:.84rem">' + (FEATURE_LABELS[k] || k) + '</span>'
+        + '<input type="checkbox" class="ft-toggle" data-k="' + k + '" ' + (f[k] !== false ? 'checked' : '') + ' style="width:44px;height:24px;accent-color:#3B82F6"></label>').join('')
+      + '</div>'
+      + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-gift text-warning"></i> ডিপোজিট বোনাস</h3>'
+      + '<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>সর্বনিম্ন ৳</label><input id="db-min" type="number" class="clean-input" value="' + (j.depositBonus ? j.depositBonus.min : 500) + '"></div>'
+      + '<div class="form-group" style="flex:1"><label>বোনাস %</label><input id="db-pct" type="number" class="clean-input" value="' + (j.depositBonus ? j.depositBonus.percent : 0) + '"></div>'
+      + '<div class="form-group" style="flex:1"><label>সর্বোচ্চ ৳</label><input id="db-max" type="number" class="clean-input" value="' + (j.depositBonus ? j.depositBonus.max : 0) + '"></div></div>'
+      + '</div>'
+      + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-dharmachakra text-warning"></i> স্পিন</h3>'
+      + '<div class="form-group"><label>কুলডাউন (ঘণ্টা)</label><input id="sp-hours" type="number" class="clean-input" value="' + ((j.spin && j.spin.cooldownHours) || 24) + '"></div></div>'
+      + '<button class="action-btn btn-success block-btn" style="padding:12px" onclick="admSaveFeatures()"><i class="fas fa-save"></i> সব সেভ করুন</button>';
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admSaveFeatures() {
+  const features = {};
+  document.querySelectorAll('.ft-toggle').forEach(el => { features[el.dataset.k] = el.checked; });
+  try {
+    await api('adminFeatures', {
+      features,
+      depositBonus: { min: parseFloat($('db-min').value) || 0, percent: parseFloat($('db-pct').value) || 0, max: parseFloat($('db-max').value) || 0 },
+      spin: { cooldownHours: parseFloat($('sp-hours').value) || 24 },
+    });
+    toast('✅ ফিচার সেটিংস সেভ হয়েছে');
+    loadFeatures();
+  } catch (e) { toast('❌ ' + e.message); }
+}
+window.admSaveFeatures = admSaveFeatures;
+
+/* ── রোল (১৭) ── */
+async function admRoles() {
+  const box = $('a-roles'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('adminRoles');
+    const roleName = { full: 'সব', orders: 'অর্ডার', wallet: 'ওয়ালেট', catalog: 'ক্যাটালগ', marketing: 'মার্কেটিং', support: 'সাপোর্ট' };
+    box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-user-shield"></i> বর্তমান অ্যাডমিন</h3>'
+      + (j.admins || []).map(o =>
+        '<div class="flex-between" style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+        + '<div><div style="font-size:.78rem">' + esc(o.uid) + (o.fixed ? ' <i class="fas fa-lock" style="font-size:.6rem;color:#9CA3AF"></i>' : '') + '</div>'
+        + '<div style="font-size:.62rem;color:#9CA3AF">' + esc(o.source || 'panel') + '</div></div>'
+        + '<span class="badge bg-primary">' + esc(roleName[o.role] || o.role) + '</span></div>').join('')
+      + '</div><div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px">রোল সেট করুন</h3>'
+      + '<div class="form-group"><label>ইউজার UID</label><input id="rl-uid" class="clean-input" placeholder="tg123456789"></div>'
+      + '<div class="form-group"><label>রোল</label><select id="rl-role" class="clean-input">'
+      + (j.roles || []).map(r => '<option value="' + r + '">' + (roleName[r] || r) + '</option>').join('')
+      + '</select></div>'
+      + '<div class="security-note"><i class="fas fa-lock"></i> রোল এখন verified নোডে সেভ হয় (<code>auth/users/…/customClaims</code>) — ব্রাউজার থেকে কেউ নিজে লিখতে পারে না। .env-এর অ্যাডমিন (<i class="fas fa-lock" style="font-size:.62rem"></i>) এখান থেকে বদলানো যায় না।</div>'
+      + '<button class="action-btn btn-primary block-btn" style="padding:10px" onclick="admSetRole()"><i class="fas fa-user-shield"></i> রোল সেভ করুন</button></div>';
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+async function admSetRole() {
+  const uid = ($('rl-uid').value || '').trim();
+  if (!uid) return toast('UID দিন');
+  if (uid === S.uid) return toast('⚠️ নিজের রোল বদলানো যাবে না');
+  try { await api('adminSetRole', { uid, role: $('rl-role').value }); toast('✅ রোল সেট হয়েছে'); admRoles(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admSetRole = admSetRole;
+
+/* ── সিস্টেম: অডিট + ব্যাকআপ (১৮,১৯) ── */
+async function admSystem() {
+  const box = $('a-system');
+  box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-database text-primary"></i> ডেটাবেস ব্যাকআপ</h3>'
+    + '<p class="text-muted" style="font-size:.76rem;margin-bottom:9px">সব নোডের কাউন্ট + JSON ডাম্প তৈরি করে (Firebase Console → Export JSON দিয়েও নামানো যায়)।</p>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:10px" onclick="admBackup()"><i class="fas fa-download"></i> ব্যাকআপ তৈরি করুন</button>'
+    + '<div id="bk-result" class="mt-2" style="font-size:.76rem"></div></div>'
+    + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-clipboard-list text-warning"></i> অডিট লগ</h3>'
+    + '<div id="audit-list"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div></div>';
+  admAuditList();
+}
+async function admBackup() {
+  const out = $('bk-result');
+  out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> তৈরি হচ্ছে…';
+  try {
+    const j = await api('adminBackup');
+    const rows = Object.entries(j.counts || {}).map(([k, v]) => '<div class="flex-between" style="padding:2px 0"><span>' + k + '</span><strong>' + v + '</strong></div>').join('');
+    out.innerHTML = '<div style="background:rgba(16,185,129,.1);border:1px dashed #10B981;border-radius:10px;padding:9px">'
+      + '✅ ব্যাকআপ তৈরি (' + j.sizeKb + ' KB)' + rows + '</div>'
+      + (j.dump ? '<button class="action-btn btn-secondary block-btn mt-2" style="padding:8px;font-size:.78rem" onclick="admDownloadBackup()">JSON ডাউনলোড</button>' : '')
+      + (j.tooBig ? '<div class="text-warning" style="font-size:.72rem;margin-top:6px">ফাইল বড় — Firebase Console থেকে এক্সপোর্ট করুন</div>' : '');
+    S.lastBackup = j.dump;
+  } catch (e) { out.innerHTML = '❌ ' + esc(e.message); }
+}
+window.admBackup = admBackup;
+function admDownloadBackup() {
+  if (!S.lastBackup) return toast('আগে ব্যাকআপ নিন');
+  const blob = new Blob([S.lastBackup], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'adbox-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  toast('✅ ডাউনলোড শুরু');
+}
+window.admDownloadBackup = admDownloadBackup;
+async function admAuditList() {
+  const box = $('audit-list'); if (!box) return;
+  try {
+    const j = await api('adminAuditLog');
+    if (!j.events.length) { box.innerHTML = '<div class="text-muted" style="font-size:.78rem">এখনো কোনো অডিট ইভেন্ট নেই।</div>'; return; }
+    box.innerHTML = j.events.map(e =>
+      '<div class="flex-between" style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.75rem">'
+      + '<span><b>' + esc(e.action) + '</b><br><small class="text-muted">' + esc(e.by) + '</small></span>'
+      + '<small class="text-muted">' + dtOf(e.at) + '</small></div>').join('');
+  } catch (e) { box.innerHTML = '<div class="text-muted" style="font-size:.76rem">❌ ' + esc(e.message) + '</div>'; }
+}
 
 /* ───────── টোকেন রিফ্রেশ (৫৫ মিনিটে) ───────── */
 setInterval(async function () {
