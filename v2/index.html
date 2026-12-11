@@ -3271,6 +3271,8 @@ async function admSettings() {
       + '<div class="hint"><code>@adboxsupport</code> বা <code>https://t.me/adboxsupport</code>। খালি = বটের DM-ই সাপোর্ট। চাপ দিলে Telegram-এর ভেতরেই খুলবে।</div>'
       + f('মার্কি লেখা', 'marquee', c.marquee)
       + '<div class="hint">হোমের নিচের চলমান লাইন (শর্ত/অফার)। চাপ দিলে শর্তাবলী খোলে।</div>'
+      + f('স্বাগতম ছবি (বটের /start-এ)', 'welcomeImage', c.welcomeImage)
+      + '<div class="hint">ছবির সরাসরি লিংক (<code>https://…/welcome.png</code>) বা Telegram-এর ফাইল আইডি। খালি = শুধু লেখা গ্রিটিং। ছবি না খুললে নিজেই লেখায় ফিরে যায়।</div>'
       + '<button class="action-btn btn-secondary block-btn" style="padding:10px;font-size:.8rem;margin-top:4px" onclick="brandAutoFill()"><i class="fas fa-wand-magic-sparkles"></i> ভুল/ফাঁকা ঘরগুলো নিজে ঠিক করে দাও</button>'
       + '<div id="brand-preview" style="margin-top:11px;padding:10px;border:1px dashed rgba(96,165,250,.4);border-radius:10px;font-size:.72rem;color:#94A3B8;line-height:1.7"></div>'
       + '</div><div class="premium-card">'
@@ -3394,7 +3396,7 @@ function brandPreview() {
 }
 window.brandPreview = brandPreview;
 function bindBrandPreview() {
-  ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee']
+  ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee', 'welcomeImage']
     .forEach(k => { const el = $('cf-' + k); if (el) { el.addEventListener('input', brandPreview); el.addEventListener('change', brandPreview); } });
   brandPreview();
 }
@@ -3446,7 +3448,7 @@ async function saveAdmSettings() {
     storeName: g('storeName'), storeTitle: g('storeTitle'), storeTagline: g('storeTagline'),
     storeLogo: g('storeLogo'), dashboardTitle: g('dashboardTitle'),
     currencySymbol: g('currencySymbol'), botUsername: g('botUsername'),
-    supportLink: g('supportLink'), marquee: g('marquee'), channel: g('channel'),
+    supportLink: g('supportLink'), marquee: g('marquee'), welcomeImage: g('welcomeImage'), channel: g('channel'),
     supportGroupId: ($('st-groupid') ? $('st-groupid').value.trim() : undefined),
     notifyChatId: g('notifyChatId'),
     sellerPlatformFee: parseFloat(g('sellerPlatformFee')) || 20,
@@ -3471,7 +3473,7 @@ async function saveAdmSettings() {
     const b = (j && j.branding) || {};
     toast('✅ সেটিংস সেভ হয়েছে' + (b.botUsername && b.botUsername !== config.botUsername ? ' — বট নাম ঠিক করা হয়েছে: @' + b.botUsername : ''), 3500);
     /* 🆕 সার্ভার যে মান ঠিক করে সেভ করল, সেটাই ফর্মে বসাই */
-    ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee']
+    ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee', 'welcomeImage']
       .forEach(k => { const el = $('cf-' + k); if (el && b[k] != null) el.value = b[k]; });
     applyBranding({ storeTitle: b.storeTitle || config.storeTitle, storeName: b.storeName || config.storeName,
       storeTagline: b.storeTagline || config.storeTagline, storeLogo: b.storeLogo || config.storeLogo,

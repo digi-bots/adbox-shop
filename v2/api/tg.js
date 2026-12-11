@@ -240,11 +240,31 @@ module.exports = async (req, res) => {
         ...(Array.isArray(cfg.supportTargets) && cfg.supportTargets.length
           ? (await supportKeyboard(cfg)).inline_keyboard.filter(r => r[0] && r[0].url) : []),
       ] };
-      await L.tgApi('sendMessage', {
-        chat_id: chatId, parse_mode: 'HTML',
-        text: greeting(cfg, AP.clean(name, 40), { isNew, offer }),
-        reply_markup: keyboard,
-      });
+      /* 🖼 স্বাগতম ছবি (সেট করা থাকলে) — না থাকলে আগের মতোই শুধু লেখা যায়,
+         তাই পুরনো সেটআপ কখনো ভাঙবে না */
+      const welcomeImg = String(cfg.welcomeImage || '').trim();
+      let sent = null;
+      if (welcomeImg) {
+        sent = await L.tgApi('sendPhoto', {
+          chat_id: chatId, photo: welcomeImg, parse_mode: 'HTML',
+          caption: greeting(cfg, AP.clean(name, 40), { isNew, offer }),
+          reply_markup: keyboard,
+        }).catch(() => null);
+        if (!(sent && sent.ok)) {
+          /* ছবি ভাঙা/ব্লকড হলে লেখা মেসেজেই ফলব্যাক */
+          sent = await L.tgApi('sendMessage', {
+            chat_id: chatId, parse_mode: 'HTML',
+            text: greeting(cfg, AP.clean(name, 40), { isNew, offer }),
+            reply_markup: keyboard,
+          }).catch(() => null);
+        }
+      } else {
+        sent = await L.tgApi('sendMessage', {
+          chat_id: chatId, parse_mode: 'HTML',
+          text: greeting(cfg, AP.clean(name, 40), { isNew, offer }),
+          reply_markup: keyboard,
+        });
+      }
       /* নতুন ইউজার হলে সাথে পূর্ণ গাইডটাও পাঠাই (আলাদা মেসেজ) */
       if (isNew) {
         await L.tgApi('sendMessage', {

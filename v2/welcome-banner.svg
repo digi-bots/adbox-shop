@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="ADBOX Shop Bot — welcome banner">
+  <defs>
+    <linearGradient id="bgw" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4C1D95"/><stop offset="0.45" stop-color="#4338CA"/><stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="0.15" cy="0.1" r="0.6">
+      <stop offset="0" stop-color="#A78BFA" stop-opacity="0.55"/><stop offset="1" stop-color="#A78BFA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.9" cy="0.95" r="0.6">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.45"/><stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="bagw" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDD6FE"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#1E1B4B" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#bgw)"/>
+  <rect width="1280" height="720" fill="url(#glow1)"/>
+  <rect width="1280" height="720" fill="url(#glow2)"/>
+
+  <g opacity="0.10" fill="none" stroke="#FFFFFF" stroke-width="2">
+    <rect x="52" y="52" width="1176" height="616" rx="40"/>
+    <rect x="78" y="78" width="1124" height="564" rx="30"/>
+  </g>
+  <g opacity="0.16" fill="#FFFFFF" font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700">
+    <text x="120" y="150" font-size="58">&lt;/&gt;</text>
+    <text x="1108" y="640" font-size="58">{ }</text>
+    <text x="640" y="118" font-size="26" text-anchor="middle" letter-spacing="14">ADBOX TELE SHOP</text>
+  </g>
+
+  <g filter="url(#soft)" transform="translate(112, 196)">
+    <rect width="196" height="196" rx="46" fill="#1E1B4B" opacity="0.35"/>
+    <path d="M58 60h80a8 8 0 0 1 8 8l-6 62a15 15 0 0 1-15 14H71a15 15 0 0 1-15-14l-6-62a8 8 0 0 1 8-8z" fill="url(#bagw)"/>
+    <path d="M80 62V50a18 18 0 0 1 36 0v12" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="86" cy="96" r="7" fill="#312E81"/><circle cx="116" cy="96" r="7" fill="#312E81"/>
+    <path d="M86 108q15 14 30 0" fill="none" stroke="#312E81" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="128" cy="60" r="5" fill="#A78BFA"/>
+  </g>
+
+  <g font-family="'Lohit Bengali', 'Noto Sans Bengali', sans-serif" fill="#FFFFFF">
+    <text x="342" y="222" font-size="34" fill="#C4B5FD" font-weight="400">স্বাগতম!</text>
+    <text x="340" y="300" font-size="66" font-weight="700">ADBOX Tele SHOP</text>
+    <text x="342" y="356" font-size="32" fill="#DBEAFE">সব ডিজিটাল প্রোডাক্ট এক জায়গায় —</text>
+    <text x="342" y="400" font-size="32" fill="#DBEAFE">স্ক্রিপ্ট · বট · মিনি অ্যাপ · সাবস্ক্রিপশন</text>
+  </g>
+
+  <g transform="translate(112, 476)">
+    <g>
+      <rect width="336" height="78" rx="24" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <circle cx="42" cy="39" r="19" fill="#10B981" opacity="0.22"/>
+      <path d="M34 39l6 6 12-13" fill="none" stroke="#6EE7B7" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="76" y="34" font-family="'Lohit Bengali', sans-serif" font-size="22" fill="#FFFFFF" font-weight="700">দ্রুত ডেলিভারি</text>
+      <text x="76" y="61" font-family="'Lohit Bengali', sans-serif" font-size="17" fill="#A7F3D0">১০ মিনিট–৬ ঘণ্টা</text>
+    </g>
+    <g transform="translate(360, 0)">
+      <rect width="336" height="78" rx="24" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <circle cx="42" cy="39" r="19" fill="#60A5FA" opacity="0.22"/>
+      <path d="M34 34h14v12a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" fill="none" stroke="#93C5FD" stroke-width="3.4"/>
+      <path d="M48 38h4a4 4 0 0 1 0 8h-4" fill="none" stroke="#93C5FD" stroke-width="3.4"/>
+      <text x="76" y="34" font-family="'Lohit Bengali', sans-serif" font-size="22" fill="#FFFFFF" font-weight="700">নিরাপদ পেমেন্ট</text>
+      <text x="76" y="61" font-family="'Lohit Bengali', sans-serif" font-size="17" fill="#BFDBFE">bKash · Nagad · Binance</text>
+    </g>
+    <g transform="translate(720, 0)">
+      <rect width="336" height="78" rx="24" fill="url(#chip)" stroke="#FFFFFF" stroke-opacity="0.18"/>
+      <circle cx="42" cy="39" r="19" fill="#F59E0B" opacity="0.22"/>
+      <path d="M34 44a9 9 0 0 1 18 0" fill="none" stroke="#FCD34D" stroke-width="3.4"/>
+      <rect x="32" y="43" width="5" height="9" rx="2.5" fill="#FCD34D"/>
+      <rect x="49" y="43" width="5" height="9" rx="2.5" fill="#FCD34D"/>
+      <text x="76" y="34" font-family="'Lohit Bengali', sans-serif" font-size="22" fill="#FFFFFF" font-weight="700">২৪/৭ সাপোর্ট</text>
+      <text x="76" y="61" font-family="'Lohit Bengali', sans-serif" font-size="17" fill="#FDE68A">টিকেট · গ্রুপ · অ্যাডমিন</text>
+    </g>
+  </g>
+
+  <text x="640" y="648" text-anchor="middle" font-family="'Lohit Bengali', sans-serif" font-size="19" fill="#C7D2FE" opacity="0.85">
+    নিচের বাটনে চাপ দিয়ে শপ খুলুন · আমরা কখনো টাকা, পিন বা OTP চাই না
+  </text>
+</svg>

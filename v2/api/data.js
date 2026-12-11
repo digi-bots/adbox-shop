@@ -68,16 +68,25 @@ function normBrand(v) {
   /* সাপোর্ট অবশ্যই Telegram-এর লিংক হবে (অ্যাপের ভেতরেই খোলার শর্ত) — নাহলে বটের DM */
   if (!/^https:\/\/(t\.me|telegram\.me)\//i.test(support)) support = 'https://t.me/' + bot;
 
+  /* স্বাগতম ছবি: সম্পূর্ণ URL বা বটের নিজের ফাইল-আইডি দুটোই চলে; অন্য কিছু হলে বাদ */
+  let welcome = trim(o.welcomeImage);
+  if (welcome && !/^https:\/\//i.test(welcome) && !/^[A-Za-z0-9_-]{20,}$/.test(welcome)) welcome = '';
+
   return { storeName, storeTitle, storeTagline, storeLogo: logo, dashboardTitle,
-    currencySymbol, currencyCode, botUsername: bot, supportLink: support,
+    currencySymbol, currencyCode, botUsername: bot, supportLink: support, welcomeImage: welcome,
     marquee: trim(o.marquee) || '🏷️ অর্ডারের আগে নিয়ম ও শর্তাবলী পড়ে নিন — এখানে ক্লিক করুন।' };
 }
 /* খালি/ফাঁকা স্ট্রিং সেভ করলে ডিফল্টই থাকে (স্টোর কখনো ফাঁকা নাম নিয়ে ভাঙবে না) */
 function brandPatch(cfg, body) {
   const merged = Object.assign({}, cfg || {});
   const keys = ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle',
-    'currencySymbol', 'currencyCode', 'botUsername', 'supportLink', 'marquee'];
-  keys.forEach(k => { if (body && body[k] !== undefined && String(body[k]).trim() !== '') merged[k] = body[k]; });
+    'currencySymbol', 'currencyCode', 'botUsername', 'supportLink', 'marquee', 'welcomeImage'];
+  keys.forEach(k => {
+    if (!body || body[k] === undefined) return;
+    /* স্বাগতম ছবিতে খালি মান = ছবি বন্ধ (ইচ্ছাকৃত), তাই খালি মানও সেভ হয় */
+    if (k === 'welcomeImage') { merged[k] = String(body[k]).trim(); return; }
+    if (String(body[k]).trim() !== '') merged[k] = body[k];
+  });
   const n = normBrand(merged);
   const out = {};
   keys.forEach(k => { if (body && body[k] !== undefined) out[k] = n[k]; });
@@ -889,7 +898,7 @@ async function adminSaveConfig(body) {
     'flashSale', 'sellerPlatformFee', 'directCommission', 'lifetimeCommission', 'withdrawSystemEnabled',
     'depositAutoPost', 'withdrawAutoPost', 'maskPublicName', 'newProductPost', 'dailyHotSales',
     'broadcastToUsers', 'newProductToUsers', 'hotSalesToUsers',
-    'minWithdraw', 'depositBonus', 'supportLink', 'marquee', 'categories', 'paymentMethods',
+    'minWithdraw', 'depositBonus', 'supportLink', 'marquee', 'categories', 'paymentMethods', 'welcomeImage',
     'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId'];
   const patch = {};
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
@@ -899,7 +908,7 @@ async function adminSaveConfig(body) {
   /* 🆕 ব্র্যান্ডিং ফিল্ড ভুল/খালি দিলেও ঠিক করে সেভ হয় (@adboxshopbot → adboxshopbot,
      t.me/adboxsupport → https://t.me/adboxsupport, sha5.png → /sha5.png ইত্যাদি) */
   const BRAND_KEYS = ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle',
-    'currencySymbol', 'currencyCode', 'botUsername', 'supportLink', 'marquee'];
+    'currencySymbol', 'currencyCode', 'botUsername', 'supportLink', 'marquee', 'welcomeImage'];
   if (BRAND_KEYS.some(k => patch[k] !== undefined)) {
     Object.assign(patch, brandPatch(cfg, patch));
   }
