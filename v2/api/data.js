@@ -138,11 +138,14 @@ async function me(uid) {
   ]);
   const mine = listOf(orders).filter(o => String(o.userId) === String(uid));
   const nArr = notices ? Object.values(notices) : [];
-  const isAdm = await L.isAdmin(uid, null);  /* 🛡️ verified সূত্র থেকেই */
+  const ident = await L.adminIdentity(uid).catch(() => null);
+  const isAdm = !!(ident && ident.isAdmin);  /* 🛡️ এক ক্যানোনিক্যাল রিজলভার */
   return {
     user: u,
     uid,
     isAdmin: isAdm,
+    adminRole: (ident && ident.role) || null,
+    adminSource: (ident && ident.source) || null,
     welcomed: !!(u && u.welcomedAt),
     orders: mine.map(o => ({ id: o._key, status: o.status, amount: num(o.exactPriceNum), title: o.productTitle })),
     unread: nArr.filter(n => !n.read).length,
@@ -1747,10 +1750,20 @@ async function adminAdminList(actorUid) {
 
 /* ═══ নিজের রোল/অনুমতি (ক্লায়েন্ট মেনু দেখানোর জন্য) ═══ */
 async function myAdminInfo(uid) {
-  const role = await L.adminRole(uid);
-  if (!role) return { isAdmin: false, role: null, perms: [] };
-  return { isAdmin: true, role, perms: L.permsOf(role), verified: true };
+  const id = await L.adminIdentity(uid);
+  if (!id || !id.isAdmin) {
+    return {
+      isAdmin: false, role: null, perms: [],
+      debug: {
+        uid: String(uid),
+        userTelegramId: String((await db.get('users/' + uid + '/telegramId').catch(() => '')) || ''),
+        envAdminTgCount: String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean).length,
+      },
+    };
+  }
+  return { isAdmin: true, role: id.role, perms: L.permsOf(id.role), source: id.source, verified: true };
 }
+
 /* ───────── ১৯) DB ব্যাকআপ ───────── */
 /* ১৫) অ্যাডমিন → ইউজার সরাসরি মেসেজ (অ্যাপের ভেতরে + Telegram-এ) */
 async function adminMessageUser(uid, body) {
@@ -1953,7 +1966,16 @@ module.exports = async (req, res) => {
     }
 
     if (action.indexOf('admin') === 0) {
-      if (!isAdminUser) return L.fail(res, 'অ্যাডমিন অনুমতি নেই', 403);
+      if (!isAdminUser) {
+        return L.fail(res, 'অ্যাডমিন অনুমতি নেই', 403, {
+          debug: {
+            uid: String(uid),
+            userTelegramId: String((await db.get('users/' + uid + '/telegramId').catch(() => '')) || ''),
+            envAdminTg: String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean),
+            envAdminUids: String(process.env.ADMIN_UIDS || '').split(',').map(x => x.trim()).filter(Boolean),
+          },
+        });
+      }
       switch (action) {
         case 'adminOverview': return out(res, await adminOverview());
         case 'adminOrders': return out(res, await adminOrders(body));

@@ -735,6 +735,17 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
   </div>
 </div>
 
+<!-- ═══ অ্যাডমিন চেক ব্যর্থ — ডায়াগনস্টিক ═══ -->
+<div id="adm-deny-modal" class="popup-overlay">
+  <div class="popup-content">
+    <div class="flex-between mb-2 border-bottom pb-2">
+      <h3 style="color:#F87171;font-size:.95rem"><i class="fas fa-triangle-exclamation"></i> অ্যাডমিন চেক ব্যর্থ</h3>
+      <span class="modal-close-btn" onclick="closeModal('adm-deny-modal')"><i class="fas fa-times"></i></span>
+    </div>
+    <div id="adm-deny-body"></div>
+  </div>
+</div>
+
 <!-- ═══ লাইভ সাপোর্ট চ্যাট (গ্রুপ টপিক/থ্রেড) ═══ -->
 <div id="support-chat-modal" class="popup-overlay">
   <div class="popup-content" style="display:flex;flex-direction:column;max-height:88vh">
@@ -1198,7 +1209,11 @@ async function api(action, payload) {
   const txt = await r.text();
   let j;
   try { j = JSON.parse(txt); } catch (e) { throw new Error('সার্ভার JSON দেয়নি (HTTP ' + r.status + ')'); }
-  if (!j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  if (!j.ok) {
+    const err = new Error(j.error || ('HTTP ' + r.status));
+    err.debug = j.debug || null;   /* 🛡️ অ্যাডমিন চেক ব্যর্থ হলে কী পেল সার্ভার */
+    throw err;
+  }
   return j;
 }
 
@@ -2606,15 +2621,45 @@ async function guardAdmin() {
   if (!S.isAdmin) { switchPage('home-page'); toast('❌ অ্যাডমিন অনুমতি নেই', 3500); return false; }
   try {
     const j = await api('myAdminInfo');
-    if (!j || j.isAdmin !== true) { S.isAdmin = false; switchPage('home-page'); toast('❌ অ্যাডমিন অনুমতি নেই', 3500); return false; }
+    if (!j || j.isAdmin !== true) {
+      S.isAdmin = false;
+      switchPage('home-page');
+      admDenyBox(j && j.debug, 'সার্ভার বলছে আপনি অ্যাডমিন নন');
+      return false;
+    }
     S.admPerms = j.perms || ['*']; S.admRole = j.role || 'full';
     admApplyRole(S.admPerms, S.admRole);
     return true;
   } catch (e) {
-    switchPage('home-page'); toast('❌ ' + e.message, 3500); return false;
+    switchPage('home-page');
+    admDenyBox(e.debug, e.message);
+    return false;
   }
 }
 window.guardAdmin = guardAdmin;
+
+/* ── অ্যাডমিন চেক ব্যর্থ: ঠিক কী মিলছে না দেখাই ── */
+function admDenyBox(debug, msg) {
+  const d = debug || {};
+  const tgId = String((S.user && (S.user.telegramId || S.user.tg)) || '').replace(/^tg/, '');
+  const html = ''
+    + '<div style="font-size:.82rem;line-height:1.75">'
+    + '<b style="color:#F87171"><i class="fas fa-shield-halved"></i> ' + esc(msg || 'অ্যাডমিন অনুমতি নেই') + '</b><br><br>'
+    + 'আপনার Telegram ID: <b style="color:#C4B5FD">' + esc(tgId || '—') + '</b><br>'
+    + 'আপনার UID: <code style="font-size:.68rem">' + esc(S.uid || '—') + '</code><br>'
+    + '<span style="color:#9CA3AF;font-size:.74rem">সার্ভারে ADMIN_TG_IDS: ' + esc(String(d.envAdminTgCount === undefined ? '?' : d.envAdminTgCount)) + 'টি আইডি</span><br>'
+    + '<span style="color:#9CA3AF;font-size:.74rem">সার্ভার আপনার রেকর্ডে telegramId পেয়েছে: ' + esc(String(d.userTelegramId === undefined ? '—' : d.userTelegramId)) + '</span>'
+    + '</div>'
+    + '<div class="security-note" style="margin-top:10px"><i class="fas fa-wrench"></i><div>'
+    + '<b>সমাধান:</b> Vercel → Settings → Environment Variables → <code>ADMIN_TG_IDS</code> = <b>' + esc(tgId || 'আপনার ID') + '</b> বসিয়ে <b>Redeploy</b> করুন।<br>'
+    + 'দ্রুত উপায়: Firebase → Realtime Database → <code>config/adminTelegramIds</code> = <code>["' + esc(tgId || '') + '"]</code>'
+    + '</div></div>'
+    + '<button class="action-btn btn-secondary block-btn" style="margin-top:8px;padding:9px" onclick="closeModal(\'adm-deny-modal\')">ঠিক আছে</button>';
+  const box = $('adm-deny-body');
+  if (box) { box.innerHTML = html; openModal('adm-deny-modal'); }
+  else toast('❌ ' + (msg || 'অ্যাডমিন অনুমতি নেই'), 5000);
+}
+window.admDenyBox = admDenyBox;
 async function openAdmin() {
   const ok = await guardAdmin();
   if (ok) switchPage('admin-page');

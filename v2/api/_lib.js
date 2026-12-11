@@ -27,7 +27,7 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 function ok(res, obj) { send(res, 200, Object.assign({ ok: true }, obj || {})); }
-function fail(res, msg, code) { send(res, code || 400, { ok: false, error: String(msg || 'error') }); }
+function fail(res, msg, code, extra) { send(res, code || 400, Object.assign({ ok: false, error: String(msg || 'error') }, extra || {})); }
 
 function readBody(req) {
   return new Promise((resolve) => {
@@ -286,37 +286,62 @@ async function upsertUser(uid, tg) {
   return await dbGet('users/' + uid);
 }
 
-/* ───────── অ্যাডমিন শনাক্তকরণ: শুধু "বিশ্বস্ত" সূত্র ─────────
-   কেউ DB-তে নিজের uid/admin id বসিয়ে অ্যাডমিন হয়ে যেতে পারবে না।
-   বিশ্বস্ত: ENV ADMIN_UIDS / ADMIN_TG_IDS, অথবা verifiedAdminNodes()
-   (auth.users.customClaims.admin === true OR config/adminTelegramIds) */
-async function isAdmin(uid, user) {
-  if (uid && ENV.adminUids.indexOf(String(uid)) !== -1) return true;
-  const tgId = user ? String(user.id) : '';
-  if (tgId && ENV.adminTgIds.indexOf(tgId) !== -1) return true;
-  const ok = await verifiedAdminNodes(uid).catch(() => false);
-  if (ok) return true;
-  if (tgId) {
-    const cfg = await dbGet('config/adminTelegramIds').catch(() => null);
-    if (cfg) {
-      const list = Array.isArray(cfg) ? cfg : Object.values(cfg);
-      if (list.map(String).indexOf(tgId) !== -1) return true;
-    }
+/* ───────── অ্যাডমিন শনাক্তকরণ: একটাই ক্যানোনিক্যাল রিজলভার ─────────
+   সব সূত্র একসাথে দেখে ঠিক করে — যাতে isAdmin() আর adminRole() কখনো
+   পরস্পরবিরোধী উত্তর না দেয় (আগে দিত → "অ্যাডমিন অনুমতি নেই" ভুল এরর)।
+   🔒 লিগ্যাসি admins/{uid} নোড আর ব্যবহার হয় না — সেটা স্পুফ করা সম্ভব ছিল। */
+async function adminIdentity(uid) {
+  const out = { isAdmin: false, role: null, source: null };
+  if (!uid) return out;
+  const uids = String(uid);
+  const uidTg = uids.replace(/^tg/, '');
+
+  /* ১) .env ADMIN_UIDS (সবচেয়ে নির্ভরযোগ্য) */
+  if (ENV.adminUids.map(String).indexOf(uids) !== -1) {
+    return { isAdmin: true, role: 'full', source: 'env-uid' };
   }
-  return false;
+
+  /* ২) ইউজার রেকর্ডের telegramId ↔ .env ADMIN_TG_IDS */
+  const user = await dbGet('users/' + uids).catch(() => null);
+  const tgId = String((user && user.telegramId) || '').replace(/^tg/, '');
+  const envTg = ENV.adminTgIds.map(String).filter(Boolean);
+  if (envTg.length && ((tgId && envTg.indexOf(tgId) !== -1) || envTg.indexOf(uidTg) !== -1)) {
+    return { isAdmin: true, role: 'full', source: 'env-tg' };
+  }
+
+  /* ৩) config/adminTelegramIds (প্যানেল-নিয়ন্ত্রিত, Admin SDK-only) */
+  const cfgTg = await dbGet('config/adminTelegramIds').catch(() => null);
+  const cfgList = cfgTg ? (Array.isArray(cfgTg) ? cfgTg : Object.values(cfgTg)).map(String) : [];
+  if (cfgList.length && ((tgId && cfgList.indexOf(tgId) !== -1) || cfgList.indexOf(uidTg) !== -1)) {
+    return { isAdmin: true, role: 'full', source: 'config-tg' };
+  }
+
+  /* ৪) verified customClaims (Admin SDK-only) */
+  const claim = await dbGet('auth/users/' + uids + '/customClaims').catch(() => null);
+  if (claim && claim.admin === true) {
+    return { isAdmin: true, role: (claim.role && ROLE_PERMS[claim.role]) ? claim.role : 'full', source: 'claim' };
+  }
+
+  /* ৫) প্যানেলের রোল রেকর্ড */
+  const rec = await dbGet('config/adminRoles/' + uids).catch(() => null);
+  if (rec && rec.role && ROLE_PERMS[rec.role]) {
+    return { isAdmin: true, role: rec.role, source: 'role-record' };
+  }
+
+  return out;
 }
 
-/* শুধু Admin SDK দিয়ে লেখা যায় এমন নোড (client rules-এ .write false) */
+async function isAdmin(uid, user) {
+  /* দ্রুত পথ: কলার যদি টেলিগ্রাম ইউজার দেয় */
+  if (user && user.id && ENV.adminTgIds.map(String).indexOf(String(user.id)) !== -1) return true;
+  const id = await adminIdentity(uid).catch(() => null);
+  return !!(id && id.isAdmin);
+}
+
+/* পুরনো নাম — ভেতরে একই রিজলভার */
 async function verifiedAdminNodes(uid) {
-  if (!uid) return false;
-  const claim = await dbGet('auth/users/' + uid + '/customClaims').catch(() => null);
-  if (claim && claim.admin === true) return true;
-  const flag = await dbGet('config/adminTelegramIds').catch(() => null);
-  if (flag) {
-    const list = Array.isArray(flag) ? flag : Object.values(flag);
-    if (list.map(String).indexOf(String(uid).replace(/^tg/, '')) !== -1) return true;
-  }
-  return false;
+  const id = await adminIdentity(uid).catch(() => null);
+  return !!(id && id.isAdmin && ['claim', 'config-tg', 'env-tg', 'env-uid'].indexOf(id.source) !== -1);
 }
 
 /* অ্যাডমিনের রোল + পারমিশন (RBAC) */
@@ -331,12 +356,8 @@ const ROLE_PERMS = {
 function permsOf(role) { return ROLE_PERMS[role] || ROLE_PERMS.full; }
 
 async function adminRole(uid) {
-  if (!uid) return null;
-  if (ENV.adminUids.indexOf(String(uid)) !== -1) return 'full';   /* .env = সুপার অ্যাডমিন */
-  const rec = await dbGet('config/adminRoles/' + uid).catch(() => null);
-  if (rec && rec.role && ROLE_PERMS[rec.role]) return rec.role;
-  if (await verifiedAdminNodes(uid).catch(() => false)) return 'full';
-  return null;
+  const id = await adminIdentity(uid).catch(() => null);
+  return (id && id.isAdmin && id.role) ? id.role : null;
 }
 
 /* একশন চালানোর অনুমতি আছে? */
@@ -370,5 +391,5 @@ module.exports = {
   db, googleAccessToken, serviceAccount,
   verifyInitData, legacyPassword, createCustomToken, customTokenSession, emailPasswordSession, adminSession,
   tgApi, createForumTopic, loginTelegram, upsertUser, isAdmin, verifyIdToken,
-  verifiedAdminNodes, adminRole, permsOf, canDo, ROLE_PERMS,
+  verifiedAdminNodes, adminIdentity, adminRole, permsOf, canDo, ROLE_PERMS,
 };
