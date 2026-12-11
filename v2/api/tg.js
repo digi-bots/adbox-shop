@@ -308,6 +308,44 @@ module.exports = async (req, res) => {
       await L.tgApi('sendMessage', { chat_id: chatId, parse_mode: 'HTML', text: await ordersText(uid, cfg), reply_markup: shopBtn });
       return L.ok(res, { orders: true });
     }
+    /* 🛍 /shop — দ্রুত শপ (গ্রিটিং ছাড়া, হালকা) */
+    if (cmd === '/shop' || cmd === '/store' || cmd === '/products' || cmd === '/buy') {
+      let top = [];
+      try {
+        top = AP.listOf(await L.db.get('products').catch(() => null))
+          .filter(x => x && x.status !== 'draft' && x.status !== 'hidden').slice(0, 5);
+      } catch (e) {}
+      const cur = cfg.currencySymbol || '৳';
+      await L.tgApi('sendMessage', {
+        chat_id: chatId, parse_mode: 'HTML',
+        text: '<b>' + (cfg.storeName || 'ADBOX Tele SHOP') + '</b> — শপ\n━━━━━━━━━━━━━━━━━━\n\n'
+          + (top.length ? top.map(x => '• ' + AP.clean(x.title, 45) + ' — <b>' + cur + AP.num(AP.priceOf(x).price) + '</b>').join('\n')
+                        : 'এখনো কোনো প্রোডাক্ট যোগ করা হয়নি — শীঘ্রই আসছে।')
+          + '\n\nনিচের বাটনে চাপ দিয়ে সব প্রোডাক্ট, দাম ও ডেমো দেখুন।',
+        reply_markup: shopBtn,
+      });
+      return L.ok(res, { shop: true, count: top.length });
+    }
+
+    /* 💰 /wallet — ব্যালেন্স ও ডিপোজিট */
+    if (cmd === '/wallet' || cmd === '/balance' || cmd === '/deposit') {
+      const u = await L.db.get('users/' + uid).catch(() => null) || {};
+      const bal = Number(u.walletBalance || u.balance || 0) || 0;
+      const cur = cfg.currencySymbol || '৳';
+      await L.tgApi('sendMessage', {
+        chat_id: chatId, parse_mode: 'HTML',
+        text: '<b>আপনার ওয়ালেট</b>\n━━━━━━━━━━━━━━━━━━\n\n'
+          + 'ব্যালেন্স: <b>' + cur + AP.num(bal) + '</b>\n\n'
+          + 'ডিপোজিট করতে নিচের বাটন থেকে অ্যাপের ওয়ালেট পেজ খুলুন — bKash / Nagad / Binance।\n'
+          + 'টাকা পাঠিয়ে TrxID দিলে অ্যাডমিন যাচাই করে ব্যালেন্স যোগ করে দেবেন।',
+        reply_markup: { inline_keyboard: [
+          [{ text: 'ওয়ালেট খুলুন', web_app: { url: AP.shopUrl(cfg, host) + '#wallet' } }],
+          [{ text: 'আমার অর্ডার', callback_data: 'myorders' }],
+        ] },
+      });
+      return L.ok(res, { wallet: true, balance: bal });
+    }
+
     if (cmd === '/support' || cmd === '/help2' || cmd === '/contact') {
       await L.tgApi('sendMessage', {
         chat_id: chatId, parse_mode: 'HTML',
@@ -320,7 +358,9 @@ module.exports = async (req, res) => {
     /* ── অন্যান্য মেসেজ ── */
     await L.tgApi('sendMessage', {
       chat_id: chatId, parse_mode: 'HTML',
-      text: 'আমি একটি শপ বট — কথাবার্তা বুঝি না।\n\nকমান্ড দিন:\n/start — শপ খুলুন\n/guide — সম্পূর্ণ গাইড\n/orders — আমার অর্ডার\n/rules — নিয়মাবলী\n/support — সাপোর্ট',
+      text: 'আমি একটি শপ বট — সাধারণ কথাবার্তা বুঝি না, তবে নিচের কমান্ডগুলো কাজ করে:\n\n'
+        + '/start — স্বাগতম + শপ\n/shop — সব প্রোডাক্ট\n/orders — আমার অর্ডার ও লিংক\n/wallet — ব্যালেন্স ও ডিপোজিট\n'
+        + '/support — সাপোর্ট\n/guide — সম্পূর্ণ গাইড\n/rules — নিয়মাবলী',
       reply_markup: shopBtn,
     });
     return L.ok(res, { helped: true });
