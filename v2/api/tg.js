@@ -7,12 +7,31 @@ const AP = require('./autopost');
 
 const BOT_LINK = () => 'https://t.me/' + ((process.env.BOT_USERNAME || 'adboxshopbot').replace(/^@/, ''));
 
-/* ───────── গ্রিটিং টেক্সট ───────── */
+/* ───────── গ্রিটিং টেক্সট ─────────
+   অ্যাডমিন সেটিংসে নিজের লেখা দিলে সেটাই যায় (নিচের ডিফল্টটা শুধু ব্যাকআপ)।
+   প্লেসহোল্ডার: {store} {name} {salaam} {offer}
+   নতুন/পুরনো আলাদা লেখা: welcomeTextNew / welcomeTextOld
+*/
+function fillTokens(tpl, map) {
+  return String(tpl).replace(/\{(store|name|salaam|offer)\}/g, (m, k) => map[k] == null ? '' : String(map[k]));
+}
 function greeting(cfg, name, opts) {
   const store = cfg.storeName || 'ADBOX Tele SHOP';
   opts = opts || {};
   const hour = new Date(Date.now() + 6 * 3600 * 1000).getUTCHours();   /* BD (UTC+6) */
   const salaam = hour < 12 ? 'শুভ সকাল' : hour < 16 ? 'শুভ দুপুর' : hour < 19 ? 'শুভ বিকেল' : 'শুভ সন্ধ্যা';
+
+  /* ১) নিজের লেখা (নতুন / পুরনো আলাদা) */
+  /* খালি/ফাঁকা হলে ডিফল্টে ফিরি (আগের ভুল মান আটকে না থাকে) */
+  const pick = (...v) => { for (const x of v) { const t = String(x == null ? '' : x).trim(); if (t) return t; } return ''; };
+  const custom = pick(opts.isNew ? cfg.welcomeTextNew : cfg.welcomeTextOld, cfg.welcomeText);
+  if (custom) {
+    const txt = fillTokens(custom, { store, name, salaam, offer: opts.offer || '' }).slice(0, 1000);
+    /* বাটন-লাইন নিজে না লিখলে নিচে জুড়ে দিই */
+    return /শপ খুলুন|চাপ দিন/.test(txt) ? txt : (txt + '\n\nনিচের বাটনে চাপ দিয়ে শপ খুলুন — লগইন লাগবে না।');
+  }
+
+  /* ২) ডিফল্ট */
   return '<b>' + store + '</b>-এ আপনাকে স্বাগতম!\n'
     + '━━━━━━━━━━━━━━━━━━\n\n'
     + salaam + ', <b>' + name + '</b>!\n'

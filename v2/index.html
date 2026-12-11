@@ -3275,6 +3275,21 @@ async function admSettings() {
       + '<div class="hint">ছবির সরাসরি লিংক (<code>https://…/welcome.png</code>) বা Telegram-এর ফাইল আইডি। খালি = শুধু লেখা গ্রিটিং। ছবি না খুললে নিজেই লেখায় ফিরে যায়।</div>'
       + '<button class="action-btn btn-secondary block-btn" style="padding:10px;font-size:.8rem;margin-top:4px" onclick="brandAutoFill()"><i class="fas fa-wand-magic-sparkles"></i> ভুল/ফাঁকা ঘরগুলো নিজে ঠিক করে দাও</button>'
       + '<div id="brand-preview" style="margin-top:11px;padding:10px;border:1px dashed rgba(96,165,250,.4);border-radius:10px;font-size:.72rem;color:#94A3B8;line-height:1.7"></div>'
+      + '</div>'
+      /* 🆕 /start স্বাগতম লেখা — এডিটেবল */
+      + '<div class="premium-card" id="welcome-card">'
+      + '<h3 style="font-size:.92rem;margin-bottom:6px"><i class="fas fa-comment-dots text-success"></i> /start-এর স্বাগতম লেখা</h3>'
+      + '<div style="font-size:.7rem;color:#9CA3AF;margin-bottom:9px;line-height:1.6">বটে <b>/start</b> দিলে এই লেখাটাই যায় (ছবি দিলে ছবির ক্যাপশন হিসেবে)। নিজের মতো লিখুন। খালি রাখলে ডিফল্ট লেখা ফিরে আসবে।<br>'
+      + 'টোকেন: <code>{name}</code> = ইউজারের নাম · <code>{store}</code> = স্টোরের নাম · <code>{salaam}</code> = শুভ সকাল/সন্ধ্যা · <code>{offer}</code> = চলমান অফার<br>'
+      + 'ফরম্যাটিং: <code>&lt;b&gt;বোল্ড&lt;/b&gt;</code>, <code>&lt;i&gt;ইটালিক&lt;/i&gt;</code>, <code>&lt;code&gt;কোড&lt;/code&gt;</code></div>'
+      + '<div class="form-group"><label>সব ইউজারের জন্য</label><textarea id="cf-welcomeText" class="clean-input" rows="7" style="font-size:.78rem;line-height:1.6">' + esc(c.welcomeText || '') + '</textarea></div>'
+      + '<div class="form-group"><label>শুধু নতুন সদস্যের জন্য <span style="color:#34D399">(ঐচ্ছিক)</span></label><textarea id="cf-welcomeTextNew" class="clean-input" rows="4" style="font-size:.78rem;line-height:1.6" placeholder="খালি = উপরের লেখাটাই যাবে">' + esc(c.welcomeTextNew || '') + '</textarea></div>'
+      + '<div class="form-group"><label>শুধু পুরনো সদস্যের জন্য <span style="color:#34D399">(ঐচ্ছিক)</span></label><textarea id="cf-welcomeTextOld" class="clean-input" rows="4" style="font-size:.78rem;line-height:1.6" placeholder="খালি = উপরের লেখাটাই যাবে">' + esc(c.welcomeTextOld || '') + '</textarea></div>'
+      + '<div style="display:flex;gap:6px;margin-bottom:9px">'
+      + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.72rem" onclick="welcomeFillDefault()"><i class="fas fa-rotate-left"></i> ডিফল্ট লেখা বসাও</button>'
+      + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.72rem" onclick="welcomePreview()"><i class="fas fa-eye"></i> প্রিভিউ</button></div>'
+      + '<div id="welcome-preview" style="display:none;background:rgba(15,23,42,.9);border:1px solid rgba(96,165,250,.35);border-radius:12px;padding:11px;font-size:.76rem;line-height:1.7;white-space:pre-wrap;color:#E2E8F0"></div>'
+      + '<div style="font-size:.66rem;color:#64748B;margin-top:8px;line-height:1.5">টিপস: খুব লম্বা লেখা Telegram ক্যাপশনে (১০২৪ অক্ষর) কেটে যেতে পারে — ছোট রাখলে ভালো দেখায়।</div>'
       + '</div><div class="premium-card">'
       + '<h3 style="font-size:.92rem;margin-bottom:6px"><i class="fas fa-headset text-success"></i> সরাসরি সাপোর্ট (Telegram-এর ভেতরে)</h3>'
       + '<div style="font-size:.72rem;color:#9CA3AF;margin-bottom:9px">অ্যাপ থেকে চাপ দিলে <b>Telegram-এর ভেতরেই</b> এই গ্রুপ/চ্যানেল/অ্যাডমিন চ্যাট খুলবে — ব্রাউজারে যাবে না।</div>'
@@ -3402,6 +3417,28 @@ function bindBrandPreview() {
 }
 window.bindBrandPreview = bindBrandPreview;
 
+/* 🆕 /start স্বাগতম লেখার ডিফল্ট ও প্রিভিউ */
+const WELCOME_DEFAULT = '<b>{store}</b>-এ আপনাকে স্বাগতম!\n━━━━━━━━━━━━━━━━━━\n\n{salaam}, <b>{name}</b>!\nআপনি আমাদের <b>নতুন সদস্য</b> — প্রথম অর্ডারেই সেরা দাম!\n\n<b>এখানে যা যা পাবেন</b>\n· ইনস্ট্যান্ট ডেলিভারি — অর্ডারের সাথে সাথেই প্রোডাক্ট\n· ১০০% নিরাপদ পেমেন্ট (bKash / Nagad / Binance)\n· রেফার করে কুপন ও বোনাস\n· প্রতিদিন ফ্রি স্পিন — ওয়ালেট বোনাস\n· ২৪/৭ সাপোর্ট টিকেট\n\nনিচের বাটনে চাপ দিয়ে শপ খুলুন — লগইন লাগবে না।';
+function welcomeFillDefault() {
+  const el = $('cf-welcomeText'); if (!el) return;
+  if (el.value.trim() && !confirm('এখন যে লেখা আছে সেটা মুছে ডিফল্ট লেখা বসবে — ঠিক আছে?')) return;
+  el.value = WELCOME_DEFAULT;
+  welcomePreview();
+  toast('ডিফল্ট লেখা বসানো হয়েছে — এখন "সেভ" চাপুন', 4000);
+}
+window.welcomeFillDefault = welcomeFillDefault;
+function welcomePreview() {
+  const box = $('welcome-preview'); if (!box) return;
+  const g = id => (($('cf-' + id) || {}).value || '');
+  const store = g('storeName') || 'ADBOX Tele SHOP';
+  let t = g('welcomeTextNew').trim() || g('welcomeText').trim();
+  if (!t) { box.style.display = 'block'; box.innerHTML = '<i style="color:#64748B">এখন ডিফল্ট লেখা যাচ্ছে (নিচের লেখাটাই পাঠানো হবে)</i>\n\n' + esc(WELCOME_DEFAULT.replace('{store}', store).replace('{name}', 'রহিম').replace('{salaam}', 'শুভ সন্ধ্যা')); return; }
+  t = t.replace(/\{store\}/g, store).replace(/\{name\}/g, 'রহিম').replace(/\{salaam\}/g, 'শুভ সন্ধ্যা').replace(/\{offer\}/g, 'ফ্ল্যাশ সেল ৩০% ছাড়!');
+  box.style.display = 'block';
+  box.innerHTML = t;   /* Telegram-এর মতোই বোল্ড/ইটালিক দেখায় */
+}
+window.welcomePreview = welcomePreview;
+
 /* 🪄 এক চাপে ব্র্যান্ডিং ঠিক — শুধু ভুল/ফাঁকা ঘর বদলায়, আপনার দেওয়া সঠিক মান হাত দেয় না */
 function brandAutoFill() {
   const g = id => (($('cf-' + id) || {}).value || '').trim();
@@ -3449,6 +3486,7 @@ async function saveAdmSettings() {
     storeLogo: g('storeLogo'), dashboardTitle: g('dashboardTitle'),
     currencySymbol: g('currencySymbol'), botUsername: g('botUsername'),
     supportLink: g('supportLink'), marquee: g('marquee'), welcomeImage: g('welcomeImage'), channel: g('channel'),
+    welcomeText: g('welcomeText'), welcomeTextNew: g('welcomeTextNew'), welcomeTextOld: g('welcomeTextOld'),
     supportGroupId: ($('st-groupid') ? $('st-groupid').value.trim() : undefined),
     notifyChatId: g('notifyChatId'),
     sellerPlatformFee: parseFloat(g('sellerPlatformFee')) || 20,
@@ -3473,7 +3511,7 @@ async function saveAdmSettings() {
     const b = (j && j.branding) || {};
     toast('✅ সেটিংস সেভ হয়েছে' + (b.botUsername && b.botUsername !== config.botUsername ? ' — বট নাম ঠিক করা হয়েছে: @' + b.botUsername : ''), 3500);
     /* 🆕 সার্ভার যে মান ঠিক করে সেভ করল, সেটাই ফর্মে বসাই */
-    ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee', 'welcomeImage']
+    ['storeName', 'storeTitle', 'storeTagline', 'storeLogo', 'dashboardTitle', 'currencySymbol', 'botUsername', 'supportLink', 'marquee', 'welcomeImage', 'welcomeText', 'welcomeTextNew', 'welcomeTextOld']
       .forEach(k => { const el = $('cf-' + k); if (el && b[k] != null) el.value = b[k]; });
     applyBranding({ storeTitle: b.storeTitle || config.storeTitle, storeName: b.storeName || config.storeName,
       storeTagline: b.storeTagline || config.storeTagline, storeLogo: b.storeLogo || config.storeLogo,
