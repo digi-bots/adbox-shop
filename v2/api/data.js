@@ -228,6 +228,9 @@ async function buy(uid, body) {
     instant = !!(product.deliveryLink || product.deliveryType === 'auto') && !product.extraInfoRequired;
   }
   if (instant && product.deliveryLink) deliveredData = String(product.deliveryLink);
+  /* 🆕 খালি ডেলিভারি লিংক → অর্ডার pending, অ্যাডমিন প্যানেলে জমা, পরে ম্যানুয়ালি পাঠানো হবে */
+  const manualDelivery = !product.deliveryLink || product.deliveryType === 'manual';
+  if (manualDelivery) instant = false;
 
   const orderId = await db.push('orders', {
     userId: uid,
@@ -283,7 +286,9 @@ async function buy(uid, body) {
     chat_id: String(user.telegramId || ''), parse_mode: 'HTML',
     text: (instant ? '✅ <b>ডেলিভারি প্রস্তুত!</b>' : '🛒 <b>অর্ডার জমা হয়েছে</b>') +
       '\n\n' + (product.title || '') + '\nপরিমাণ: <b>' + cur + price + '</b>' +
-      (instant && deliveredData ? '\n\n🔗 <a href="' + deliveredData + '">ডাউনলোড লিংক</a>' : '\n\nঅ্যাডমিন যাচাই করে ডেলিভারি দেবেন।'),
+      (instant && deliveredData ? '\n\n🔗 <a href="' + deliveredData + '">ডাউনলোড লিংক</a>'
+        : (manualDelivery ? '\n\n⏳ পেমেন্ট যাচাইয়ের পর অ্যাডমিন ডাউনলোড লিংক পাঠিয়ে দেবেন (১০ মিনিট – ৬ ঘণ্টা)। লিংক পেলে অ্যাপের "অর্ডার" পাতায় ও Telegram-এ দেখতে পাবেন।'
+          : '\n\nঅ্যাডমিন যাচাই করে ডেলিভারি দেবেন।')),
   }).catch(() => {});
 
   /* সেলার কমিশন লগ (pending) */
@@ -307,7 +312,8 @@ async function buy(uid, body) {
     await db.push('affiliate_logs', log).catch(() => {});
   }
 
-  return { orderId, status: instant ? 'completed' : 'pending', amount: price, deliveredData };
+  return { orderId, status: instant ? 'completed' : 'pending', amount: price, deliveredData,
+    manualDelivery: !!manualDelivery, waitNote: manualDelivery ? 'টাকা জমা হয়েছে — অ্যাডমিন শীঘ্রই ডাউনলোড লিংক পাঠাবেন' : '' };
 }
 
 async function submitExtraInfo(uid, body) {
@@ -532,7 +538,11 @@ async function saveProduct(uid, isAdminUser, body) {
     regularPrice: money(p.regularPrice), discountPrice: money(p.discountPrice),
     thumbnail: clean(p.thumb, 500), category: clean(p.category, 60) || 'all',
     stock: parseInt(p.stock || 0, 10), deliveryLink: clean(p.deliveryLink, 800),
-    demoLink: clean(p.demoLink, 300), deliveryType: p.deliveryLink ? 'auto' : 'manual',
+    demoLink: clean(p.demoLink, 300),
+    /* 🆕 ডেলিভারি লিংক ফাঁকা রাখা যায় → manual মোড (পেমেন্টের পর অ্যাডমিন নিজে পাঠাবেন) */
+    deliveryType: p.deliveryLink ? 'auto' : 'manual',
+    manualDelivery: !p.deliveryLink,
+    deliveryNote: clean(p.deliveryNote, 300) || 'পেমেন্ট যাচাইয়ের পর অ্যাডমিন ডাউনলোড লিংক পাঠিয়ে দেবেন (সাধারণত ১০ মিনিট – ৬ ঘণ্টা)।',
     status: p.status === 'draft' ? 'draft' : 'active', updatedAt: now(),
   };
   if (body.id) {
@@ -602,6 +612,13 @@ async function adminSetOrder(body) {
   if (status === 'completed' && !deliver) {
     const p = await db.get('products/' + (o.productId || '')).catch(() => null);
     deliver = (p && p.deliveryLink) || '';
+  }
+  if (status === 'processing') {
+    patch.deliveryStage = 'processing';
+  }
+  if (status === 'completed' && !deliver) {
+    /* 🆕 লিংক ছাড়া complete করা যাবে না — অ্যাডমিনকে বাধ্য করা হলো লিংক দিতে */
+    return { error: 'ডাউনলোড লিংক ছাড়া ডেলিভারি সম্পন্ন করা যাবে না — লিংক দিন' };
   }
   if (status === 'completed' && deliver) {
     patch.deliveredData = deliver;
@@ -1764,6 +1781,145 @@ async function myAdminInfo(uid) {
   return { isAdmin: true, role: id.role, perms: L.permsOf(id.role), source: id.source, verified: true };
 }
 
+/* ───────── ২২) 🔗 অন্য সাইট থেকে পোস্ট ইমপোর্ট (ড্রাফট + ডুপ্লিকেট ডিটেকশন) ─────────
+   ধাপ ১: URL দিলে পেজের title / description / image পড়ে ড্রাফট তৈরি হয় (publish নয়)
+   ধাপ ২: অ্যাডমিন দাম/ক্যাটাগরি/ডেলিভারি লিংক দিয়ে "পাবলিশ" করলে তবেই সাইটে যায়
+   ডুপ্লিকেট: একই URL বা একই নাম থাকলে সতর্ক করে — ইমপোর্ট হয় না */
+function stripTags(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"').replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ').trim();
+}
+function pickMeta(html, prop) {
+  const re = new RegExp('<meta[^>]+(?:property|name)=["\']' + prop + '["\'][^>]*content=["\']([^"\']+)["\']', 'i');
+  const re2 = new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]*(?:property|name)=["\']' + prop + '["\']', 'i');
+  const m = html.match(re) || html.match(re2);
+  return m ? m[1] : '';
+}
+function normKey(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g, ' ').trim(); }
+
+async function importPreview(actorUid, body) {
+  if (!(await L.canDo(actorUid, 'saveProduct'))) return { error: 'পোস্ট যোগ করার অনুমতি নেই' };
+  const raw = String(body.url || '').trim();
+  if (!/^https?:\/\//i.test(raw)) return { error: 'সঠিক URL দিন (https:// দিয়ে শুরু)' };
+  let html = '';
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 9000);
+    const r = await fetch(raw, { headers: { 'User-Agent': 'AdBoxImporter/1.0', 'Accept': 'text/html' }, signal: ctrl.signal });
+    clearTimeout(t);
+    html = await r.text();
+  } catch (e) {
+    return { error: 'সাইটটি পড়া যায়নি (সময় শেষ / ব্লক করেছে)। ম্যানুয়ালি তথ্য দিন।' };
+  }
+  if (html.length > 900000) html = html.slice(0, 900000);
+  const title = pickMeta(html, 'og:title') || pickMeta(html, 'twitter:title') || stripTags((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').slice(0, 120);
+  let desc = pickMeta(html, 'og:description') || pickMeta(html, 'description') || '';
+  if (!desc) {
+    const bodyTxt = stripTags((html.match(/<body[\s\S]*<\/body>/i) || [html])[0]);
+    desc = bodyTxt.slice(0, 1200);
+  }
+  let img = pickMeta(html, 'og:image') || pickMeta(html, 'twitter:image') || '';
+  if (!img) {
+    const m = html.match(/<img[^>]+src=["']([^"']+\.(?:png|jpe?g|webp|gif))["']/i);
+    if (m) img = m[1];
+  }
+  if (img && img.indexOf('//') === 0) img = 'https:' + img;
+  else if (img && img.indexOf('/') === 0) { try { img = new URL(img, raw).href; } catch (e) {} }
+  /* দামের আভাস (৳ / $ / Tk) */
+  const priceGuess = (stripTags(html).match(/(?:৳|Tk\.?|BDT|\$)\s?([0-9][0-9,]{1,7})/i) || [])[1] || '';
+
+  /* ডুপ্লিকেট চেক */
+  const products = listOf(await db.get('products').catch(() => null));
+  const nk = normKey(title);
+  const dupUrl = products.find(p => String(p.sourceUrl || '') === raw);
+  const dupName = products.find(p => normKey(p.title) === nk && nk.length > 3);
+  const similar = products.filter(p => {
+    const a = normKey(p.title);
+    if (!a || !nk) return false;
+    const A = new Set(a.split(' ')); const B = nk.split(' ');
+    const hit = B.filter(w => A.has(w)).length;
+    return hit / Math.max(1, B.length) >= 0.7;
+  }).slice(0, 4).map(p => ({ id: p._key, title: p.title, price: priceOf(p), status: p.status }));
+
+  return {
+    preview: {
+      title: clean(title, 120), description: clean(desc, 2000), image: clean(img, 500),
+      priceGuess: priceGuess ? num(String(priceGuess).replace(/,/g, '')) : 0,
+      sourceUrl: raw, sourceHost: (() => { try { return new URL(raw).host; } catch (e) { return ''; } })(),
+    },
+    duplicate: dupUrl ? { type: 'url', id: dupUrl._key, title: dupUrl.title } : (dupName ? { type: 'name', id: dupName._key, title: dupName.title } : null),
+    similar,
+    alreadyImported: products.filter(p => p.sourceHost).length,
+  };
+}
+
+/* ইমপোর্ট → ড্রাফট হিসেবে জমা (স্টোরে যায় না) */
+async function importDraft(actorUid, body) {
+  if (!(await L.canDo(actorUid, 'saveProduct'))) return { error: 'অনুমতি নেই' };
+  const src = clean(body.sourceUrl, 500);
+  const title = clean(body.title, 120);
+  if (!title) return { error: 'নাম নেই' };
+  const products = listOf(await db.get('products').catch(() => null));
+  if (src && products.some(p => String(p.sourceUrl || '') === src) && !body.force) {
+    return { error: 'এই URL আগেই ইমপোর্ট হয়েছে — ডুপ্লিকেট হবে', duplicate: true };
+  }
+  const rec = {
+    title,
+    description: safeHtml(clean(body.description, 3000)),
+    regularPrice: money(body.regularPrice || 0),
+    discountPrice: money(body.discountPrice || 0),
+    thumbnail: clean(body.image, 500),
+    category: clean(body.category, 60) || 'all',
+    stock: parseInt(body.stock || 0, 10),
+    deliveryLink: clean(body.deliveryLink, 800),        /* খালি রাখা যায় → manual ডেলিভারি */
+    demoLink: clean(body.demoLink, 300),
+    deliveryType: body.deliveryLink ? 'auto' : 'manual',
+    manualDelivery: !body.deliveryLink,
+    sourceUrl: src, sourceHost: clean(body.sourceHost, 120),
+    imported: true, importedBy: actorUid, importedAt: now(),
+    status: 'draft',        /* ⛔ কখনো সরাসরি পাবলিশ হয় না */
+    updatedAt: now(), createdAt: now(), soldCount: 0, sellerId: actorUid,
+  };
+  const id = await db.push('products', rec);
+  await audit(actorUid, 'importDraft', { id, src });
+  return { id, draft: true, status: 'draft' };
+}
+
+/* ───────── ২১) 📦 ম্যানুয়াল ডেলিভারি কিউ (লিংক ছাড়া পেইড অর্ডার) ───────── */
+async function manualDeliveryList() {
+  const all = listOf(await db.get('orders').catch(() => null));
+  const rows = all.filter(o => !o.deliveredData && o.status !== 'rejected')
+    .sort((a, b) => num(b.timestamp) - num(a.timestamp)).slice(0, 120)
+    .map(o => ({
+      id: o._key, user: o.userName, userId: o.userId, title: o.productTitle,
+      amount: num(o.exactPriceNum), at: o.timestamp, status: o.status,
+      payment: o.paymentMethod, trxId: o.trxId, seller: o.sellerId || '',
+      hours: Math.max(0, Math.round((now() - num(o.timestamp)) / 3600000)),
+      extra: o.userExtraText || '',
+    }));
+  return { pending: rows, count: rows.length };
+}
+
+/* একসাথে অনেক অর্ডারে লিংক বসানো (বাল্ক ডেলিভারি) */
+async function adminBulkDeliver(uid, body) {
+  const ids = Array.isArray(body.ids) ? body.ids.map(String) : [];
+  const link = clean(body.link, 800);
+  if (!ids.length) return { error: 'কোনো অর্ডার বাছা হয়নি' };
+  if (!link) return { error: 'লিংক দিন' };
+  const done = [];
+  for (const id of ids) {
+    const r = await adminSetOrder({ id, status: 'completed', deliver: link });
+    if (r && r.updated) done.push(id);
+  }
+  await audit(uid, 'bulkDeliver', { count: done.length });
+  return { delivered: done.length, total: ids.length };
+}
+
 /* ───────── ২০) 🧹 ডেটাবেস ক্লিনআপ — অপ্রয়োজনীয়/পুরনো নোড ─────────
    ধাপ ১: স্ক্যান (কী কী আছে, কত সাইজ, কোনটা কত পুরনো)
    ধাপ ২: ব্যাকআপ (backups/cleanup_ts — কিছু মুছলে আগে কপি)
@@ -2057,6 +2213,11 @@ module.exports = async (req, res) => {
       case 'startAbTest': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await startAbTest(uid, body)); }
       case 'abStats': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await abStats()); }
       case 'boostSales': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await boostSales(uid, body)); }
+      /* 🆕 রাউন্ড ৭: ম্যানুয়াল ডেলিভারি + ইমপোর্টার (নাম admin দিয়ে শুরু নয়, তাই এখানে) */
+      case 'importPreview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await importPreview(uid, body)); }
+      case 'importDraft': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await importDraft(uid, body)); }
+      case 'manualDeliveryList': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await manualDeliveryList()); }
+      case 'adminBulkDeliver': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBulkDeliver(uid, body)); }
       default: break;
     }
 

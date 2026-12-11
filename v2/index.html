@@ -1404,7 +1404,7 @@ function productCard(p) {
   return '<div class="product-card" onclick="openProductModal(\'' + p.id + '\')">'
     + '<div class="product-img-box">'
     + (cat && cat.tag ? '<span class="category-tag"><i class="fas fa-fire" style="margin-right:2px;color:#FCD34D"></i>' + esc(cat.tag) + '</span>' : '')
-    + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<span style="font-size:2rem">🛍</span>')
+    + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<span style="font-size:2rem;color:#334155"><i class="fas fa-box"></i></span>')
     + (hasDis ? '<span class="sale-badge">Sale</span>' : '')
     + '</div>'
     + '<div class="product-info">'
@@ -1876,7 +1876,7 @@ async function renderOrdersTab(status) {
         + '<span style="font-size:.76rem;color:#9CA3AF">অর্ডার #' + esc(o.id.slice(-8)) + '</span>'
         + '<span class="badge bg-' + cls + '"><i class="fas fa-' + ic + '"></i> ' + (o.status === 'completed' ? 'সম্পন্ন' : o.status === 'rejected' ? 'বাতিল' : 'অপেক্ষমাণ') + '</span></div>'
         + '<div style="display:flex;gap:11px;align-items:center">'
-        + (o.productLogo ? '<img src="' + esc(o.productLogo) + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover">' : '<div style="width:52px;height:52px;border-radius:10px;background:#0F172A;display:grid;place-items:center;font-size:1.3rem">🛍</div>')
+        + (o.productLogo ? '<img src="' + esc(o.productLogo) + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover">' : '<div style="width:52px;height:52px;border-radius:10px;background:#0F172A;display:grid;place-items:center"><i class="fas fa-box" style="color:#475569"></i></div>')
         + '<div style="flex:1;min-width:0"><h4 style="font-size:.9rem;margin-bottom:4px">' + esc(o.productTitle) + '</h4>'
         + '<strong class="text-success">' + moneyPlain(o.amount) + '</strong></div></div>'
         + (o.deliveredData ? '<div style="margin-top:9px;background:rgba(16,185,129,.1);border:1px dashed #10B981;border-radius:9px;padding:9px;font-size:.76rem;word-break:break-all">🔗 <a href="' + esc(o.deliveredData) + '" target="_blank" style="color:#4ADE80">' + esc(o.deliveredData) + '</a></div>' : '')
@@ -2455,7 +2455,8 @@ async function submitSellerProduct() {
   if (!data.thumb) return toast('ছবির লিংক দিন');
   if (!data.regularPrice) return toast('দাম দিন');
   if (!data.description) return toast('বিবরণ দিন');
-  if (!data.deliveryLink) return toast('ডেলিভারি লিংক দিন');
+  /* ডেলিভারি লিংক ঐচ্ছিক — খালি রাখলে অ্যাডমিন পরে ম্যানুয়ালি পাঠাবেন */
+  if (!data.deliveryLink && !confirm('ডেলিভারি লিংক ফাঁকা রেখেছেন।\n\nপেমেন্টের পর অ্যাডমিন নিজে ক্রেতাকে লিংক পাঠাবেন — ঠিক আছে?')) return;
   const btn = $('submit-seller-btn');
   btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠানো হচ্ছে…';
   try {
@@ -2492,7 +2493,7 @@ function switchSellerTab(tab) {
       const cls = p.status === 'approved' || p.status === 'active' ? 'success' : (p.status === 'rejected' ? 'danger' : 'warning');
       const label = p.status === 'approved' || p.status === 'active' ? '<i class="fas fa-circle text-success"></i> লাইভ' : p.status === 'rejected' ? '<i class="fas fa-circle text-danger"></i> বাতিল' : '<i class="fas fa-clock text-warning"></i> অপেক্ষমাণ';
       return '<div class="order-card" style="padding:11px;display:flex;gap:9px;align-items:center">'
-        + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:46px;height:46px;border-radius:8px;object-fit:cover">' : '<div style="width:46px;height:46px;border-radius:8px;background:#0F172A;display:grid;place-items:center">🛍</div>')
+        + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:46px;height:46px;border-radius:8px;object-fit:cover">' : '<div style="width:46px;height:46px;border-radius:8px;background:#0F172A;display:grid;place-items:center"><i class="fas fa-box" style="color:#475569"></i></div>')
         + '<div style="flex:1;min-width:0"><div class="flex-between"><strong style="font-size:.85rem">' + esc(p.title) + '</strong>'
         + '<span class="badge bg-' + cls + '">' + label + '</span></div>'
         + '<div style="font-size:.78rem;color:#10B981;font-weight:700;margin-top:3px">' + moneyPlain(p.price) + '</div>'
@@ -2688,27 +2689,80 @@ async function admDash() {
 }
 
 async function admOrders() {
-  const box = $('a-orders'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  const box = $('a-orders');
+  box.innerHTML = '<div id="dlv-queue"></div><div id="admOrdList"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>';
+  admDeliveryQueue();                       /* কিউ কার্ড উপরে, তালিকা নিচে */
   try {
     const j = await api('adminOrders');
-    if (!j.orders.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-box-open"></i></div>কোনো অর্ডার নেই</div>'; return; }
-    box.innerHTML = j.orders.map(o => {
+    const listEl = $('admOrdList');
+    if (!listEl) return;
+    if (!j.orders.length) { listEl.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-box-open"></i></div>কোনো অর্ডার নেই</div>'; return; }
+    listEl.innerHTML = j.orders.map(o => {
       const cls = o.status === 'completed' ? 'success' : o.status === 'rejected' ? 'danger' : 'warning';
       return '<div class="order-card">'
         + '<div class="flex-between mb-1"><strong style="font-size:.86rem">' + esc(o.title) + '</strong><span class="badge bg-' + cls + '">' + o.status + '</span></div>'
         + '<div style="font-size:.72rem;color:#9CA3AF;margin:4px 0">' + esc(o.user) + ' · ' + moneyPlain(o.amount) + ' · ' + dtOf(o.at) + '</div>'
         + (o.trxId ? '<div style="font-size:.7rem;color:#9CA3AF">TrxID: ' + esc(o.trxId) + ' · ' + esc(o.method) + '</div>' : '')
-        + (o.extra ? '<div style="margin-top:6px;background:rgba(245,158,11,.1);padding:7px;border-radius:6px;font-size:.74rem">👤 ' + esc(o.extra) + '</div>' : '')
+        + (o.extra ? '<div style="margin-top:6px;background:rgba(245,158,11,.1);padding:7px;border-radius:6px;font-size:.74rem"><i class="fas fa-user"></i> ' + esc(o.extra) + '</div>' : '')
         + (o.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
-          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetOrder(\'' + o.id + '\',\'completed\')">✅ ডেলিভার</button>'
-          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetOrder(\'' + o.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+          + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetOrder(\'' + o.id + '\',\'completed\')"><i class="fas fa-check"></i> ডেলিভার</button>'
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetOrder(\'' + o.id + '\',\'rejected\')"><i class="fas fa-xmark"></i> বাতিল</button></div>' : '')
         + '</div>';
     }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
+/* ───────── 📦 ডেলিভারি কিউ: টাকা নেওয়া হয়েছে কিন্তু লিংক যায়নি ───────── */
+async function admDeliveryQueue() {
+  const box = $('a-orders');
+  if (!box) return;
+  let host = $('dlv-queue');
+  if (!host) { host = document.createElement('div'); host.id = 'dlv-queue'; box.insertBefore(host, box.firstChild); }
+  if (!host) return;
+  host.innerHTML = '<div class="empty" style="padding:12px"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('manualDeliveryList');
+    if (!j.count) { host.innerHTML = ''; return; }
+    host.innerHTML = '<div class="premium-card" style="border-color:rgba(245,158,11,.45)">'
+      + '<h3 style="font-size:.88rem;color:#FBBF24;margin-bottom:6px"><i class="fas fa-truck"></i> ডেলিভারি কিউ (' + j.count + ')</h3>'
+      + '<div style="font-size:.68rem;color:#9CA3AF;margin-bottom:8px">টাকা জমা হয়েছে কিন্তু ডাউনলোড লিংক এখনো পাঠানো হয়নি — ক্রেতা অপেক্ষা করছে।</div>'
+      + j.pending.map(o => '<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)">'
+        + '<div style="display:flex;gap:7px;align-items:center">'
+        + '<input type="checkbox" class="dlv-pick" value="' + esc(o.id) + '">'
+        + '<div style="flex:1;min-width:0"><div style="font-size:.79rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.title) + '</div>'
+        + '<div style="font-size:.66rem;color:#9CA3AF">' + esc(o.user) + ' · ' + moneyPlain(o.amount) + ' · ' + o.hours + ' ঘণ্টা আগে</div></div>'
+        + '<button class="action-btn btn-success" style="padding:6px 9px;font-size:.68rem" onclick="admSendLink(\'' + esc(o.id) + '\')">লিংক দিন</button></div></div>').join('')
+      + '<div style="display:flex;gap:7px;margin-top:9px">'
+      + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.72rem" onclick="admBulkLink()">বাছাইগুলোতে একই লিংক</button></div>'
+      + '</div>';
+  } catch (e) { host.innerHTML = ''; }
+}
+window.admDeliveryQueue = admDeliveryQueue;
+
+async function admSendLink(id) {
+  const link = prompt('ডাউনলোড লিংক / কোড (ক্রেতা সাথে সাথে পাবেন):');
+  if (!link) return;
+  try { await api('adminSetOrder', { id, status: 'completed', deliver: link }); toast('✅ লিংক পাঠানো হয়েছে'); admDeliveryQueue(); admOrders(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admSendLink = admSendLink;
+
+async function admBulkLink() {
+  const ids = Array.from(document.querySelectorAll('.dlv-pick:checked')).map(x => x.value);
+  if (!ids.length) return toast('আগে অর্ডার বাছুন');
+  const link = prompt(ids.length + 'টি অর্ডারে একই লিংক বসবে — লিংক দিন:');
+  if (!link) return;
+  try { const j = await api('adminBulkDeliver', { ids, link }); toast('✅ ' + j.delivered + 'টি ডেলিভারি হয়েছে'); admDeliveryQueue(); admOrders(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admBulkLink = admBulkLink;
+
 async function admSetOrder(id, status) {
   let deliver = '';
-  if (status === 'completed') deliver = prompt('ডেলিভারি লিংক/কোড (খালি রাখলে প্রোডাক্টের লিংক যাবে):') || '';
+  if (status === 'completed') {
+    deliver = prompt('ডেলিভারি লিংক / কোড — ক্রেতা সাথে সাথে এটি পাবেন:');
+    if (deliver === null) return;          /* বাতিল */
+    if (!deliver.trim()) return toast('❌ ডাউনলোড লিংক ছাড়া অর্ডার সম্পন্ন করা যাবে না', 3500);
+  }
   try { await api('adminSetOrder', { id, status, deliver }); toast('✅ আপডেট হয়েছে'); admOrders(); }
   catch (e) { toast('❌ ' + e.message); }
 }
@@ -2726,7 +2780,7 @@ async function admDeposits() {
         + '<div style="font-size:.72rem;color:#9CA3AF">' + esc(d.user) + ' · ' + esc(d.method) + ' · TrxID ' + esc(d.trxId) + '<br>' + dtOf(d.at) + '</div>'
         + (d.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
           + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetDeposit(\'' + d.id + '\',\'approved\')">✅ অনুমোদন</button>'
-          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetDeposit(\'' + d.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetDeposit(\'' + d.id + '\',\'rejected\')"><i class="fas fa-xmark"></i> বাতিল</button></div>' : '')
         + '</div>';
     }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
@@ -2749,7 +2803,7 @@ async function admWithdrawals() {
         + '<div style="font-size:.72rem;color:#9CA3AF">' + esc(w.user) + ' · ' + esc(w.method) + ' · ' + esc(w.account) + '<br>' + dtOf(w.at) + '</div>'
         + (w.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
           + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetWithdraw(\'' + w.id + '\',\'approved\')">✅ পেইড</button>'
-          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetWithdraw(\'' + w.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admSetWithdraw(\'' + w.id + '\',\'rejected\')"><i class="fas fa-xmark"></i> বাতিল</button></div>' : '')
         + '</div>';
     }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
@@ -2825,19 +2879,130 @@ window.admEditUser = admEditUser;
 
 async function admProducts() {
   const box = $('a-products');
-  box.innerHTML = '<button class="action-btn btn-primary block-btn mb-2" onclick="openProductForm()"><i class="fas fa-plus"></i> নতুন প্রোডাক্ট</button>'
+  box.innerHTML = '<div style="display:flex;gap:7px;margin-bottom:9px">'
+    + '<button class="action-btn btn-primary" style="flex:1;padding:10px" onclick="openProductForm()"><i class="fas fa-plus"></i> নতুন প্রোডাক্ট</button>'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:10px" onclick="openImportModal()"><i class="fas fa-link"></i> লিংক থেকে কপি</button>'
+    + '</div>'
+    + '<div id="admDraftBox"></div>'
     + '<div id="admProdList"></div>';
   try {
     const j = await api('store');
-    $('admProdList').innerHTML = (j.products || []).map(p =>
+    /* 🆕 হোল্ড/ড্রাফটে থাকা ইমপোর্ট করা পোস্ট */
+    const drafts = (j.products || []).filter(p => p.status === 'draft');
+    const boxD = $('admDraftBox');
+    if (boxD) {
+      boxD.innerHTML = drafts.length
+        ? '<div class="premium-card" style="border-color:rgba(245,158,11,.45)"><h3 style="font-size:.86rem;margin-bottom:7px;color:#FBBF24"><i class="fas fa-clock"></i> হোল্ডে থাকা পোস্ট (' + drafts.length + ')</h3>'
+          + '<div style="font-size:.68rem;color:#9CA3AF;margin-bottom:8px">দাম/ডেলিভারি লিংক দিয়ে <b>পাবলিশ</b> না করা পর্যন্ত স্টোরে দেখা যাবে না।</div>'
+          + drafts.map(d => '<div style="padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)">'
+            + '<div style="display:flex;gap:8px;align-items:center">'
+            + (d.thumb ? '<img src="' + esc(d.thumb) + '" style="width:40px;height:40px;border-radius:7px;object-fit:cover;flex:none">' : '<div style="width:40px;height:40px;border-radius:7px;background:#0F172A;display:grid;place-items:center;flex:none"><i class="fas fa-box" style="color:#475569"></i></div>')
+            + '<div style="flex:1;min-width:0"><div style="font-size:.79rem;font-weight:700;line-height:1.35">' + esc(d.title) + '</div>'
+            + '<div style="font-size:.66rem;color:#64748B;margin-top:2px">' + (d.sourceHost ? esc(d.sourceHost) : 'ম্যানুয়াল') + ' · ' + (d.manualDelivery ? 'ম্যানুয়াল ডেলিভারি' : 'অটো') + '</div></div></div>'
+            + '<div style="display:flex;gap:6px;margin-top:7px">'
+            + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.72rem" onclick="publishDraft(\'' + d.id + '\')"><i class="fas fa-rocket"></i> দাম দিয়ে পাবলিশ</button>'
+            + '<button class="action-btn btn-secondary" style="padding:8px 11px;font-size:.72rem" onclick="delDraft(\'' + d.id + '\')"><i class="fas fa-trash"></i></button></div></div>').join('')
+          + '</div>'
+        : '';
+    }
+    $('admProdList').innerHTML = (j.products || []).filter(p => p.status !== 'draft').map(p =>
       '<div class="order-card" style="padding:11px;display:flex;gap:9px;align-items:center">'
-      + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:44px;height:44px;border-radius:8px;object-fit:cover">' : '<div style="width:44px;height:44px;border-radius:8px;background:#0F172A;display:grid;place-items:center">🛍</div>')
+      + (p.thumb ? '<img src="' + esc(p.thumb) + '" style="width:44px;height:44px;border-radius:8px;object-fit:cover">' : '<div style="width:44px;height:44px;border-radius:8px;background:#0F172A;display:grid;place-items:center"><i class="fas fa-box" style="color:#475569"></i></div>')
       + '<div style="flex:1;min-width:0"><div style="font-size:.84rem;font-weight:700">' + esc(p.title) + '</div>'
-      + '<div style="font-size:.76rem;color:#10B981">' + moneyPlain(p.price) + '</div></div>'
+      + '<div style="font-size:.76rem;color:#10B981">' + moneyPlain(p.price) + (p.sourceHost ? ' <span style="font-size:.6rem;color:#A78BFA;border:1px solid rgba(167,139,250,.4);border-radius:5px;padding:1px 4px">ইমপোর্ট</span>' : '') + '</div></div>'
       + '<button class="action-btn btn-secondary" style="padding:7px" onclick="openProductForm(\'' + p.id + '\')">✏️</button></div>').join('');
   } catch (e) { $('admProdList').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
 window.admProducts = admProducts;
+/* ═════════ 🔗 লিংক থেকে পোস্ট কপি (ইমপোর্টার) ═════════ */
+function openImportModal() {
+  const html = '<div class="popup-overlay show" id="imp-modal" onclick="if(event.target.id===\'imp-modal\')closeModal(\'imp-modal\')"><div class="popup-content" style="max-height:90vh;overflow-y:auto">'
+    + '<div class="flex-between mb-2 border-bottom pb-2"><h3 style="font-size:.95rem"><i class="fas fa-link" style="color:#60A5FA"></i> অন্য সাইট থেকে পোস্ট কপি</h3>'
+    + '<span class="modal-close-btn" onclick="closeModal(\'imp-modal\')"><i class="fas fa-times"></i></span></div>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:9px">যেকোনো পেজের লিংক দিন — নাম, বিবরণ ও ছবি নিজে পড়ে নেবে। তারপর দাম/ডেলিভারি লিংক দিয়ে <b>হোল্ডে</b> রাখুন; আপনি পাবলিশ না করলে সাইটে যাবে না, ডুপ্লিকেটও হবে না।</div>'
+    + '<div class="form-group"><label>পোস্টের URL</label><input id="imp-url" class="clean-input" placeholder="https://www.dev.adbox.pro.bd/product/…"></div>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:11px" onclick="impFetch()"><i class="fas fa-download"></i> তথ্য আনুন</button>'
+    + '<div id="imp-result" style="margin-top:10px"></div>'
+    + '</div></div>';
+  const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
+}
+window.openImportModal = openImportModal;
+
+async function impFetch() {
+  const url = ($('imp-url').value || '').trim();
+  const box = $('imp-result');
+  if (!/^https?:\/\//i.test(url)) return toast('সঠিক URL দিন');
+  box.innerHTML = '<div class="empty" style="padding:14px"><i class="fas fa-spinner fa-spin"></i> সাইট পড়া হচ্ছে…</div>';
+  try {
+    const j = await api('importPreview', { url });
+    S.impPreview = j.preview;
+    let h = '';
+    if (j.duplicate) {
+      h += '<div class="security-note" style="border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.1)"><i class="fas fa-triangle-exclamation" style="color:#F87171"></i><div>'
+        + '<b>ডুপ্লিকেট!</b> এই ' + (j.duplicate.type === 'url' ? 'URL' : 'নাম') + ' আগেই আছেন: <b>' + esc(j.duplicate.title) + '</b>'
+        + '<br><button class="action-btn btn-secondary" style="margin-top:6px;padding:7px;font-size:.7rem" onclick="closeModal(\'imp-modal\');admTab(\'products\',document.querySelector(\'#adminTabs .tab-btn[data-at=products]\'))">বিদ্যমান পোস্ট দেখুন</button></div></div>';
+    }
+    if ((j.similar || []).length) {
+      h += '<div style="font-size:.7rem;color:#FBBF24;margin-bottom:7px"><i class="fas fa-copy"></i> মিলতে পারে: ' + j.similar.map(x => esc(x.title)).join(' · ') + '</div>';
+    }
+    h += '<div style="display:flex;gap:9px;margin-bottom:8px">'
+      + ((S.impPreview.image) ? '<img src="' + esc(S.impPreview.image) + '" style="width:74px;height:74px;border-radius:9px;object-fit:cover" onerror="this.style.display=\'none\'">' : '')
+      + '<div style="flex:1;font-size:.7rem;color:#64748B">সোর্স: <b style="color:#C4B5FD">' + esc(S.impPreview.sourceHost || '') + '</b><br>ছবি: ' + (S.impPreview.image ? '<i class="fas fa-check-circle" style="color:#34D399"></i> পাওয়া গেছে' : '<i class="fas fa-times-circle" style="color:#F87171"></i> নেই — নিজে দিন') + '</div></div>'
+      + '<div class="form-group"><label>নাম</label><input id="imp-title" class="clean-input" value="' + esc(S.impPreview.title || '') + '"></div>'
+      + '<div class="form-group"><label>বিবরণ</label><textarea id="imp-desc" class="clean-input" rows="3">' + esc(S.impPreview.description || '') + '</textarea></div>'
+      + '<div class="form-group"><label>ছবির লিংক</label><input id="imp-image" class="clean-input" value="' + esc(S.impPreview.image || '') + '"></div>'
+      + '<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>মূল দাম</label><input id="imp-reg" class="clean-input" type="number" value="' + (S.impPreview.priceGuess || '') + '"></div>'
+      + '<div class="form-group" style="flex:1"><label>ছাড়ের দাম</label><input id="imp-dis" class="clean-input" type="number"></div></div>'
+      + '<div class="form-group"><label>ক্যাটাগরি</label><input id="imp-cat" class="clean-input" placeholder="all"></div>'
+      + '<div class="form-group"><label>ডেলিভারি লিংক <span style="color:#34D399">(ফাঁকা রাখলেও চলবে)</span></label><input id="imp-delivery" class="clean-input" placeholder="খালি = ম্যানুয়াল ডেলিভারি"></div>'
+      + '<button class="action-btn btn-primary block-btn" style="padding:12px" onclick="impSave()"><i class="fas fa-clock"></i> হোল্ডে রাখুন (ড্রাফট)</button>'
+      + '<div style="font-size:.66rem;color:#64748B;margin-top:7px;line-height:1.5">ড্রাফট হিসেবে জমা হবে — প্রোডাক্ট ট্যাবে "হোল্ডে থাকা পোস্ট" থেকে দাম/লিংক ঠিক করে পাবলিশ করবেন। তখনই স্টোরে ও চ্যানেলে যাবে।</div>';
+    box.innerHTML = h;
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.impFetch = impFetch;
+
+async function impSave() {
+  const g = id => ($(id) || {}).value || '';
+  try {
+    const j = await api('importDraft', {
+      sourceUrl: (S.impPreview || {}).sourceUrl, sourceHost: (S.impPreview || {}).sourceHost,
+      title: g('imp-title'), description: g('imp-desc'), image: g('imp-image'),
+      regularPrice: parseFloat(g('imp-reg')) || 0, discountPrice: parseFloat(g('imp-dis')) || 0,
+      category: g('imp-cat'), deliveryLink: g('imp-delivery'),
+    });
+    toast('✅ ড্রাফটে জমা হয়েছে — প্রোডাক্ট ট্যাব থেকে পাবলিশ করুন', 4500);
+    closeModal('imp-modal'); const m = $('imp-modal'); if (m) m.parentNode.remove();
+    admProducts();
+    haptic && haptic();
+  } catch (e) { toast('❌ ' + e.message, 4500); }
+}
+window.impSave = impSave;
+
+/* ড্রাফট পাবলিশ — দাম/লিংক নিশ্চিত করে */
+async function publishDraft(id) {
+  const p = (S.products || []).find(x => x.id === id) || {};
+  const price = prompt('এই পোস্টের দাম (৳):', p.price || p.regularPrice || '');
+  if (price === null) return;
+  const link = prompt('ডেলিভারি লিংক (খালি রাখলে ম্যানুয়াল ডেলিভারি):', '') ?? '';
+  try {
+    await api('saveProduct', { id, product: Object.assign({}, p, {
+      title: p.title, regularPrice: parseFloat(price) || 0, discountPrice: p.discountPrice || 0,
+      thumbnail: p.thumb, category: p.category, stock: p.stock || 999,
+      deliveryLink: link, description: p.description, status: 'active',
+    }) });
+    toast('✅ পাবলিশ হয়েছে');
+    await loadStore(); renderProducts(S.products, 'product-list'); renderTopSelling(); admProducts();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.publishDraft = publishDraft;
+async function delDraft(id) {
+  if (!confirm('এই ড্রাফট মুছে ফেলবেন?')) return;
+  try { await api('deleteProduct', { id }); toast('🗑 ডিলিট হয়েছে'); admProducts(); await loadStore(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+window.delDraft = delDraft;
+
 function openProductForm(id) {
   const p = id ? (S.products.find(x => x.id === id) || {}) : {};
   const field = (label, key, val, type) =>
@@ -2851,7 +3016,8 @@ function openProductForm(id) {
     + field('ছবির লিংক', 'thumb', p.thumb)
     + field('ক্যাটাগরি', 'category', p.category)
     + field('স্টক', 'stock', p.stock, 'number')
-    + field('ডেলিভারি লিংক (অটো)', 'deliveryLink', p.deliveryLink)
+    + field('ডেলিভারি লিংক (খালি রাখলেও চলবে)', 'deliveryLink', p.deliveryLink)
+    + '<div style="font-size:.66rem;color:#9CA3AF;margin:-6px 0 8px;line-height:1.5">লিংক ফাঁকা রাখলে প্রোডাক্ট <b>ম্যানুয়াল ডেলিভারি</b> মোডে যাবে — ক্রেতা পেমেন্ট করলে অর্ডার অ্যাডমিন প্যানেলের "ডেলিভারি কিউ"তে জমা হবে, আপনি পরে লিংক বসিয়ে পাঠাবেন।</div>'
     + field('ডেমো লিংক', 'demoLink', p.demoLink)
     + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveProductForm(' + (id ? "'" + id + "'" : 'null') + ')"><i class="fas fa-save"></i> সেভ করুন</button>'
     + '</div></div>';
@@ -2892,7 +3058,7 @@ async function admSubmissions() {
         + (s.description ? '<div style="font-size:.74rem;color:#CBD5E1;margin-top:6px;max-height:60px;overflow:hidden">' + esc(String(s.description).slice(0, 200)) + '</div>' : '')
         + (s.status === 'pending' ? '<div style="display:flex;gap:7px;margin-top:9px">'
           + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.78rem" onclick="admReviewSub(\'' + s.id + '\',\'approved\')">✅ অনুমোদন</button>'
-          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admReviewSub(\'' + s.id + '\',\'rejected\')">❌ বাতিল</button></div>' : '')
+          + '<button class="action-btn btn-danger" style="flex:1;padding:8px;font-size:.78rem" onclick="admReviewSub(\'' + s.id + '\',\'rejected\')"><i class="fas fa-xmark"></i> বাতিল</button></div>' : '')
         + '</div>';
     }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
