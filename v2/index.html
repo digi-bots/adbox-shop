@@ -3871,9 +3871,74 @@ async function admSetRole() {
 }
 window.admSetRole = admSetRole;
 
+/* ───────── 🧹 ডেটাবেস ক্লিনআপ (সিস্টেম ট্যাবে) ───────── */
+async function admCleanupCard() {
+  const box = $('a-system');
+  if (!box || $('cleanup-card')) return;
+  const card = document.createElement('div');
+  card.className = 'premium-card';
+  card.id = 'cleanup-card';
+  card.innerHTML = '<h3 style="font-size:.92rem;margin-bottom:6px"><i class="fas fa-broom" style="color:#34D399"></i> ডেটাবেস ক্লিনআপ</h3>'
+    + '<div style="font-size:.72rem;color:#9CA3AF;line-height:1.6;margin-bottom:10px">অপ্রয়োজনীয়/পুরনো ডেটা দেখে, <b>ব্যাকআপ রেখে</b> মুছে ফেলুন। কাজের ডেটা (ইউজার, অর্ডার, প্রোডাক্ট, কনফিগ) কখনো মুছবে না।</div>'
+    + '<button class="action-btn btn-secondary block-btn" style="padding:10px" onclick="admCleanupScan()"><i class="fas fa-magnifying-glass-chart"></i> স্ক্যান করুন</button>'
+    + '<div id="cleanup-out" style="margin-top:10px"></div>';
+  box.insertBefore(card, box.firstChild);
+}
+
+async function admCleanupScan() {
+  const out = $('cleanup-out');
+  out.innerHTML = '<div class="empty" style="padding:14px"><i class="fas fa-spinner fa-spin"></i> স্ক্যান হচ্ছে…</div>';
+  try {
+    const j = await api('adminCleanupScan');
+    const kb = Math.round((j.totalBytes || 0) / 1024);
+    let html = '<div style="font-size:.74rem;color:#9CA3AF;margin-bottom:8px">মোট ডেটা: <b style="color:#C4B5FD">' + kb + ' KB</b> · নোড: ' + j.nodes.length + '</div>';
+    if (j.unknown.length) {
+      html += '<div class="security-note" style="border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08)"><i class="fas fa-triangle-exclamation" style="color:#F87171"></i><div>'
+        + '<b>অচেনা নোড (' + j.unknown.length + ') — এই অ্যাপ ব্যবহার করে না:</b><br>'
+        + j.unknown.map(u => '<code style="font-size:.66rem">' + esc(u.key) + '</code> <span style="color:#9CA3AF">(' + u.count + ' আইটেম, ' + Math.round(u.bytes / 1024) + ' KB)</span>').join(' · ')
+        + '<br><label style="display:flex;gap:6px;align-items:center;margin-top:7px;font-size:.72rem"><input type="checkbox" id="cl-unknown" checked> এগুলো মুছুন</label></div></div>';
+    } else {
+      html += '<div class="security-note" style="border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08)"><i class="fas fa-circle-check" style="color:#34D399"></i><div>অচেনা কোনো নোড নেই — সব ডেটাই এই অ্যাপের। 🎉</div></div>';
+    }
+    html += '<div style="font-size:.74rem;font-weight:700;margin:10px 0 5px">পুরনো ডেটা (বয়স বেছে নিন)</div>';
+    html += '<select id="cl-days" class="clean-input" style="margin-bottom:8px"><option value="7">৭ দিনের পুরনো</option><option value="30" selected>৩০ দিনের পুরনো</option><option value="90">৯০ দিনের পুরনো</option><option value="180">১৮০ দিনের পুরনো</option></select>';
+    html += j.options.map(o => {
+      const n = j.nodes.find(x => x.key === o.key);
+      return '<label style="display:flex;gap:7px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.76rem">'
+        + '<input type="checkbox" class="cl-node" value="' + esc(o.key) + '" style="margin-top:3px">'
+        + '<span><b>' + esc(o.label) + '</b> <span style="color:#9CA3AF;font-size:.68rem">(' + esc(o.key) + ' · ' + (n ? n.count : 0) + ' আইটেম)</span>'
+        + '<br><span style="color:#64748B;font-size:.68rem">' + esc(o.note) + '</span></span></label>';
+    }).join('');
+    html += '<button class="action-btn btn-primary block-btn" style="padding:10px;margin-top:10px;background:linear-gradient(135deg,#EF4444,#B91C1C)" onclick="admCleanupRun()"><i class="fas fa-trash-can"></i> ব্যাকআপ নিয়ে মুছুন</button>';
+    html += '<div id="cleanup-report" style="margin-top:9px"></div>';
+    out.innerHTML = html;
+  } catch (e) { out.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.admCleanupScan = admCleanupScan;
+window.admCleanupCard = admCleanupCard;
+
+async function admCleanupRun() {
+  const nodes = Array.from(document.querySelectorAll('.cl-node:checked')).map(x => x.value);
+  const unknown = !!($('cl-unknown') && $('cl-unknown').checked);
+  const days = parseInt(($('cl-days') || {}).value || '30', 10);
+  if (!nodes.length && !unknown) return toast('মোছার জন্য কিছু বাছুন');
+  if (!confirm('সত্যিই মুছবেন?\n\n• আগে ব্যাকআপ নেওয়া হবে (backups/cleanup_…)\n• ' + days + ' দিনের পুরনো এন্ট্রি যাবে\n• ইউজার/অর্ডার/প্রোডাক্ট/কনফিগ কখনো মুছবে না')) return;
+  const rep = $('cleanup-report');
+  rep.innerHTML = '<i class="fas fa-spinner fa-spin"></i> চলছে…';
+  try {
+    const j = await api('adminCleanupRun', { nodes, unknown, days });
+    const rows = Object.entries(j.report || {}).map(([k, v]) => '<div style="display:flex;justify-content:space-between;font-size:.73rem;padding:3px 0"><span>' + esc(k) + '</span><span style="color:' + (v.removed ? '#34D399' : '#64748B') + '">−' + v.removed + ' / রাখা ' + (v.kept || 0) + '</span></div>').join('');
+    rep.innerHTML = '<div class="security-note" style="border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.1)"><i class="fas fa-circle-check" style="color:#34D399"></i><div><b>সম্পন্ন!</b> ব্যাকআপ: <code style="font-size:.66rem">' + esc(j.backupId) + '</code><br>' + rows + '</div></div>';
+    toast('✅ ক্লিনআপ সম্পন্ন');
+  } catch (e) { rep.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.admCleanupRun = admCleanupRun;
+
 /* ── সিস্টেম: অডিট + ব্যাকআপ (১৮,১৯) ── */
 async function admSystem() {
   const box = $('a-system');
+  /* 🧹 ডেটাবেস ক্লিনআপ কার্ড (প্রথমে দেখাই) */
+  setTimeout(admCleanupCard, 30);
   box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-database text-primary"></i> ডেটাবেস ব্যাকআপ</h3>'
     + '<p class="text-muted" style="font-size:.76rem;margin-bottom:9px">সব নোডের কাউন্ট + JSON ডাম্প তৈরি করে (Firebase Console → Export JSON দিয়েও নামানো যায়)।</p>'
     + '<button class="action-btn btn-primary block-btn" style="padding:10px" onclick="admBackup()"><i class="fas fa-download"></i> ব্যাকআপ তৈরি করুন</button>'

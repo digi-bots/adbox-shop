@@ -1764,6 +1764,101 @@ async function myAdminInfo(uid) {
   return { isAdmin: true, role: id.role, perms: L.permsOf(id.role), source: id.source, verified: true };
 }
 
+/* ───────── ২০) 🧹 ডেটাবেস ক্লিনআপ — অপ্রয়োজনীয়/পুরনো নোড ─────────
+   ধাপ ১: স্ক্যান (কী কী আছে, কত সাইজ, কোনটা কত পুরনো)
+   ধাপ ২: ব্যাকআপ (backups/cleanup_ts — কিছু মুছলে আগে কপি)
+   ধাপ ৩: মুছে ফেলা (allow-list থেকেই কেবল — ভুল করে কাজের ডেটা যাবে না) */
+const KEEP_ROOTS = ['products', 'feed', 'users', 'orders', 'notices', 'config', 'admins', 'auth',
+  'deposits', 'withdraw_requests', 'submitted_products', 'seller_payout_requests', 'support_tickets',
+  'support_chat', 'support_threads', 'support_reply_map', 'thread_reply_map', 'coupons', 'reviews',
+  'carts', 'referrals', 'affiliate_logs', 'audit_log', 'broadcast_log', 'broadcast_queue',
+  'broadcast_ab', 'spin_log', 'backups', 'telegram_links', 'uid_to_telegram', 'tg_auth'];
+/* এগুলো নিরাপদে মোছা যায় (কেবল সময়-সীমা দিয়ে) */
+const CLEANABLE = [
+  { key: 'audit_log', label: 'অডিট লগ', note: 'কে কী করল — পুরনো রেকর্ড' },
+  { key: 'broadcast_log', label: 'ব্রডকাস্ট লগ', note: 'কোন পোস্ট কখন গেছে' },
+  { key: 'spin_log', label: 'স্পিন লগ', note: 'স্পিন হুইল রেকর্ড' },
+  { key: 'notices', label: 'পুরনো নোটিফিকেশন', note: 'ইউজারের পড়া নোটিশ (৭/৩০ দিনের পুরনো)' },
+  { key: 'support_chat', label: 'পুরনো সাপোর্ট চ্যাট', note: 'বন্ধ হওয়া কথোপকথন' },
+  { key: 'support_tickets', label: 'বন্ধ টিকেট', note: 'সমাধান হয়ে যাওয়া টিকেট' },
+  { key: 'broadcast_ab', label: 'A/B টেস্ট ডেটা', note: 'পুরনো টেস্টের ফল' },
+  { key: 'backups', label: 'পুরনো ব্যাকআপ', note: 'আগের অটো-ব্যাকআপ' },
+];
+const DELETE_FORBIDDEN = ['users', 'orders', 'products', 'config', 'admins', 'auth', 'deposits',
+  'withdraw_requests', 'submitted_products', 'seller_payout_requests'];
+
+function ageDays(ts) { return ts ? Math.floor((now() - num(ts)) / 86400000) : 9999; }
+
+/* স্ক্যান: কোন নোডে কী আছে, কত কী, শেষ কত পুরনো */
+async function adminCleanupScan(actorUid) {
+  const role = await L.adminRole(actorUid);
+  if (role !== 'full') return { error: 'শুধু ফুল অ্যাডমিন' };
+  const roots = await db.get('').catch(() => null);   /* shallow নয় — পুরো ট্রি (ছোট স্টোরের জন্য ঠিক) */
+  const rows = [];
+  const all = Object.keys(roots || {});
+  for (const k of all) {
+    const v = roots[k];
+    const isObj = v && typeof v === 'object';
+    const cnt = isObj ? Object.keys(v).length : 0;
+    let latest = 0;
+    if (isObj) for (const c of Object.values(v)) { const t = num((c && (c.at || c.updatedAt || c.createdAt || c.joinDate || c.timestamp)) || 0); if (t > latest) latest = t; }
+    rows.push({
+      key: k, count: cnt, bytes: JSON.stringify(v || null).length,
+      latestAt: latest || null, ageDays: latest ? ageDays(latest) : null,
+      known: KEEP_ROOTS.indexOf(k) !== -1,
+      cleanable: CLEANABLE.some(c => c.key === k),
+    });
+  }
+  rows.sort((a, b) => b.bytes - a.bytes);
+  const unknown = rows.filter(r => !r.known && !r.cleanable);
+  return {
+    nodes: rows, unknown: unknown.map(r => ({ key: r.key, count: r.count, bytes: r.bytes })),
+    options: CLEANABLE, keep: KEEP_ROOTS, totalBytes: rows.reduce((a, r) => a + r.bytes, 0),
+  };
+}
+
+/* ব্যাকআপ + որոշակի বয়সের পুরনো এন্ট্রি মুছে ফেলা */
+async function adminCleanupRun(actorUid, body) {
+  if ((await L.adminRole(actorUid)) !== 'full') return { error: 'শুধু ফুল অ্যাডমিন' };
+  const days = Math.max(1, Math.min(365, num(body.days) || 30));
+  let targets = Array.isArray(body.nodes) ? body.nodes.map(String) : [];
+  if (body.unknown === true) {
+    const sc = await adminCleanupScan(actorUid);
+    targets = targets.concat((sc.unknown || []).map(u => u.key));
+  }
+  targets = targets.filter(k => DELETE_FORBIDDEN.indexOf(k) === -1);
+  /* ডুপ্লিকেট সরাই — নাহলে একই নোড দুইবার প্রসেস হয়ে রিপোর্টে removed=0 দেখাত */
+  const allowed = Array.from(new Set(targets.filter(k => CLEANABLE.some(c => c.key === k) || (body.unknown === true && KEEP_ROOTS.indexOf(k) === -1))));
+  if (!allowed.length) return { error: 'মোছার মতো কিছু বাছা হয়নি' };
+  if (body.dryRun === true) return { dryRun: true, wouldDelete: allowed, days };
+
+  /* ১) ব্যাকআপ */
+  const stamp = now();
+  const backup = {};
+  for (const k of allowed) backup[k] = await db.get(k).catch(() => null);
+  await db.set('backups/cleanup_' + stamp, { at: stamp, by: actorUid, nodes: allowed, days, data: backup }).catch(() => {});
+
+  /* ২) মুছে ফেলা — বয়স-ভিত্তিক */
+  const cut = now() - days * 86400000;
+  const report = {};
+  for (const k of allowed) {
+    const v = await db.get(k).catch(() => null);
+    if (!v || typeof v !== 'object') { report[k] = { removed: 0 }; continue; }
+    const keep = {}, removed = [];
+    for (const [id, item] of Object.entries(v)) {
+      const t = num((item && (item.at || item.updatedAt || item.createdAt || item.joinDate || item.timestamp)) || 0);
+      if (t && t < cut) removed.push(id); else keep[id] = item;
+    }
+    if (removed.length) {
+      await db.set(k, Object.keys(keep).length ? keep : null);
+      for (const id of removed) await db.set(k + '/' + id, null).catch(() => {});
+    }
+    report[k] = { removed: removed.length, kept: Object.keys(keep).length };
+  }
+  await audit(actorUid, 'cleanup', { nodes: allowed, days, report });
+  return { done: true, backupId: 'cleanup_' + stamp, days, report };
+}
+
 /* ───────── ১৯) DB ব্যাকআপ ───────── */
 /* ১৫) অ্যাডমিন → ইউজার সরাসরি মেসেজ (অ্যাপের ভেতরে + Telegram-এ) */
 async function adminMessageUser(uid, body) {
@@ -2001,6 +2096,8 @@ module.exports = async (req, res) => {
               case 'adminRoles': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminAdminList(uid)); }
               case 'adminSetRole': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSetRole(uid, body)); }
               case 'adminBackup': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBackup(uid)); }
+              case 'adminCleanupScan': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCleanupScan(uid)); }
+              case 'adminCleanupRun': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCleanupRun(uid, body)); }
               case 'adminFeatures': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminFeatures(uid, body)); }
               case 'adminAuditLog': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminAuditLog()); }
               case 'adminDailyReport': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await dailyReport()); }
