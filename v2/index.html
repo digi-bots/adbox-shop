@@ -2263,10 +2263,22 @@ async function admSettings() {
       + '<span style="font-size:.86rem;font-weight:600">চালু আছে?</span>'
       + '<input type="checkbox" id="cf-autoBroadcast" ' + (c.autoBroadcast === true ? 'checked' : '') + ' style="width:44px;height:24px"></label>'
       + f('কত ঘণ্টা পরপর', 'broadcastIntervalHours', c.broadcastIntervalHours || 6, 'number')
-      + '<div style="font-size:.7rem;color:#9CA3AF;margin-top:6px">Vercel Cron প্রতি ঘণ্টায় চেক করে, সময় হলে নিজেই পোস্ট করবে।</div>'
+      + '<div class="form-group"><label>কী পোস্ট হবে</label>'
+      + '<select id="cf-broadcastSource" class="clean-input" onchange="onBroadcastSourceChange()">'
+      + '<option value="product"' + ((c.broadcastSource || 'product') === 'product' ? ' selected' : '') + '>যেকোনো একটি প্রোডাক্ট (র‍্যান্ডম)</option>'
+      + '<option value="top"' + (c.broadcastSource === 'top' ? ' selected' : '') + '>সবচেয়ে বেশি বিক্রিত প্রোডাক্ট</option>'
+      + '<option value="flash"' + (c.broadcastSource === 'flash' ? ' selected' : '') + '>ফ্ল্যাশ সেলের ঘোষণা</option>'
+      + '<option value="custom"' + (c.broadcastSource === 'custom' ? ' selected' : '') + '>নিজের লেখা মেসেজ</option>'
+      + '</select></div>'
+      + '<div class="form-group" id="bc-custom-wrap"><label>নিজের মেসেজ (HTML চলবে)</label>'
+      + '<textarea id="cf-broadcastCustomText" class="clean-input" rows="3">' + esc(c.broadcastCustomText || '') + '</textarea></div>'
+      + '<div style="font-size:.7rem;color:#9CA3AF;margin:2px 0 8px">প্রতিটি পোস্টের নিচে <b>🛍 শপ খুলুন</b> বাটন অটো যুক্ত হবে।</div>'
+      + '<button class="action-btn btn-secondary block-btn" style="padding:9px;font-size:.82rem" onclick="testAutoBroadcast()"><i class="fas fa-paper-plane"></i> এখনই একটি পোস্ট পাঠিয়ে টেস্ট করুন</button>'
+      + '<div id="bc-test-result" style="font-size:.74rem;color:#9CA3AF;margin-top:6px"></div>'
       + '</div>'
       + '<button class="action-btn btn-success block-btn" style="padding:13px" onclick="saveAllAdminSettings()"><i class="fas fa-save"></i> সব সেভ করুন</button>';
     admRenderMethods();
+    onBroadcastSourceChange();
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
 async function saveAdmSettings() {
@@ -2282,6 +2294,8 @@ async function saveAdmSettings() {
     lifetimeCommission: parseFloat(g('lifetimeCommission')) || 0,
     minWithdraw: parseFloat(g('minWithdraw')) || 0,
     broadcastIntervalHours: parseFloat(g('broadcastIntervalHours')) || 6,
+    broadcastSource: ($('cf-broadcastSource') || {}).value || 'product',
+    broadcastCustomText: ($('cf-broadcastCustomText') || {}).value || '',
     autoBroadcast: !!($('cf-autoBroadcast') || {}).checked,
   };
   try {
@@ -2295,6 +2309,29 @@ async function saveAdmSettings() {
   } catch (e) { toast('❌ ' + e.message); }
 }
 window.saveAdmSettings = saveAdmSettings;
+
+function onBroadcastSourceChange() {
+  const v = ($('cf-broadcastSource') || {}).value;
+  const w = $('bc-custom-wrap');
+  if (w) w.style.display = v === 'custom' ? 'block' : 'none';
+}
+window.onBroadcastSourceChange = onBroadcastSourceChange;
+
+async function testAutoBroadcast() {
+  const box = $('bc-test-result');
+  if (box) box.innerHTML = '<i class="fas fa-spinner fa-spin"></i> পাঠানো হচ্ছে…';
+  try {
+    await saveAllAdminSettings();     /* আগে সেটিংস সেভ */
+    const j = await api('adminBroadcast', { text: '🧪 <b>টেস্ট পোস্ট</b>\n\nএটি অটো-ব্রডকাস্টের টেস্ট — সেটিংস ঠিক থাকলে প্রতি ' + (($('cf-broadcastIntervalHours') || {}).value || 6) + ' ঘণ্টায় এমন পোস্ট নিজে থেকেই যাবে।', target: 'channel' });
+    if (box) box.innerHTML = '✅ পাঠানো হয়েছে → <b>' + esc(j.chatId || '') + '</b>';
+    toast('✅ টেস্ট পোস্ট গেছে');
+    haptic();
+  } catch (e) {
+    if (box) box.innerHTML = '❌ ' + esc(e.message);
+    toast('❌ ' + e.message, 4500);
+  }
+}
+window.testAutoBroadcast = testAutoBroadcast;
 async function saveAllAdminSettings() {
   await saveAdmSettings();
   await admSaveMethods();

@@ -43,7 +43,10 @@ module.exports = async (req, res) => {
     const list = (products ? Object.entries(products).map(([k, v]) => Object.assign({ _k: k }, v)) : [])
       .filter(p => p && p.status !== 'draft' && p.status !== 'hidden');
     if (!list.length) return L.ok(res, { skipped: 'কোনো প্রোডাক্ট নেই' });
-    const p = pick(list);
+    /* top = সবচেয়ে বেশি বিক্রিত · product = যেকোনো একটি র‍্যান্ডম */
+    const p = source === 'top'
+      ? list.slice().sort((a, b) => (parseInt(b.soldCount || 0, 10)) - (parseInt(a.soldCount || 0, 10)))[0]
+      : pick(list);
     const reg = parseFloat(p.regularPrice || p.price || 0);
     const dis = parseFloat(p.discountPrice || p.salePrice || 0);
     const price = (dis > 0 && dis < reg) ? dis : reg;
@@ -57,9 +60,14 @@ module.exports = async (req, res) => {
   const chatId = cfg.channel || cfg.notifyChatId || '';
   if (!chatId) return L.ok(res, { skipped: 'চ্যানেল/চ্যাট সেট নেই' });
 
+  /* মিনি-অ্যাপ খোলার বাটন — পোস্টে চাপলেই সরাসরি শপ */
+  const botUser = (cfg.botUsername || 'adboxshopbot').replace(/^@/, '');
+  const appUrl = (cfg.miniAppUrl || '').replace(/\/+$/, '') || ('https://' + botUser + '.t.me');
+  const markup = { inline_keyboard: [[{ text: '🛍 শপ খুলুন', web_app: { url: appUrl } }]] };
+
   const r = photo
-    ? await L.tgApi('sendPhoto', { chat_id: chatId, photo, caption: text, parse_mode: 'HTML' })
-    : await L.tgApi('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: false });
+    ? await L.tgApi('sendPhoto', { chat_id: chatId, photo, caption: text, parse_mode: 'HTML', reply_markup: markup })
+    : await L.tgApi('sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: false, reply_markup: markup });
 
   await L.db.update('config', { lastAutoBroadcastAt: Date.now() }).catch(() => {});
   await L.db.push('broadcast_log', { auto: true, chatId, ok: !!(r && r.ok), at: Date.now() }).catch(() => {});
