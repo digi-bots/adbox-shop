@@ -158,6 +158,9 @@ async function publicStore() {
     lifetimeCommission: num(cfg.lifetimeCommission || 0),
     referralCoupons: cfg.referralCoupons || [],
     flashSale: cfg.flashSale || null,
+    smmEnabled: cfg.smmEnabled !== false,
+    smmIntro: safeHtml(clean(cfg.smmIntro, 800)),
+    smmNotice: clean(cfg.smmNotice, 200),
     features: cfg.features || {},
     products: list.map(p => ({
       id: p._key,
@@ -966,7 +969,8 @@ async function adminSaveConfig(body) {
     'welcomeText', 'welcomeTextNew', 'welcomeTextOld', 'autoCollectEnabled', 'autoCollectMax',
     'maintenance', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'maintenanceUntil',
     'maintenanceAllowAdmin', 'maintenanceTesters', 'maintenanceAt', 'maintenanceBy',
-    'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId'];
+    'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId',
+    'smmEnabled', 'smmIntro', 'smmNotice', 'smmMinOrder', 'smmAutoStart', 'smmSupportNote'];
   const patch = {};
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
   if (body.config && body.config.features) patch.features = Object.assign({}, cfg.features || {}, body.config.features);
@@ -2506,6 +2510,416 @@ async function adminUserList(actorUid, body) {
 }
 
 
+
+/* ═════════ ২৬) 📣 SMM সার্ভিস — সোশ্যাল বুস্টিং ═════════
+   ভিসিসি/সাবস্ক্রিপশনের পাশাপাশি SMM: ফলোয়ার, লাইক, ভিউ, সাবস্ক্রাইবার, কমেন্ট।
+   দুটো ফ্লো:
+   ① ইনস্ট্যান্ট (লিংক অটো) → অর্ডার সাথে সাথে completed, ডেলিভারি রেকর্ড
+   ② ম্যানুয়াল (কোনো লিংক নেই) → "প্রসেসিং-এ" কিউতে জমা, অ্যাডমিন ধাপে ধাপে আপডেট
+   অ্যাডমিনের ফুল কন্ট্রোল: সার্ভিস/প্যাকেজ/দাম/স্টার্ট-কাউন্ট/পার-অর্ডার সীমা/পাবলিক অন-অফ,
+   nid স্ট্যাটাস, প্রুফ ছবি, রিফান্ড, রিমার্ক, ইউজারকে সব ধাপে নোটিফিকেশন। */
+const SMM_PLATFORMS = ['facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'twitter', 'linkedin', 'whatsapp', 'other'];
+const SMM_TARGET_FIELDS = {
+  facebook: [{ k: 'profileUrl', l: 'পেজ / প্রোফাইল লিংক', p: 'https://facebook.com/your-page' },
+             { k: 'postUrl', l: 'পোস্ট লিংক (লাইক/কমেন্ট হলে)', p: 'https://facebook.com/p/123' }],
+  instagram: [{ k: 'profileUrl', l: 'প্রোফাইল লিংক', p: 'https://instagram.com/username' },
+              { k: 'postUrl', l: 'পোস্ট / রিল লিংক', p: 'https://instagram.com/p/xyz' }],
+  youtube: [{ k: 'channelUrl', l: 'চ্যানেল লিংক', p: 'https://youtube.com/@channel' },
+            { k: 'videoUrl', l: 'ভিডিও লিংক', p: 'https://youtu.be/xyz' }],
+  tiktok: [{ k: 'profileUrl', l: 'প্রোফাইল লিংক', p: 'https://tiktok.com/@user' },
+           { k: 'videoUrl', l: 'ভিডিও লিংক', p: 'https://tiktok.com/@user/video/123' }],
+  telegram: [{ k: 'channelUrl', l: 'চ্যানেল / গ্রুপ লিংক', p: 'https://t.me/yourchannel' },
+             { k: 'postUrl', l: 'পোস্ট লিংক (রিঅ্যাকশন হলে)', p: 'https://t.me/yourchannel/12' }],
+  twitter: [{ k: 'profileUrl', l: 'প্রোফাইল লিংক', p: 'https://x.com/username' },
+            { k: 'postUrl', l: 'পোস্ট লিংক', p: 'https://x.com/username/status/123' }],
+  linkedin: [{ k: 'profileUrl', l: 'প্রোফাইল / পেজ লিংক', p: 'https://linkedin.com/in/user' },
+             { k: 'postUrl', l: 'পোস্ট লিংক', p: 'https://linkedin.com/posts/xyz' }],
+  whatsapp: [{ k: 'channelUrl', l: 'গ্রুপ / চ্যানেল লিংক', p: '' }],
+  other: [{ k: 'profileUrl', l: 'লিংক', p: '' }],
+};
+const SMM_KINDS = {
+  follower: 'ফলোয়ার', like: 'লাইক', view: 'ভিউ', subscribe: 'সাবস্ক্রাইবার',
+  comment: 'কমেন্ট', share: 'শেয়ার', reaction: 'রিঅ্যাকশন', member: 'মেম্বার', watchtime: 'ওয়াচটাইম',
+};
+const SMM_STATUSES = ['pending', 'processing', 'inprogress', 'completed', 'partial', 'rejected', 'refunded'];
+const SMM_STATUS_BN = {
+  pending: 'পেন্ডিং', processing: 'প্রসেসিং', inprogress: 'চলছে',
+  completed: 'সম্পন্ন', partial: 'আংশিক', rejected: 'বাতিল', refunded: 'রিফান্ড',
+};
+
+const smmPlatform = (v) => (SMM_PLATFORMS.indexOf(String(v || '')) !== -1 ? String(v) : 'other');
+const smmKind = (v) => (Object.keys(SMM_KINDS).indexOf(String(v || '')) !== -1 ? String(v) : 'follower');
+const smmStatus = (v) => (SMM_STATUSES.indexOf(String(v || '')) !== -1 ? String(v) : 'pending');
+const smmPackages = (raw) => listOf(raw).map((p, i) => ({
+  qty: parseInt(p.qty || p.quantity || 0, 10),
+  price: money(p.price),
+  label: clean(p.label, 40),
+  deliveryTime: clean(p.deliveryTime, 40),
+  popular: p.popular === true,
+  order: i,
+})).filter(p => p.qty > 0 && p.price > 0).sort((a, b) => a.qty - b.qty);
+
+/* পাবলিক: SMM সার্ভিসের তালিকা (কোনো ইউজার ডেটা নেই) */
+async function smmServices(uid) {
+  const cfg = await cfgGet();
+  if (cfg.smmEnabled === false) return { enabled: false, services: [], platforms: SMM_PLATFORMS, kinds: SMM_KINDS };
+  const list = listOf(await db.get('smm_services').catch(() => null))
+    .filter(x => x.status !== 'off')
+    .map(x => ({
+      id: x._key,
+      name: clean(x.name, 80),
+      platform: smmPlatform(x.platform),
+      kind: smmKind(x.kind),
+      kindLabel: SMM_KINDS[smmKind(x.kind)],
+      description: safeHtml(clean(x.description, 1500)),
+      packages: smmPackages(x.packages),
+      minQty: parseInt(x.minQty || 0, 10),
+      maxQty: parseInt(x.maxQty || 0, 10),
+      startCount: parseInt(x.startCount || 0, 10),
+      refill: clean(x.refill, 40),
+      warrantyLabel: clean(x.warrantyLabel || x.refill, 40),
+      deliveryTime: clean(x.deliveryTime, 40),
+      speed: clean(x.speed, 40),
+      sellerName: clean(x.sellerName, 40),
+      isPublic: x.isPublic !== false,
+      askTarget: x.askTarget !== false,
+      requireNote: x.requireNote === true,
+      noteHint: clean(x.noteHint, 200),
+      popular: x.popular === true,
+      soldCount: parseInt(x.soldCount || 0, 10),
+    }))
+    .filter(x => x.isPublic)
+    .sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || a.name.localeCompare(b.name));
+  let myActive = 0;
+  if (uid) {
+    const mine = listOf(await db.get('smm_orders').catch(() => null)).filter(o => String(o.userId) === String(uid));
+    myActive = mine.filter(o => ['pending', 'processing', 'inprogress'].indexOf(String(o.status)) !== -1).length;
+  }
+  return {
+    enabled: true, services: list, platforms: SMM_PLATFORMS, kinds: SMM_KINDS,
+    statusLabels: SMM_STATUS_BN, targetFields: SMM_TARGET_FIELDS,
+    myActive, currencySymbol: cfg.currencySymbol || '৳',
+  };
+}
+
+/* নতুন SMM অর্ডার → টাকা কাটা, কিউতে জমা, অ্যাডমিন+ইউজার নোটিফিকেশন */
+async function smmOrder(uid, body) {
+  const cfg = await cfgGet();
+  if (cfg.smmEnabled === false) return { error: 'SMM সার্ভিস এখন বন্ধ আছে' };
+  const _mt = await maintenanceState();
+  if (_mt.active && _mt.on && !(await L.isAdmin(uid))) return { error: 'সাইটে এখন রক্ষণাবেক্ষণ চলছে — অর্ডার নেওয়া বন্ধ।', maintenance: true };
+  const blocked = await assertAllowed(uid, 'order');
+  if (blocked && blocked.error) return blocked;
+
+  const svcId = clean(body.serviceId, 80);
+  const svc = await db.get('smm_services/' + svcId).catch(() => null);
+  if (!svc || svc.status === 'off') return { error: 'সার্ভিসটি পাওয়া যায়নি' };
+
+  const packages = smmPackages(svc.packages);
+  let qty = parseInt(body.qty || 0, 10);
+  let price = 0;
+  const pkg = packages.find(p => p.qty === qty);
+  if (pkg) price = pkg.price;
+  else {
+    /* প্যাকেজে না মিললে মিন/ম্যাক্স সীমার ভেতরে আইটেম-দর × পরিমাণ */
+    const min = parseInt(svc.minQty || (packages[0] || {}).qty || 0, 10);
+    const max = parseInt(svc.maxQty || 0, 10);
+    if (!qty || qty <= 0) qty = min;
+    if (min && qty < min) return { error: 'সর্বনিম্ন ' + min + 'টি নিতে হবে' };
+    if (max && qty > max) return { error: 'একবারে সর্বোচ্চ ' + max + 'টি' };
+    const perUnit = num(svc.pricePerUnit);
+    if (!perUnit) return { error: 'এই পরিমাণের দাম নেই — প্যাকেজ বাছুন' };
+    price = money(perUnit * qty);
+    if (num(svc.minPrice) && price < num(svc.minPrice)) price = num(svc.minPrice);
+  }
+  if (!price) return { error: 'দাম শূন্য — অ্যাডমিনকে জানান' };
+
+  const target = {};
+  Object.keys(body.target || {}).forEach(k => { if (SMM_TARGET_FIELDS[smmPlatform(svc.platform)].some(f => f.k === k)) target[k] = clean(body.target[k], 300); });
+  const needTarget = svc.askTarget !== false;
+  if (needTarget && !Object.values(target).some(v => v)) return { error: 'টার্গেট লিংক দিতে হবে' };
+  const note = clean(body.note, 300);
+  if (svc.requireNote === true && !note) return { error: 'নির্দেশনা লিখতে হবে (নোট বাধ্যতামূলক)' };
+
+  const user = await getUser(uid);
+  const cur = cfg.currencySymbol || '৳';
+  const payType = body.paymentType === 'wallet' ? 'wallet' : 'manual';
+  if (payType !== 'wallet') return { error: 'SMM অর্ডারে এখন ওয়ালেট পেমেন্টেই হবে — আগে ডিপোজিট করুন' };
+  const bal = num(user.walletBalance);
+  if (bal < price) return { error: 'ওয়ালেটে পর্যাপ্ত টাকা নেই (দরকার ' + cur + price + ')' };
+  await db.update('users/' + uid, { walletBalance: money(bal - price) });
+
+  const instant = !!(svc.instantLink && /^https?:\/\//i.test(clean(svc.instantLink, 800)));
+  const orderId = await db.push('smm_orders', {
+    userId: uid, userName: user.firstName || 'User',
+    serviceId: svcId, serviceName: clean(svc.name, 80) || 'SMM সার্ভিস',
+    platform: smmPlatform(svc.platform), kind: smmKind(svc.kind),
+    qty, amount: price, amountText: price + ' BDT',
+    target, targetUrl: clean((target.postUrl || target.videoUrl || target.channelUrl || target.profileUrl || ''), 300),
+    startCount: parseInt(svc.startCount || 0, 10),
+    note,
+    paymentMethod: 'Wallet',
+    status: instant ? 'completed' : 'pending',
+    progress: instant ? qty : 0,
+    delivered: instant ? qty : 0,
+    instantLink: instant ? clean(svc.instantLink, 800) : '',
+    timeline: [{ at: now(), status: instant ? 'completed' : 'pending', by: uid, text: instant ? 'অটো ডেলিভারি' : 'অর্ডার জমা হয়েছে' }],
+    timestamp: now(), updatedAt: now(),
+  });
+  await db.update('smm_services/' + svcId, { soldCount: parseInt(svc.soldCount || 0, 10) + 1 }).catch(() => {});
+  await db.set('smm_orders/' + orderId + '/orderRef', 'SMM-' + String(orderId).slice(-6).toUpperCase()).catch(() => {});
+
+  /* ইউজার নোটিশ + বটে মেসেজ */
+  const tgt = clean((target.postUrl || target.videoUrl || target.channelUrl || target.profileUrl || ''), 120);
+  await db.push('notices/' + uid, {
+    title: instant ? '✅ SMM অর্ডার সম্পন্ন' : '📣 SMM অর্ডার জমা হয়েছে',
+    message: svc.name + ' — ' + qty + 'টি · ' + cur + price,
+    at: now(), read: false, link: 'smm-orders', type: 'smm', level: instant ? 'success' : 'info',
+  }).catch(() => {});
+  L.tgApi('sendMessage', {
+    chat_id: String(user.telegramId || ''), parse_mode: 'HTML',
+    text: (instant ? '✅ <b>SMM অর্ডার সম্পন্ন</b>' : '📣 <b>SMM অর্ডার জমা হয়েছে</b>') +
+      '\n\n' + clean(svc.name, 80) + '\nপরিমাণ: <b>' + qty + 'টি</b>\nদাম: <b>' + cur + price + '</b>' +
+      (tgt ? '\nটার্গেট: ' + tgt : '') +
+      (instant ? '\n\n🔗 <a href="' + clean(svc.instantLink, 800) + '">ডেলিভারি / রিপোর্ট</a>'
+        : '\n\n⏳ ২৪ ঘণ্টার মধ্যে কাজ শুরু হবে। প্রতিটি ধাপে এখানে আপডেট পাবেন।'),
+  }).catch(() => {});
+
+  /* অ্যাডমিনদের কাছে অ্যালার্ট */
+  try {
+    const admins = await L.adminTgIds().catch(() => []);
+    for (const tg of (admins || []).slice(0, 10)) {
+      L.tgApi('sendMessage', {
+        chat_id: String(tg), parse_mode: 'HTML',
+        text: '📣 <b>নতুন SMM অর্ডার</b>\n\n' + clean(svc.name, 80) + '\nপরিমাণ: <b>' + qty + '</b> · ' + cur + price +
+          '\nইউজার: ' + clean(user.firstName || uid, 40) + '\nটার্গেট: ' + (tgt || '—') +
+          (note ? '\nনোট: ' + note : '') + '\n\nঅ্যাডমিন প্যানেল → SMM ট্যাবে দেখুন।',
+      }).catch(() => {});
+    }
+  } catch (e) {}
+
+  return { orderId, status: instant ? 'completed' : 'pending', amount: price, qty,
+    instantLink: instant ? clean(svc.instantLink, 800) : '',
+    waitNote: instant ? '' : 'অর্ডার জমা হয়েছে — ২৪ ঘণ্টার মধ্যে কাজ শুরু, ধাপে ধাপে আপডেট পাবেন' };
+}
+
+/* ইউজারের নিজের SMM অর্ডার */
+async function mySmmOrders(uid) {
+  const all = listOf(await db.get('smm_orders').catch(() => null))
+    .filter(o => String(o.userId) === String(uid))
+    .sort((a, b) => num(b.timestamp) - num(a.timestamp)).slice(0, 60);
+  return {
+    orders: all.map(o => ({
+      id: o._key, ref: o.orderRef || ('SMM-' + String(o._key).slice(-6).toUpperCase()),
+      serviceName: o.serviceName, platform: o.platform, kind: o.kind, kindLabel: SMM_KINDS[o.kind] || '',
+      qty: parseInt(o.qty || 0, 10), amount: num(o.amount), status: smmStatus(o.status),
+      statusLabel: SMM_STATUS_BN[smmStatus(o.status)],
+      target: o.target || {}, note: o.note || '', progress: parseInt(o.progress || 0, 10),
+      delivered: parseInt(o.delivered || 0, 10), proof: o.proof || '', adminNote: o.adminNote || '',
+      instantLink: o.instantLink || '', at: o.timestamp, timeline: listOf(o.timeline || null).slice(-10),
+    })),
+    statusLabels: SMM_STATUS_BN,
+  };
+}
+
+/* অ্যাডমিন: নতুন/edit সার্ভিস + প্যাকেজ */
+async function adminSaveSmmService(uid, body) {
+  const svc = body.service || {};
+  if (!clean(svc.name)) return { error: 'সার্ভিসের নাম দিন' };
+  const rec = {
+    name: clean(svc.name, 80),
+    platform: smmPlatform(svc.platform),
+    kind: smmKind(svc.kind),
+    description: safeHtml(clean(svc.description, 1500)),
+    packages: smmPackages(svc.packages),
+    pricePerUnit: money(svc.pricePerUnit),
+    minQty: parseInt(svc.minQty || 0, 10),
+    maxQty: parseInt(svc.maxQty || 0, 10),
+    minPrice: money(svc.minPrice),
+    startCount: parseInt(svc.startCount || 0, 10),
+    refill: clean(svc.refill, 40),
+    warrantyLabel: clean(svc.warrantyLabel, 40),
+    deliveryTime: clean(svc.deliveryTime, 40),
+    speed: clean(svc.speed, 40),
+    sellerName: clean(svc.sellerName, 40),
+    instantLink: clean(svc.instantLink, 800),
+    askTarget: svc.askTarget !== false,
+    requireNote: svc.requireNote === true,
+    noteHint: clean(svc.noteHint, 200),
+    isPublic: svc.isPublic !== false,
+    popular: svc.popular === true,
+    status: svc.status === 'off' ? 'off' : 'active',
+    updatedAt: now(),
+  };
+  if (!rec.packages.length && !rec.pricePerUnit) return { error: 'অন্তত একটা প্যাকেজ বা আইটেম-দর দিন' };
+  if (!rec.packages.length && !rec.minQty) rec.minQty = 100;
+  if (body.id) {
+    const cur = await db.get('smm_services/' + body.id).catch(() => null);
+    if (!cur) return { error: 'সার্ভিস পাওয়া যায়নি' };
+    await db.update('smm_services/' + body.id, rec);
+    await audit(uid, 'smmServiceSave', { id: body.id, name: rec.name });
+    return { id: body.id, updated: true };
+  }
+  rec.createdAt = now(); rec.soldCount = 0; rec.createdBy = uid;
+  const id = await db.push('smm_services', rec);
+  await audit(uid, 'smmServiceNew', { id, name: rec.name });
+  return { id, created: true };
+}
+
+async function adminSmmServices() {
+  const list = listOf(await db.get('smm_services').catch(() => null))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .map(x => ({
+      id: x._key, name: x.name, platform: smmPlatform(x.platform), kind: smmKind(x.kind),
+      kindLabel: SMM_KINDS[smmKind(x.kind)], status: x.status || 'active',
+      packages: smmPackages(x.packages), pricePerUnit: num(x.pricePerUnit),
+      minQty: parseInt(x.minQty || 0, 10), maxQty: parseInt(x.maxQty || 0, 10),
+      startCount: parseInt(x.startCount || 0, 10), soldCount: parseInt(x.soldCount || 0, 10),
+      instantLink: x.instantLink || '', isPublic: x.isPublic !== false, popular: x.popular === true,
+      askTarget: x.askTarget !== false, requireNote: x.requireNote === true, noteHint: x.noteHint || '',
+      description: x.description || '', deliveryTime: x.deliveryTime || '', speed: x.speed || '',
+      refill: x.refill || '', warrantyLabel: x.warrantyLabel || '', sellerName: x.sellerName || '',
+      minPrice: num(x.minPrice),
+    }));
+  const orders = listOf(await db.get('smm_orders').catch(() => null));
+  const counts = {};
+  SMM_STATUSES.forEach(s => { counts[s] = orders.filter(o => String(o.status) === s).length; });
+  return {
+    services: list, counts,
+    revenue: orders.filter(o => ['completed', 'processing', 'inprogress'].indexOf(String(o.status)) !== -1)
+      .reduce((a, o) => a + num(o.amount), 0),
+    total: orders.length, platforms: SMM_PLATFORMS, kinds: SMM_KINDS,
+    statusLabels: SMM_STATUS_BN, targetFields: SMM_TARGET_FIELDS,
+  };
+}
+
+async function adminSmmOrders(body) {
+  const all = listOf(await db.get('smm_orders').catch(() => null));
+  const st = clean(body.status, 20);
+  const q = clean(body.q, 60).toLowerCase();
+  return {
+    orders: all
+      .filter(o => (st ? String(o.status) === st : true))
+      .filter(o => (q ? (String(o.serviceName || '') + ' ' + String(o.userName || '') + ' ' + String(o.orderRef || '')).toLowerCase().indexOf(q) !== -1 : true))
+      .sort((a, b) => num(b.timestamp) - num(a.timestamp)).slice(0, 150)
+      .map(o => ({
+        id: o._key, ref: o.orderRef || ('SMM-' + String(o._key).slice(-6).toUpperCase()),
+        userId: o.userId, user: o.userName || o.userId, serviceName: o.serviceName,
+        platform: o.platform, kind: o.kind, qty: parseInt(o.qty || 0, 10), amount: num(o.amount),
+        status: smmStatus(o.status), statusLabel: SMM_STATUS_BN[smmStatus(o.status)],
+        target: o.target || {}, note: o.note || '', progress: parseInt(o.progress || 0, 10),
+        delivered: parseInt(o.delivered || 0, 10), proof: o.proof || '', adminNote: o.adminNote || '',
+        refunded: num(o.refundAmount), at: o.timestamp, updatedAt: o.updatedAt || o.timestamp,
+        timeline: listOf(o.timeline || null).slice(-12),
+      })),
+    counts: SMM_STATUSES.reduce((acc, s) => { acc[s] = all.filter(o => String(o.status) === s).length; return acc; }, {}),
+  };
+}
+
+/* অ্যাডমিন: স্ট্যাটাস / প্রোগ্রেস / প্রুফ / রিফান্ড / রিমার্ক */
+async function adminSmmUpdate(uid, body) {
+  const id = clean(body.id, 80);
+  const o = await db.get('smm_orders/' + id).catch(() => null);
+  if (!o) return { error: 'অর্ডার পাওয়া যায়নি' };
+  const patch = { updatedAt: now() };
+  const lines = [];
+
+  if (body.status !== undefined) {
+    const st = smmStatus(body.status);
+    patch.status = st;
+    lines.push('স্ট্যাটাস: ' + SMM_STATUS_BN[st]);
+    if (st === 'completed' && !num(o.delivered)) { patch.delivered = parseInt(o.qty || 0, 10); patch.progress = parseInt(o.qty || 0, 10); }
+  }
+  if (body.progress !== undefined) {
+    const pr = Math.max(0, Math.min(parseInt(o.qty || 0, 10), parseInt(body.progress || 0, 10)));
+    patch.progress = pr;
+    if (pr > 0 && smmStatus(o.status) === 'pending' && body.status === undefined) patch.status = 'processing';
+    lines.push('প্রোগ্রেস: ' + pr + '/' + parseInt(o.qty || 0, 10));
+  }
+  if (body.delivered !== undefined) {
+    patch.delivered = Math.max(0, parseInt(body.delivered || 0, 10));
+    lines.push('ডেলিভারি: ' + patch.delivered);
+  }
+  if (body.proof !== undefined) { patch.proof = clean(body.proof, 500); lines.push('প্রুফ আপডেট'); }
+  if (body.adminNote !== undefined) { patch.adminNote = clean(body.adminNote, 300); lines.push('অ্যাডমিন নোট'); }
+  if (body.target !== undefined && body.target && typeof body.target === 'object') {
+    const t = Object.assign({}, o.target || {});
+    Object.keys(body.target).forEach(k => { t[k] = clean(body.target[k], 300); });
+    patch.target = t; lines.push('টার্গেট ঠিক করা হয়েছে');
+  }
+
+  /* রিফান্ড → ওয়ালেটে ফেরত (দ্বিগুণ রিফান্ড হবে না) */
+  let refunded = 0;
+  if (body.refund === true && !num(o.refundAmount)) {
+    const amt = money(body.amount !== undefined ? body.amount : o.amount);
+    const u = await db.get('users/' + o.userId).catch(() => null);
+    if (!u) return { error: 'ইউজার পাওয়া যায়নি' };
+    await db.update('users/' + o.userId, { walletBalance: money(num(u.walletBalance) + amt) }).catch(() => {});
+    patch.refundAmount = amt; patch.refundedAt = now(); patch.status = 'refunded';
+    refunded = amt;
+    lines.push('রিফান্ড: ' + amt + ' টাকা ফেরত');
+    await db.push('notices/' + o.userId, {
+      title: '💰 SMM অর্ডার রিফান্ড', message: (o.serviceName || '') + ' — ' + amt + ' টাকা ওয়ালেটে ফেরত দেওয়া হয়েছে',
+      at: now(), read: false, link: 'smm-orders', type: 'smm', level: 'success',
+    }).catch(() => {});
+  }
+
+  const tl = listOf(o.timeline || null);
+  tl.push({ at: now(), status: patch.status || smmStatus(o.status), by: uid, text: lines.join(' · ') || 'আপডেট' });
+  patch.timeline = tl.slice(-25);
+
+  await db.update('smm_orders/' + id, patch);
+  await audit(uid, 'smmOrderUpdate', { id, status: patch.status || o.status, refunded });
+
+  /* ইউজারকে নোটিশ + বটে মেসেজ */
+  if (lines.length) {
+    const st = patch.status || smmStatus(o.status);
+    await db.push('notices/' + o.userId, {
+      title: '📣 SMM আপডেট — ' + (SMM_STATUS_BN[st] || st),
+      message: (o.serviceName || '') + ' · ' + lines.join(' · '),
+      at: now(), read: false, link: 'smm-orders', type: 'smm',
+      level: st === 'completed' ? 'success' : st === 'rejected' || st === 'refunded' ? 'error' : 'info',
+    }).catch(() => {});
+    const u = await db.get('users/' + o.userId).catch(() => null) || {};
+    L.tgApi('sendMessage', {
+      chat_id: String(u.telegramId || ''), parse_mode: 'HTML',
+      text: '📣 <b>SMM আপডেট</b> — ' + (SMM_STATUS_BN[st] || st) + '\n\n' + clean(o.serviceName, 80) +
+        '\n' + lines.join('\n') + (patch.proof ? '\n\n🔗 প্রুফ: ' + clean(patch.proof, 300) : '') +
+        (patch.adminNote ? '\n💬 ' + clean(patch.adminNote, 200) : ''),
+    }).catch(() => {});
+  }
+  return { ok: true, id, status: patch.status || smmStatus(o.status), refunded };
+}
+
+async function adminSmmDelete(uid, body) {
+  const id = clean(body.id, 80);
+  if (!id) return { error: 'আইডি নেই' };
+  if (body.orders === true) {
+    await db.set('smm_orders/' + id, null);
+    await audit(uid, 'smmOrderDelete', { id });
+    return { deleted: 'order' };
+  }
+  await db.set('smm_services/' + id, null);
+  await audit(uid, 'smmServiceDelete', { id });
+  return { deleted: 'service' };
+}
+
+/* অ্যাডমিন: বাল্ক রিমাইন্ডার — প্রসেসিং-এ ঝুলে থাকা অর্ডারের ইউজারদের */
+async function adminSmmRemind(uid, body) {
+  const id = clean(body.id, 80);
+  const o = await db.get('smm_orders/' + id).catch(() => null);
+  if (!o) return { error: 'অর্ডার পাওয়া যায়নি' };
+  const u = await db.get('users/' + o.userId).catch(() => null) || {};
+  L.tgApi('sendMessage', {
+    chat_id: String(u.telegramId || ''), parse_mode: 'HTML',
+    text: '⏳ <b>আপনার SMM অর্ডার এখনো চলছে</b>\n\n' + clean(o.serviceName, 80) + '\n' +
+      'প্রোগ্রেস: <b>' + parseInt(o.progress || 0, 10) + '/' + parseInt(o.qty || 0, 10) + '</b>\n' +
+      'স্ট্যাটাস: ' + (SMM_STATUS_BN[smmStatus(o.status)] || '') + '\n\nদেরি হলে সাপোর্টে লিখুন।',
+  }).catch(() => {});
+  await audit(uid, 'smmRemind', { id });
+  return { ok: true };
+}
+
 /* ═════════ ২৪) 🚧 মেইনটেন্যান্স মোড — চালু/বন্ধ + ইউজার-চ্যানেল নোটিফিকেশন ═════════ */
 
 /* কে ঢুকতে পারবে: অ্যাডমিন সবসময়, চাইলে বাছাই করা টেস্টার */
@@ -2955,6 +3369,16 @@ module.exports = async (req, res) => {
       case 'importPreview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await importPreview(uid, body)); }
       case 'importDraft': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await importDraft(uid, body)); }
       case 'manualDeliveryList': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await manualDeliveryList()); }
+      /* 📣 SMM সার্ভিস */
+      case 'smmServices': return out(res, await smmServices(uid));
+      case 'smmOrder': return out(res, await smmOrder(uid, body));
+      case 'mySmmOrders': return out(res, await mySmmOrders(uid));
+      case 'adminSmmServices': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmServices()); }
+      case 'adminSaveSmmService': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSaveSmmService(uid, body)); }
+      case 'adminSmmOrders': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmOrders(body)); }
+      case 'adminSmmUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmUpdate(uid, body)); }
+      case 'adminSmmDelete': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmDelete(uid, body)); }
+      case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
       /* 🆕 একাধিক সোর্স সাইট + অটো সংগ্রহ */
       case 'adminSources': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSources(uid, body)); }
       case 'autoCollect': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await autoCollect(body)); }

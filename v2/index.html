@@ -434,6 +434,30 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div id="orders-list"><div class="text-center text-muted py-4">লোড হচ্ছে…</div></div>
     </div>
 
+    <!-- ─── 📣 SMM সার্ভিস ─── -->
+    <div id="smm-page" class="page">
+      <div class="page-header-box">
+        <i class="fas fa-bullhorn page-header-icon" style="color:#F472B6"></i>
+        <h2>SMM সার্ভিস</h2><p>ফলোয়ার · লাইক · ভিউ · সাবস্ক্রাইবার</p>
+      </div>
+      <div class="tab-controls">
+        <button class="tab-btn active" data-smm="new" onclick="smmTab('new')">সার্ভিস</button>
+        <button class="tab-btn" data-smm="mine" onclick="smmTab('mine')">আমার অর্ডার</button>
+      </div>
+      <div id="smm-new">
+        <div class="premium-card" id="smm-intro-card" style="border-color:rgba(244,114,182,.4)">
+          <h3 style="font-size:.95rem;color:#F9A8D4"><i class="fas fa-circle-info"></i> কীভাবে কাজ করে</h3>
+          <div id="smm-intro" class="text-muted" style="font-size:.78rem;line-height:1.7;margin-top:6px">
+            ① সার্ভিস বাছুন → ② প্যাকেজ ও লিংক দিন → ③ ওয়ালেট থেকে টাকা কাটবে → ④ অ্যাডমিন কাজ শুরু করবে, প্রতিটি ধাপে নোটিফিকেশন পাবেন।
+          </div>
+        </div>
+        <div id="smm-list"><div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i></div></div>
+      </div>
+      <div id="smm-mine" class="hide">
+        <div id="smm-my-list"><div class="text-center text-muted py-4">লোড হচ্ছে…</div></div>
+      </div>
+    </div>
+
     <!-- ─── প্রোফাইল ─── -->
     <div id="profile-page" class="page">
       <div class="page-header-box">
@@ -532,6 +556,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <button class="adm-nav" data-at="users" onclick="admTab('users',this)"><i class="fas fa-users"></i> ইউজার</button>
         <button class="adm-nav" data-at="products" onclick="admTab('products',this)"><i class="fas fa-box"></i> প্রোডাক্ট</button>
         <button class="adm-nav" data-at="submissions" onclick="admTab('submissions',this)"><i class="fas fa-store"></i> সেলার</button>
+        <button class="adm-nav" data-at="smm" onclick="admTab('smm',this)"><i class="fas fa-bullhorn"></i> SMM</button>
         <button class="adm-nav" data-at="settings" onclick="admTab('settings',this)"><i class="fas fa-gear"></i> সেটিংস</button>
         <button class="adm-nav" data-at="broadcast" onclick="admTab('broadcast',this)"><i class="fas fa-bullhorn"></i> ব্রডকাস্ট</button>
         <button class="adm-nav" data-at="tickets" onclick="admTab('tickets',this)"><i class="fas fa-headset"></i> টিকেট</button>
@@ -559,6 +584,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
           <button class="tab-btn" data-at="users" onclick="admTab('users',this)">ইউজার</button>
           <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
           <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
+          <button class="tab-btn" data-at="smm" onclick="admTab('smm',this)">SMM</button>
           <button class="tab-btn" data-at="settings" onclick="admTab('settings',this)">সেটিংস</button>
           <button class="tab-btn" data-at="broadcast" onclick="admTab('broadcast',this)">ব্রডকাস্ট</button>
           <button class="tab-btn" data-at="tickets" onclick="admTab('tickets',this)">টিকেট</button>
@@ -576,7 +602,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div id="admBody">
       <div id="a-dash"></div><div id="a-orders" class="hide"></div><div id="a-deposits" class="hide"></div>
       <div id="a-withdrawals" class="hide"></div><div id="a-users" class="hide"></div>
-      <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div>
+      <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div>
       <div id="a-settings" class="hide"></div><div id="a-broadcast" class="hide"></div>
       <div id="a-tickets" class="hide"></div><div id="a-payouts" class="hide"></div>
       <div id="a-earnings" class="hide"></div><div id="a-schedule" class="hide"></div>
@@ -592,7 +618,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
     <button class="nav-item active" data-page="home-page"><i class="fas fa-home"></i><span>হোম</span></button>
     <button class="nav-item" data-page="top-selling-page"><i class="fas fa-fire"></i><span>টপ সেল</span></button>
     <button class="nav-item center-fab" data-page="orders-page"><div class="fab-inner"><i class="fas fa-bag-shopping"></i></div><span>অর্ডার</span></button>
-    <button class="nav-item" data-page="wishlist-page"><i class="fas fa-heart"></i><span>উইশলিস্ট</span></button>
+    <button class="nav-item" data-page="smm-page"><i class="fas fa-bullhorn"></i><span>SMM</span></button>
     <button class="nav-item" data-page="profile-page"><i class="fas fa-user-circle"></i><span>প্রোফাইল</span></button>
   </nav>
 </div>
@@ -1416,6 +1442,7 @@ function switchPage(id) {
   if (id === 'profile-page') renderProfile();
   if (id === 'orders-page') renderOrdersTab('pending');
   if (id === 'wishlist-page') renderWishlist();
+  if (id === 'smm-page') smmLoad();
   if (id === 'admin-page') {
     try { if (localStorage.getItem('admSideOff') === '1') document.body.classList.add('adm-wide'); } catch (e) {}
     admTab('dash', document.querySelector('#adminTabs .tab-btn'));
@@ -1608,6 +1635,148 @@ async function toggleWishlist(pid) {
   } catch (e) { toast('❌ ' + e.message); }
 }
 window.toggleWishlist = toggleWishlist;
+
+
+/* ══════════════ 📣 SMM সার্ভিস (ইউজার) ══════════════ */
+const SMMP = {
+  facebook: { l: 'ফেসবুক', i: 'fa-facebook', c: '#3B82F6' }, instagram: { l: 'ইনস্টাগ্রাম', i: 'fa-instagram', c: '#E1306C' },
+  youtube: { l: 'ইউটিউব', i: 'fa-youtube', c: '#EF4444' }, tiktok: { l: 'টিকটক', i: 'fa-tiktok', c: '#22D3EE' },
+  telegram: { l: 'টেলিগ্রাম', i: 'fa-telegram', c: '#38BDF8' }, twitter: { l: 'X / টুইটার', i: 'fa-x-twitter', c: '#94A3B8' },
+  linkedin: { l: 'লিঙ্কডইন', i: 'fa-linkedin', c: '#0EA5E9' }, whatsapp: { l: 'হোয়াটসঅ্যাপ', i: 'fa-whatsapp', c: '#22C55E' },
+  other: { l: 'অন্যান্য', i: 'fa-globe', c: '#94A3B8' },
+};
+let SMMDATA = null, SMMSEL = null;
+
+async function smmLoad() {
+  smmTab('new');
+  try {
+    SMMDATA = await api('smmServices');
+    const box = $('smm-list'); if (!box) return;
+    if (SMMDATA.enabled === false) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-moon"></i></div>SMM সার্ভিস এখন বন্ধ আছে</div>'; return; }
+    const intro = $('smm-intro');
+    if (intro && SMMDATA.intro) intro.innerHTML = SMMDATA.intro;
+    box.innerHTML = SMMDATA.services.length ? SMMDATA.services.map(s => smmCard(s)).join('')
+      : '<div class="empty"><div class="e"><i class="fas fa-bullhorn"></i></div>এখনো কোনো সার্ভিস যোগ করা হয়নি</div>';
+  } catch (e) { $('smm-list').innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.smmLoad = smmLoad;
+
+function smmTab(which) {
+  document.querySelectorAll('[data-smm]').forEach(b => b.classList.toggle('active', b.dataset.smm === which));
+  $('smm-new').classList.toggle('hide', which !== 'new');
+  $('smm-mine').classList.toggle('hide', which !== 'mine');
+  if (which === 'mine') smmMyOrders();
+}
+window.smmTab = smmTab;
+
+function smmCard(s) {
+  const pl = SMMP[s.platform] || SMMP.other;
+  const cheap = (s.packages || [])[0];
+  return '<div class="premium-card" style="border-color:rgba(255,255,255,.08)">'
+    + '<div style="display:flex;gap:9px;align-items:flex-start">'
+    + '<div style="width:38px;height:38px;border-radius:10px;background:' + pl.c + '22;border:1px solid ' + pl.c + '55;display:grid;place-items:center;flex:none"><i class="fab ' + pl.i + '" style="color:' + pl.c + '"></i></div>'
+    + '<div style="flex:1;min-width:0">'
+    + '<div style="font-size:.86rem;font-weight:700;line-height:1.35">' + esc(s.name) + (s.popular ? ' <span style="font-size:.6rem;color:#FBBF24;border:1px solid rgba(251,191,36,.5);border-radius:5px;padding:1px 4px">জনপ্রিয়</span>' : '') + '</div>'
+    + '<div style="font-size:.68rem;color:#9CA3AF;margin-top:3px">' + esc(pl.l) + ' · ' + esc(s.kindLabel || '') + (s.deliveryTime ? ' · ' + esc(s.deliveryTime) : '') + '</div>'
+    + '</div>'
+    + (s.sellerName ? '<span style="font-size:.6rem;color:#A78BFA;border:1px solid rgba(167,139,250,.4);border-radius:5px;padding:1px 5px">' + esc(s.sellerName) + '</span>' : '')
+    + '</div>'
+    + (s.description ? '<div style="font-size:.74rem;color:#9CA3AF;line-height:1.6;margin:8px 0 6px">' + s.description + '</div>' : '')
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 9px">'
+    + (s.startCount ? '<span style="font-size:.64rem;color:#CBD5E1;background:rgba(255,255,255,.06);border-radius:6px;padding:2px 6px">স্টার্ট: ' + s.startCount + '</span>' : '')
+    + (s.warrantyLabel ? '<span style="font-size:.64rem;color:#34D399;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:6px;padding:2px 6px">' + esc(s.warrantyLabel) + '</span>' : '')
+    + (s.speed ? '<span style="font-size:.64rem;color:#60A5FA;background:rgba(96,165,250,.1);border-radius:6px;padding:2px 6px">' + esc(s.speed) + '</span>' : '')
+    + (s.soldCount ? '<span style="font-size:.64rem;color:#9CA3AF;background:rgba(255,255,255,.05);border-radius:6px;padding:2px 6px"><i class="fas fa-fire"></i> ' + s.soldCount + '+ বিক্রি</span>' : '')
+    + '</div>'
+    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px">'
+    + (s.packages || []).map(p => '<span style="font-size:.7rem;color:#E2E8F0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:4px 8px">' + p.qty + ' — ' + moneyPlain(p.price) + '</span>').join('')
+    + '</div>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:10px;font-size:.82rem" onclick="openSmmOrder(\'' + s.id + '\')"><i class="fas fa-bolt"></i> অর্ডার করুন</button>'
+    + '</div>';
+}
+
+function openSmmOrder(id) {
+  const s = (SMMDATA.services || []).find(x => x.id === id);
+  if (!s) return toast('সার্ভিস পাওয়া যায়নি');
+  SMMSEL = s;
+  const pl = SMMP[s.platform] || SMMP.other;
+  const fields = (SMMDATA.targetFields || {})[s.platform] || [{ k: 'profileUrl', l: 'লিংক', p: '' }];
+  const html = '<div class="popup-overlay show" id="smm-modal" onclick="if(event.target.id===\'smm-modal\')smmClose()"><div class="popup-content">'
+    + '<div class="flex-between mb-3 border-bottom pb-2"><h3 style="font-size:.95rem"><i class="fab ' + pl.i + '" style="color:' + pl.c + '"></i> ' + esc(s.name) + '</h3>'
+    + '<span class="modal-close-btn" onclick="smmClose()"><i class="fas fa-times"></i></span></div>'
+    + '<div class="form-group"><label>প্যাকেজ *</label><select id="smm-pkg" class="clean-input" onchange="smmCalc()">'
+    + (s.packages || []).map(p => '<option value="' + p.qty + '" data-price="' + p.price + '">' + p.qty + 'টি — ' + moneyPlain(p.price) + (p.label ? ' (' + esc(p.label) + ')' : '') + '</option>').join('')
+    + '</select></div>'
+    + (s.packages && s.packages.length ? '' : '<div class="form-group"><label>পরিমাণ *</label><input id="smm-qty" class="clean-input" type="number" min="' + (s.minQty || 1) + '"' + (s.maxQty ? ' max="' + s.maxQty + '"' : '') + ' value="' + (s.minQty || 100) + '" oninput="smmCalc()"></div>')
+    + (s.askTarget === false ? '' : fields.map(f => '<div class="form-group"><label>' + esc(f.l) + '</label><input id="smm-t-' + f.k + '" class="clean-input" placeholder="' + esc(f.p || '') + '"></div>').join(''))
+    + (s.requireNote ? '<div class="form-group"><label>নির্দেশনা *</label>' : '<div class="form-group"><label>নির্দেশনা (ঐচ্ছিক)</label>')
+    + '<textarea id="smm-note" class="clean-input" rows="2" placeholder="' + esc(s.noteHint || 'যেমন: ধীরে ধীরে ডেলিভারি দিন') + '"></textarea></div>'
+    + '<div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.35);border-radius:10px;padding:10px;font-size:.8rem;margin-bottom:11px;display:flex;justify-content:space-between">'
+    + '<span>মোট খরচ:</span><strong id="smm-total" style="color:#10B981">—</strong></div>'
+    + '<div style="font-size:.68rem;color:#9CA3AF;margin-bottom:9px">ওয়ালেট থেকে কাটা হবে · ব্যালেন্স: <span id="smm-bal">' + moneyPlain(S.user.walletBalance || 0) + '</span></div>'
+    + '<button class="action-btn btn-success block-btn" style="padding:12px" onclick="submitSmmOrder()"><i class="fas fa-paper-plane"></i> অর্ডার নিশ্চিত করুন</button>'
+    + '</div></div>';
+  const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
+  smmCalc();
+}
+window.openSmmOrder = openSmmOrder;
+
+function smmClose() { const m = $('smm-modal'); if (m) m.parentNode.remove(); }
+window.smmClose = smmClose;
+
+function smmCalc() {
+  const s = SMMSEL; if (!s) return;
+  let total = 0;
+  const sel = $('smm-pkg');
+  if (sel && sel.value) total = parseFloat(sel.options[sel.selectedIndex].dataset.price) || 0;
+  else { const q = parseInt(($('smm-qty') || {}).value || 0, 10); total = (s.pricePerUnit || 0) * q; }
+  const el = $('smm-total'); if (el) el.textContent = moneyPlain(total);
+}
+window.smmCalc = smmCalc;
+
+async function submitSmmOrder() {
+  const s = SMMSEL; if (!s) return;
+  const target = {};
+  Object.keys(SMMDATA.targetFields || {}).forEach(() => {});
+  ((SMMDATA.targetFields || {})[s.platform] || []).forEach(f => { const el = $('smm-t-' + f.k); if (el && el.value.trim()) target[f.k] = el.value.trim(); });
+  const body = { serviceId: s.id, note: ($('smm-note') || {}).value || '', target };
+  const sel = $('smm-pkg');
+  if (sel && sel.value) body.qty = parseInt(sel.value, 10);
+  else body.qty = parseInt(($('smm-qty') || {}).value || 0, 10);
+  try {
+    const j = await api('smmOrder', body);
+    smmClose(); haptic();
+    toast(j.status === 'completed' ? '✅ অর্ডার সম্পন্ন' : '📣 অর্ডার জমা হয়েছে — ধাপে ধাপে আপডেট পাবেন', 4000);
+    S.user.walletBalance = Math.max(0, (S.user.walletBalance || 0) - (j.amount || 0));
+    const bal = $('wallet-balance'); if (bal) bal.textContent = moneyPlain(S.user.walletBalance);
+    smmTab('mine');
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.submitSmmOrder = submitSmmOrder;
+
+async function smmMyOrders() {
+  const box = $('smm-my-list'); if (!box) return;
+  box.innerHTML = '<div class="text-center text-muted py-3"><i class="fas fa-spinner fa-spin"></i></div>';
+  try {
+    const j = await api('mySmmOrders');
+    if (!j.orders.length) { box.innerHTML = '<div class="empty"><div class="e"><i class="fas fa-inbox"></i></div>এখনো কোনো SMM অর্ডার নেই</div>'; return; }
+    box.innerHTML = j.orders.map(o => {
+      const pl = SMMP[o.platform] || SMMP.other;
+      const cls = o.status === 'completed' ? 'success' : o.status === 'rejected' || o.status === 'refunded' ? 'danger' : 'warning';
+      const pct = o.qty ? Math.min(100, Math.round((o.progress || 0) * 100 / o.qty)) : 0;
+      return '<div class="order-card">'
+        + '<div class="flex-between mb-1"><strong style="font-size:.84rem">' + esc(o.serviceName) + '</strong><span class="badge bg-' + cls + '">' + esc(o.statusLabel) + '</span></div>'
+        + '<div style="font-size:.7rem;color:#9CA3AF;margin:3px 0"><i class="fab ' + pl.i + '"></i> ' + esc(pl.l) + ' · ' + o.qty + 'টি · ' + moneyPlain(o.amount) + ' · ' + esc(o.ref) + '</div>'
+        + (o.target && (o.target.postUrl || o.target.videoUrl || o.target.channelUrl || o.target.profileUrl) ? '<div style="font-size:.68rem;color:#60A5FA;word-break:break-all">' + esc(o.target.postUrl || o.target.videoUrl || o.target.channelUrl || o.target.profileUrl) + '</div>' : '')
+        + '<div style="height:6px;background:rgba(255,255,255,.08);border-radius:99px;margin:8px 0 3px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#10B981,#34D399)"></div></div>'
+        + '<div style="font-size:.66rem;color:#9CA3AF">প্রোগ্রেস: ' + (o.progress || 0) + '/' + o.qty + '</div>'
+        + (o.proof ? '<div style="margin-top:6px"><a href="' + esc(o.proof) + '" style="font-size:.72rem;color:#34D399" onclick="openSmart(\'' + esc(o.proof) + '\');return false"><i class="fas fa-link"></i> প্রুফ দেখুন</a></div>' : '')
+        + (o.adminNote ? '<div style="margin-top:6px;background:rgba(245,158,11,.1);padding:7px;border-radius:6px;font-size:.72rem"><i class="fas fa-comment"></i> ' + esc(o.adminNote) + '</div>' : '')
+        + '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.smmMyOrders = smmMyOrders;
 
 /* ───────── চেকআউট ───────── */
 let basePrice = 0, finalPrice = 0, appliedCoupon = null, payMethodData = {};
@@ -2605,7 +2774,7 @@ window.switchSellerTab = switchSellerTab;
 
 /* ═════════ অ্যাডমিন ═════════ */
 function admTab(tab, el) {
-  ['dash','orders','deposits','withdrawals','users','products','submissions','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
+  ['dash','orders','deposits','withdrawals','users','products','submissions','smm','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
     const e = $('a-' + x); if (e) e.classList.toggle('hide', x !== tab);
   });
   document.querySelectorAll('#adminTabs .tab-btn').forEach(b => b.classList.remove('active'));
@@ -2623,6 +2792,7 @@ function admTab(tab, el) {
   if (tab === 'users') admUsers();
   if (tab === 'products') admProducts();
   if (tab === 'submissions') admSubmissions();
+  if (tab === 'smm') admSmm();
   if (tab === 'settings') admSettings().then(() => { try { bindBrandPreview(); } catch (e) {} });
   if (tab === 'broadcast') admBroadcast();
   if (tab === 'tickets') admTickets();
@@ -2684,10 +2854,290 @@ function admToggleSide() {
 window.admToggleSide = admToggleSide;
 try { if (localStorage.getItem('admSideOff') === '1') { document.body.classList.add('adm-side-off'); document.body.classList.add('adm-wide'); } } catch (e) {}
 
+
+/* ══════════════════ 📣 SMM — অ্যাডমিন ফুল কন্ট্রোল ══════════════════ */
+let ASMM = { services: [], orders: [], counts: {}, tab: 'orders', filter: '' };
+
+async function admSmm() {
+  const box = $('a-smm');
+  box.innerHTML = '<div class="tab-controls" style="margin-bottom:9px">'
+    + '<button class="tab-btn active" data-smmt="orders" onclick="smmAdmTab(\'orders\')">অর্ডার</button>'
+    + '<button class="tab-btn" data-smmt="services" onclick="smmAdmTab(\'services\')">সার্ভিস/প্যাকেজ</button>'
+    + '<button class="tab-btn" data-smmt="settings" onclick="smmAdmTab(\'settings\')">সেটিংস</button>'
+    + '</div><div id="smm-adm-body"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>';
+  smmAdmTab(ASMM.tab || 'orders');
+}
+window.admSmm = admSmm;
+
+function smmAdmTab(t) {
+  ASMM.tab = t;
+  document.querySelectorAll('[data-smmt]').forEach(b => b.classList.toggle('active', b.dataset.smmt === t));
+  if (t === 'orders') smmAdmOrders();
+  else if (t === 'services') smmAdmServices();
+  else smmAdmSettings();
+}
+window.smmAdmTab = smmAdmTab;
+
+/* ── অর্ডার পাইপলাইন ── */
+async function smmAdmOrders() {
+  const body = $('smm-adm-body'); if (!body) return;
+  body.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  let j;
+  try { j = await api('adminSmmOrders', { status: ASMM.filter }); } catch (e) { body.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; return; }
+  ASMM.orders = j.orders; ASMM.counts = j.counts || {};
+  const cnt = ASMM.counts;
+  let html = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px">'
+    + ['pending', 'processing', 'inprogress', 'completed', 'partial', 'refunded'].map(k =>
+      '<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:9px;padding:7px;text-align:center">'
+      + '<div style="font-size:1rem;font-weight:800;color:' + (k === 'completed' ? '#34D399' : k === 'pending' ? '#FBBF24' : '#93C5FD') + '">' + (cnt[k] || 0) + '</div>'
+      + '<div style="font-size:.6rem;color:#9CA3AF">' + k + '</div></div>').join('') + '</div>'
+    + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px">'
+    + '<input id="smm-q" class="clean-input" style="flex:2;margin:0;padding:8px;font-size:.78rem" placeholder="সার্ভিস / ইউজার / রেফ" value="' + esc(ASMM.q || '') + '" oninput="ASMM.q=this.value">'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.76rem" onclick="smmAdmOrders()"><i class="fas fa-search"></i> খুঁজুন</button></div>'
+    + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px">'
+    + ['', 'pending', 'processing', 'inprogress', 'completed', 'partial', 'refunded', 'rejected'].map(k =>
+      '<button class="tab-btn' + (String(ASMM.filter) === k ? ' active' : '') + '" style="padding:5px 9px;font-size:.7rem" onclick="ASMM.filter=\'' + k + '\';smmAdmOrders()">' + (k || 'সব') + '</button>').join('')
+    + '</div>';
+  if (!j.orders.length) html += '<div class="empty"><div class="e"><i class="fas fa-inbox"></i></div>কোনো SMM অর্ডার নেই</div>';
+  html += j.orders.map(o => {
+    const cls = o.status === 'completed' ? 'success' : o.status === 'rejected' || o.status === 'refunded' ? 'danger' : 'warning';
+    const pct = o.qty ? Math.min(100, Math.round((o.progress || 0) * 100 / o.qty)) : 0;
+    const tgt = o.target && (o.target.postUrl || o.target.videoUrl || o.target.channelUrl || o.target.profileUrl || o.target.profileUrl);
+    return '<div class="order-card">'
+      + '<div class="flex-between mb-1"><strong style="font-size:.82rem">' + esc(o.serviceName) + '</strong><span class="badge bg-' + cls + '">' + esc(o.statusLabel) + '</span></div>'
+      + '<div style="font-size:.68rem;color:#9CA3AF;margin:3px 0">' + esc(o.ref) + ' · ' + esc(o.user) + ' · ' + o.qty + 'টি · ' + moneyPlain(o.amount) + '</div>'
+      + (tgt ? '<div style="font-size:.66rem;color:#60A5FA;word-break:break-all">' + esc(tgt) + '</div>' : '')
+      + (o.note ? '<div style="font-size:.68rem;color:#FCD34D;margin-top:3px"><i class="fas fa-note-sticky"></i> ' + esc(o.note) + '</div>' : '')
+      + '<div style="height:5px;background:rgba(255,255,255,.08);border-radius:99px;margin:7px 0 4px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#10B981,#34D399)"></div></div>'
+      + '<div style="font-size:.64rem;color:#9CA3AF">' + (o.progress || 0) + '/' + o.qty + ' · ' + dtOf(o.at) + '</div>'
+      + '<div style="display:flex;gap:5px;margin-top:8px;flex-wrap:wrap">'
+      + '<button class="action-btn btn-primary" style="flex:1;padding:7px;font-size:.7rem" onclick="smmAdmUpdate(\'' + o.id + '\')"><i class="fas fa-pen"></i> আপডেট</button>'
+      + (o.status !== 'completed' ? '<button class="action-btn btn-success" style="flex:1;padding:7px;font-size:.7rem" onclick="smmAdmQuick(\'' + o.id + '\',\'completed\')"><i class="fas fa-check"></i> শেষ</button>' : '')
+      + (o.status !== 'refunded' ? '<button class="action-btn btn-secondary" style="padding:7px;font-size:.7rem" onclick="smmAdmQuick(\'' + o.id + '\',\'refund\')"><i class="fas fa-rotate-left"></i></button>' : '')
+      + '<button class="action-btn btn-secondary" style="padding:7px;font-size:.7rem" onclick="smmAdmRemind(\'' + o.id + '\')"><i class="fas fa-bell"></i></button>'
+      + '<button class="action-btn btn-danger" style="padding:7px;font-size:.7rem" onclick="smmAdmDelOrder(\'' + o.id + '\')"><i class="fas fa-trash"></i></button>'
+      + '</div>'
+      + (o.timeline && o.timeline.length ? '<div style="margin-top:7px;border-top:1px dashed rgba(255,255,255,.1);padding-top:6px;font-size:.63rem;color:#64748B">'
+        + o.timeline.slice(-3).map(t => '• ' + esc(t.text || '') + ' <span style="opacity:.6">' + dtOf(t.at) + '</span>').join('<br>') + '</div>' : '')
+      + '</div>';
+  }).join('');
+  body.innerHTML = html;
+}
+window.smmAdmOrders = smmAdmOrders;
+
+function smmAdmUpdate(id) {
+  const o = ASMM.orders.find(x => x.id === id); if (!o) return;
+  const html = '<div class="popup-overlay show" id="smm-adm-modal" onclick="if(event.target.id===\'smm-adm-modal\')smmAdmClose()"><div class="popup-content">'
+    + '<div class="flex-between mb-3 border-bottom pb-2"><h3 style="font-size:.92rem">' + esc(o.serviceName) + ' <span style="font-size:.68rem;color:#9CA3AF">' + esc(o.ref) + '</span></h3>'
+    + '<span class="modal-close-btn" onclick="smmAdmClose()"><i class="fas fa-times"></i></span></div>'
+    + '<div class="form-group"><label>স্ট্যাটাস</label><select id="su-status" class="clean-input">'
+    + ['pending', 'processing', 'inprogress', 'completed', 'partial', 'rejected', 'refunded'].map(k =>
+      '<option value="' + k + '"' + (o.status === k ? ' selected' : '') + '>' + k + '</option>').join('') + '</select></div>'
+    + '<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>প্রোগ্রেস / ' + o.qty + '</label><input id="su-progress" class="clean-input" type="number" min="0" max="' + o.qty + '" value="' + (o.progress || 0) + '"></div>'
+    + '<div class="form-group" style="flex:1"><label>ডেলিভারি হয়েছে</label><input id="su-delivered" class="clean-input" type="number" min="0" value="' + (o.delivered || 0) + '"></div></div>'
+    + '<div class="form-group"><label>প্রুফ লিংক / স্ক্রিনশট</label><input id="su-proof" class="clean-input" value="' + esc(o.proof || '') + '" placeholder="https://..."></div>'
+    + '<div class="form-group"><label>ইউজারের জন্য নোট</label><textarea id="su-note" class="clean-input" rows="2">' + esc(o.adminNote || '') + '</textarea></div>'
+    + '<div class="form-group"><label>টার্গেট লিংক ঠিক করুন</label><input id="su-target" class="clean-input" value="' + esc((o.target && (o.target.postUrl || o.target.videoUrl || o.target.channelUrl || o.target.profileUrl)) || '') + '"></div>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#FCA5A5;margin-bottom:10px"><input type="checkbox" id="su-refund"> টাকা ওয়ালেটে ফেরত দিন (রিফান্ড)</label>'
+    + '<button class="action-btn btn-success block-btn" style="padding:12px" onclick="smmAdmSave(\'' + o.id + '\')"><i class="fas fa-save"></i> সেভ ও ইউজারকে জানান</button>'
+    + '</div></div>';
+  const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
+}
+window.smmAdmUpdate = smmAdmUpdate;
+function smmAdmClose() { const m = $('smm-adm-modal'); if (m) m.parentNode.remove(); }
+window.smmAdmClose = smmAdmClose;
+
+async function smmAdmSave(id) {
+  const body = { id };
+  const g = k => ($(k) || {}).value;
+  if (g('su-status')) body.status = g('su-status');
+  if (g('su-progress') !== undefined) body.progress = parseInt(g('su-progress') || 0, 10);
+  if (g('su-delivered') !== undefined) body.delivered = parseInt(g('su-delivered') || 0, 10);
+  if (g('su-proof') !== undefined) body.proof = g('su-proof');
+  if (g('su-note') !== undefined) body.adminNote = g('su-note');
+  const t = g('su-target');
+  const o = ASMM.orders.find(x => x.id === id) || {};
+  const key = (o.target && Object.keys(o.target)[0]) || 'profileUrl';
+  if (t) { const tt = {}; tt[(o.target && o.target.postUrl) ? 'postUrl' : key] = t; body.target = tt; }
+  if (($('su-refund') || {}).checked) body.refund = true;
+  try {
+    await api('adminSmmUpdate', body);
+    smmAdmClose(); toast('✅ আপডেট হয়েছে — ইউজারকে জানানো হয়েছে'); smmAdmOrders();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmAdmSave = smmAdmSave;
+
+async function smmAdmQuick(id, what) {
+  const body = { id };
+  if (what === 'completed') { body.status = 'completed'; body.progress = 0; delete body.progress; }
+  else if (what === 'refund') { if (!confirm('টাকা ওয়ালেটে ফেরত দিবেন?')) return; body.refund = true; }
+  try { await api('adminSmmUpdate', body); toast('✅ হয়েছে'); smmAdmOrders(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmAdmQuick = smmAdmQuick;
+
+async function smmAdmRemind(id) {
+  try { await api('adminSmmRemind', { id }); toast('🔔 ইউজারকে রিমাইন্ডার গেছে'); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmAdmRemind = smmAdmRemind;
+
+async function smmAdmDelOrder(id) {
+  if (!confirm('SMM অর্ডারটা ডিলিট করবেন? (ইউজারের রেকর্ড হারিয়ে যাবে)')) return;
+  try { await api('adminSmmDelete', { id, orders: true }); toast('🗑 ডিলিট হয়েছে'); smmAdmOrders(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmAdmDelOrder = smmAdmDelOrder;
+
+/* ── সার্ভিস ও প্যাকেজ ম্যানেজার ── */
+async function smmAdmServices() {
+  const body = $('smm-adm-body'); if (!body) return;
+  body.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  let j;
+  try { j = await api('adminSmmServices'); } catch (e) { body.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; return; }
+  ASMM.services = j.services;
+  let html = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">'
+    + '<div style="background:rgba(255,255,255,.04);border-radius:9px;padding:7px;text-align:center"><div style="font-size:1rem;font-weight:800">' + j.services.length + '</div><div style="font-size:.6rem;color:#9CA3AF">সার্ভিস</div></div>'
+    + '<div style="background:rgba(255,255,255,.04);border-radius:9px;padding:7px;text-align:center"><div style="font-size:1rem;font-weight:800">' + j.total + '</div><div style="font-size:.6rem;color:#9CA3AF">অর্ডার</div></div>'
+    + '<div style="background:rgba(255,255,255,.04);border-radius:9px;padding:7px;text-align:center"><div style="font-size:1rem;font-weight:800;color:#34D399">' + moneyPlain(j.revenue) + '</div><div style="font-size:.6rem;color:#9CA3AF">আয়</div></div>'
+    + '</div>'
+    + '<button class="action-btn btn-primary block-btn" style="padding:11px;margin-bottom:10px" onclick="smmAdmForm()"><i class="fas fa-plus"></i> নতুন SMM সার্ভিস</button>';
+  if (!j.services.length) html += '<div class="empty"><div class="e"><i class="fas fa-bullhorn"></i></div>কোনো সার্ভিস নেই — উপরের বাটন দিয়ে যোগ করুন</div>';
+  html += j.services.map(sx => {
+    const pl = SMMP[sx.platform] || SMMP.other;
+    return '<div class="order-card" style="padding:11px">'
+      + '<div class="flex-between mb-1"><strong style="font-size:.82rem"><i class="fab ' + pl.i + '" style="color:' + pl.c + '"></i> ' + esc(sx.name) + '</strong>'
+      + '<span class="badge ' + (sx.status === 'off' ? 'bg-danger' : sx.isPublic ? 'bg-success' : 'bg-warning') + '">' + (sx.status === 'off' ? 'বন্ধ' : sx.isPublic ? 'লাইভ' : 'লুকানো') + '</span></div>'
+      + '<div style="font-size:.66rem;color:#9CA3AF;margin-bottom:5px">' + esc(pl.l) + ' · ' + esc(sx.kindLabel) + ' · ' + sx.packages.length + ' প্যাকেজ · ' + (sx.soldCount || 0) + ' বিক্রি</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">'
+      + sx.packages.map(p => '<span style="font-size:.64rem;background:rgba(255,255,255,.05);border-radius:6px;padding:2px 6px">' + p.qty + ' → ' + moneyPlain(p.price) + '</span>').join('')
+      + '</div>'
+      + '<div style="display:flex;gap:5px">'
+      + '<button class="action-btn btn-secondary" style="flex:1;padding:7px;font-size:.72rem" onclick="smmAdmForm(\'' + sx.id + '\')"><i class="fas fa-pen"></i> এডিট</button>'
+      + '<button class="action-btn btn-secondary" style="flex:1;padding:7px;font-size:.72rem" onclick="smmAdmToggle(\'' + sx.id + '\',\'' + (sx.status === 'off' ? 'active' : 'off') + '\')"><i class="fas fa-power-off"></i> ' + (sx.status === 'off' ? 'চালু' : 'বন্ধ') + '</button>'
+      + '<button class="action-btn btn-danger" style="padding:7px;font-size:.72rem" onclick="smmAdmDelService(\'' + sx.id + '\')"><i class="fas fa-trash"></i></button>'
+      + '</div></div>';
+  }).join('');
+  body.innerHTML = html;
+}
+window.smmAdmServices = smmAdmServices;
+
+async function smmAdmToggle(id, status) {
+  const sx = ASMM.services.find(x => x.id === id); if (!sx) return;
+  try {
+    await api('adminSaveSmmService', { id, service: Object.assign({}, sx, { status, packages: sx.packages }) });
+    toast('✅ ' + (status === 'off' ? 'সার্ভিস বন্ধ' : 'সার্ভিস চালু')); smmAdmServices();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmAdmToggle = smmAdmToggle;
+
+async function smmAdmDelService(id) {
+  if (!confirm('সার্ভিসটা ডিলিট করবেন? পুরোনো অর্ডার থেকে যাবে।')) return;
+  try { await api('adminSmmDelete', { id }); toast('🗑 ডিলিট হয়েছে'); smmAdmServices(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmAdmDelService = smmAdmDelService;
+
+function smmAdmForm(id) {
+  const sx = id ? (ASMM.services.find(x => x.id === id) || {}) : { packages: [{ qty: 1000, price: 200 }], minQty: 100, askTarget: true };
+  const pkgs = (sx.packages && sx.packages.length ? sx.packages : [{ qty: 1000, price: 200 }]);
+  const html = '<div class="popup-overlay show" id="smm-svc-modal" onclick="if(event.target.id===\'smm-svc-modal\')smmSvcClose()"><div class="popup-content">'
+    + '<div class="flex-between mb-3 border-bottom pb-2"><h3 style="font-size:.92rem">' + (id ? 'SMM সার্ভিস এডিট' : 'নতুন SMM সার্ভিস') + '</h3>'
+    + '<span class="modal-close-btn" onclick="smmSvcClose()"><i class="fas fa-times"></i></span></div>'
+    + '<div class="form-group"><label>নাম *</label><input id="sv-name" class="clean-input" value="' + esc(sx.name || '') + '" placeholder="ফেসবুক পেজ ফলোয়ার"></div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="form-group" style="flex:1"><label>প্ল্যাটফর্ম</label><select id="sv-platform" class="clean-input">' + Object.keys(SMMP).map(k => '<option value="' + k + '"' + (sx.platform === k ? ' selected' : '') + '>' + SMMP[k].l + '</option>').join('') + '</select></div>'
+    + '<div class="form-group" style="flex:1"><label>ধরন</label><select id="sv-kind" class="clean-input">' + Object.keys(SMMK).map(k => '<option value="' + k + '"' + (sx.kind === k ? ' selected' : '') + '>' + SMMK[k] + '</option>').join('') + '</select></div></div>'
+    + '<div class="form-group"><label>বিবরণ</label><textarea id="sv-desc" class="clean-input" rows="2">' + esc(sx.description || '') + '</textarea></div>'
+    + '<div class="form-group"><label>প্যাকেজ (পরিমাণ ও দাম)</label><div id="sv-pkgs">' + pkgs.map((p, i) => smmPkgRow(p, i)).join('') + '</div>'
+    + '<button class="action-btn btn-secondary block-btn" style="padding:7px;font-size:.74rem" onclick="smmAddPkg()"><i class="fas fa-plus"></i> প্যাকেজ যোগ</button></div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="form-group" style="flex:1"><label>ইউনিট দর</label><input id="sv-unit" class="clean-input" type="number" step="0.01" value="' + (sx.pricePerUnit || '') + '"></div>'
+    + '<div class="form-group" style="flex:1"><label>মিন পরিমাণ</label><input id="sv-min" class="clean-input" type="number" value="' + (sx.minQty || '') + '"></div>'
+    + '<div class="form-group" style="flex:1"><label>ম্যাক্স</label><input id="sv-max" class="clean-input" type="number" value="' + (sx.maxQty || '') + '"></div></div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="form-group" style="flex:1"><label>ওয়ারেন্টি</label><input id="sv-warranty" class="clean-input" value="' + esc(sx.warrantyLabel || '') + '" placeholder="৩০ দিন রিফিল"></div>'
+    + '<div class="form-group" style="flex:1"><label>ডেলিভারি সময়</label><input id="sv-time" class="clean-input" value="' + esc(sx.deliveryTime || '') + '" placeholder="০–২৪ ঘণ্টা"></div></div>'
+    + '<div class="form-group"><label>ইনস্ট্যান্ট ডেলিভারি লিংক (ঐচ্ছিক)</label><input id="sv-instant" class="clean-input" value="' + esc(sx.instantLink || '') + '" placeholder="https://... (অর্ডার সাথে সাথে কমপ্লিট)"></div>'
+    + '<div class="form-group"><label>ইউজারের জন্য নির্দেশনা হিন্ট</label><input id="sv-hint" class="clean-input" value="' + esc(sx.noteHint || '') + '" placeholder="যেমন: পেজ পাবলিক রাখুন"></div>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-asktarget" ' + (sx.askTarget !== false ? 'checked' : '') + '> টার্গেট লিংক চাইবে</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-requirenote" ' + (sx.requireNote === true ? 'checked' : '') + '> নির্দেশনা বাধ্যতামূলক</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-public" ' + (sx.isPublic !== false ? 'checked' : '') + '> ইউজারদের দেখাবে (পাবলিক)</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:10px"><input type="checkbox" id="sv-popular" ' + (sx.popular === true ? 'checked' : '') + '> "জনপ্রিয়" ব্যাজ</label>'
+    + '<button class="action-btn btn-success block-btn" style="padding:12px" onclick="smmSvcSave(' + (id ? "'" + id + "'" : 'null') + ')"><i class="fas fa-save"></i> সেভ করুন</button>'
+    + '</div></div>';
+  const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
+}
+window.smmAdmForm = smmAdmForm;
+const SMMK = { follower: 'ফলোয়ার', like: 'লাইক', view: 'ভিউ', subscribe: 'সাবস্ক্রাইবার', comment: 'কমেন্ট', share: 'শেয়ার', reaction: 'রিঅ্যাকশন', member: 'মেম্বার', watchtime: 'ওয়াচটাইম' };
+let SMMPKGN = 0;
+function smmPkgRow(p, i) {
+  const idx = i === undefined ? 'n' + (SMMPKGN++) : i;
+  return '<div class="sv-pkg" data-i="' + idx + '" style="display:flex;gap:5px;margin-bottom:5px">'
+    + '<input class="clean-input sv-qty" style="flex:1;margin:0;padding:7px;font-size:.78rem" type="number" placeholder="পরিমাণ" value="' + (p.qty || '') + '">'
+    + '<input class="clean-input sv-price" style="flex:1;margin:0;padding:7px;font-size:.78rem" type="number" step="0.01" placeholder="দাম" value="' + (p.price || '') + '">'
+    + '<button class="modal-close-btn" style="flex:0 0 30px" onclick="this.parentNode.remove()"><i class="fas fa-times"></i></button>'
+    + '</div>';
+}
+window.smmPkgRow = smmPkgRow;
+function smmAddPkg() { const box = $('sv-pkgs'); if (box) box.insertAdjacentHTML('beforeend', smmPkgRow({}, undefined)); }
+window.smmAddPkg = smmAddPkg;
+function smmSvcClose() { const m = $('smm-svc-modal'); if (m) m.parentNode.remove(); }
+window.smmSvcClose = smmSvcClose;
+
+async function smmSvcSave(id) {
+  const g = k => ($(k) || {}).value || '';
+  const packages = Array.from(document.querySelectorAll('#sv-pkgs .sv-pkg')).map(row => ({
+    qty: parseInt(row.querySelector('.sv-qty').value || 0, 10),
+    price: parseFloat(row.querySelector('.sv-price').value || 0),
+  })).filter(p => p.qty > 0 && p.price > 0);
+  const service = {
+    name: g('sv-name'), platform: g('sv-platform'), kind: g('sv-kind'), description: g('sv-desc'),
+    packages, pricePerUnit: parseFloat(g('sv-unit') || 0), minQty: parseInt(g('sv-min') || 0, 10), maxQty: parseInt(g('sv-max') || 0, 10),
+    warrantyLabel: g('sv-warranty'), deliveryTime: g('sv-time'), instantLink: g('sv-instant'), noteHint: g('sv-hint'),
+    askTarget: !!($('sv-asktarget') || {}).checked, requireNote: !!($('sv-requirenote') || {}).checked,
+    isPublic: !!($('sv-public') || {}).checked, popular: !!($('sv-popular') || {}).checked,
+  };
+  if (!service.name) return toast('নাম দিন');
+  try {
+    await api('adminSaveSmmService', { id: id || undefined, service });
+    smmSvcClose(); toast('✅ সার্ভিস সেভ হয়েছে'); smmAdmServices();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmSvcSave = smmSvcSave;
+
+/* ── SMM সেটিংস (পাবলিক অন-অফ, ভূমিকা, নোট) ── */
+async function smmAdmSettings() {
+  const body = $('smm-adm-body'); if (!body) return;
+  let cfg = {};
+  try { const j = await api('store'); cfg = j; } catch (e) {}
+  body.innerHTML = '<div class="premium-card">'
+    + '<h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-sliders"></i> SMM সার্ভিস সেটিংস</h3>'
+    + '<label style="display:flex;gap:8px;align-items:center;font-size:.8rem;margin-bottom:10px"><input type="checkbox" id="smm-en" ' + (cfg.smmEnabled !== false ? 'checked' : '') + '> পুরো SMM সেকশন চালু (বন্ধ করলে ট্যাব খালি দেখাবে)</label>'
+    + '<div class="form-group"><label>ভূমিকা / নিয়ম (ইউজার SMM পেজে দেখবে)</label><textarea id="smm-intro-txt" class="clean-input" rows="4">' + esc(cfg.smmIntro || '') + '</textarea></div>'
+    + '<div class="form-group"><label>অর্ডারের পর নোটিশ</label><input id="smm-notice" class="clean-input" value="' + esc(cfg.smmNotice || '') + '"></div>'
+    + '<button class="action-btn btn-success block-btn" style="padding:12px" onclick="smmSaveSettings()"><i class="fas fa-save"></i> সেভ করুন</button>'
+    + '<div style="font-size:.68rem;color:#9CA3AF;margin-top:8px;line-height:1.6">টিপস: সার্ভিস বন্ধ না করে শুধু "লুকানো" রাখলে পুরোনো অর্ডার কাজ চালিয়ে যাবে কিন্তু নতুন ইউজার দেখবে না।</div>'
+    + '</div>';
+}
+window.smmAdmSettings = smmAdmSettings;
+
+async function smmSaveSettings() {
+  try {
+    await api('adminSaveConfig', { config: {
+      smmEnabled: !!($('smm-en') || {}).checked,
+      smmIntro: ($('smm-intro-txt') || {}).value || '',
+      smmNotice: ($('smm-notice') || {}).value || '',
+    } });
+    toast('✅ SMM সেটিংস সেভ হয়েছে'); await loadStore();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmSaveSettings = smmSaveSettings;
+
 /* ── 🛡️ অ্যাডমিন রোল/পারমিশন অনুযায়ী মেনু লুকানো ── */
 const ADM_PERMS = {
   dash: [], orders: ['adminOrders'], deposits: ['adminDeposits'], withdrawals: ['adminWithdrawals'],
-  users: ['adminUsers'], products: ['saveProduct'], submissions: ['adminSubmissions'],
+  users: ['adminUsers'], products: ['saveProduct'], submissions: ['adminSubmissions'], smm: ['adminSmmServices'],
   settings: ['adminSaveConfig'], broadcast: ['adminBroadcast'], tickets: ['adminTickets'],
   payouts: ['adminPayouts'], earnings: ['adminUsers'], schedule: ['scheduleBroadcast'],
   marketing: ['abStats'], features: ['adminSaveConfig'], roles: ['adminSetAdmins'], system: ['adminSaveConfig'],

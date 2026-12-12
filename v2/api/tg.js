@@ -163,6 +163,22 @@ module.exports = async (req, res) => {
       if (cb.data === 'guide') payload = { text: guideText(cCfg), reply_markup: shopMsgKb(cCfg, cHost) };
       else if (cb.data === 'rules') payload = { text: rulesText(cCfg), reply_markup: shopMsgKb(cCfg, cHost) };
       else if (cb.data === 'myorders') payload = { text: await ordersText(cUid, cCfg), reply_markup: shopMsgKb(cCfg, cHost) };
+      else if (cb.data === 'mysmm') {
+        const mine = AP.listOf(await L.db.get('smm_orders').catch(() => null))
+          .filter(o => String(o.userId) === String(cUid))
+          .sort((a, b) => AP.num(b.timestamp) - AP.num(a.timestamp)).slice(0, 8);
+        const cur = cCfg.currencySymbol || '৳';
+        const lbl = { pending: 'পেন্ডিং', processing: 'প্রসেসিং', inprogress: 'চলছে', completed: 'সম্পন্ন', partial: 'আংশিক', rejected: 'বাতিল', refunded: 'রিফান্ড' };
+        const body = mine.length
+          ? mine.map(o => '• <b>' + AP.clean(o.serviceName, 40) + '</b> — ' + (lbl[o.status] || o.status)
+              + '\n   ' + AP.num(o.qty) + 'টি · ' + cur + AP.num(o.amount) + ' · প্রোগ্রেস ' + AP.num(o.progress) + '/' + AP.num(o.qty)).join('\n\n')
+          : 'এখনো কোনো SMM অর্ডার নেই।';
+        payload = {
+          text: '<b>📣 আমার SMM অর্ডার</b>\n━━━━━━━━━━━━━━━━━━\n\n' + body
+            + '\n\n<i>প্রতিটি ধাপে এখানেই আপডেট পাবেন।</i>',
+          reply_markup: { inline_keyboard: [[{ text: 'SMM সার্ভিস দেখুন', web_app: { url: AP.shopUrl(cCfg, cHost) } }]] },
+        };
+      }
       else if (cb.data === 'support') payload = { text: '<b>সাপোর্ট</b>\n\nনিচের যেকোনো একটায় চাপ দিন — সবই Telegram-এর ভেতরেই খুলবে।', reply_markup: await supportKeyboard(cCfg) };
       else payload = { text: 'বাটনটি কাজ করছে না — /start দিন।', reply_markup: shopMsgKb(cCfg, cHost) };
       await L.tgApi('sendMessage', Object.assign({ chat_id: cChat, parse_mode: 'HTML' }, payload));
@@ -325,6 +341,34 @@ module.exports = async (req, res) => {
         reply_markup: shopBtn,
       });
       return L.ok(res, { shop: true, count: top.length });
+    }
+
+    /* 📣 /smm — সোশ্যাল বুস্টিং সার্ভিসের তালিকা */
+    if (cmd === '/smm' || cmd === '/boost' || cmd === '/service' || cmd === '/services') {
+      if (cfg.smmEnabled === false) {
+        await L.tgApi('sendMessage', { chat_id: chatId, parse_mode: 'HTML',
+          text: '📣 SMM সার্ভিস এখন বন্ধ আছে। চালু হলে এখানেই জানিয়ে দেওয়া হবে।', reply_markup: shopBtn });
+        return L.ok(res, { smm: 'off' });
+      }
+      const svcs = AP.listOf(await L.db.get('smm_services').catch(() => null))
+        .filter(x => x && x.status !== 'off' && x.isPublic !== false)
+        .sort((a, b) => (parseInt(b.soldCount || 0, 10) - parseInt(a.soldCount || 0, 10)));
+      const cur = cfg.currencySymbol || '৳';
+      const lines = svcs.slice(0, 8).map(x => {
+        const pk = AP.listOf(x.packages).map(p => AP.num(p.qty) + ' → ' + cur + AP.num(p.price)).slice(0, 3).join('  ·  ');
+        return '• <b>' + AP.clean(x.name, 45) + '</b>\n   ' + (pk || (cur + AP.num(x.pricePerUnit) + ' / পিস'));
+      });
+      await L.tgApi('sendMessage', {
+        chat_id: chatId, parse_mode: 'HTML',
+        text: '<b>📣 SMM সার্ভিস</b> — সোশ্যাল বুস্টিং\n━━━━━━━━━━━━━━━━━━\n\n'
+          + (lines.length ? lines.join('\n\n') : 'এখনো কোনো সার্ভিস যোগ করা হয়নি।')
+          + '\n\n<i>ফলোয়ার · লাইক · ভিউ · সাবস্ক্রাইবার — অর্ডার দিলে প্রতিটি ধাপে আপডেট পাবেন।</i>',
+        reply_markup: { inline_keyboard: [
+          [{ text: '📣 SMM সার্ভিস দেখুন', web_app: { url: AP.shopUrl(cfg, host) } }],
+          [{ text: 'আমার SMM অর্ডার', callback_data: 'mysmm' }],
+        ] },
+      });
+      return L.ok(res, { smm: true, count: svcs.length });
     }
 
     /* 💰 /wallet — ব্যালেন্স ও ডিপোজিট */

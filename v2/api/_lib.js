@@ -386,10 +386,34 @@ async function createForumTopic(chatId, name) {
   return call('createForumTopic', { chat_id: String(chatId), name: String(name || 'Support').slice(0, 120) });
 }
 
+/* ═════════ অ্যাডমিনদের Telegram আইডি — need નોટિફિકેશનের জন্য ═════════
+   .env-এর ADMIN_TG_IDS + config.adminRoles (role থাকলে) + পুরোনো config.adminUids/owners
+   → ডুপ্লিকেট বাদ, প্রতিটা numeric id স্ট্রিং হিসেবে। */
+async function adminTgIds() {
+  const out = [];
+  const push = (v) => {
+    const n = String(v || '').replace(/^tg/, '').replace(/[^0-9]/g, '');
+    if (n && out.indexOf(n) === -1) out.push(n);
+  };
+  ENV.adminTgIds.forEach(push);
+  const cfg = await db.get('config').catch(() => null) || {};
+  const roles = cfg.adminRoles;
+  if (roles && typeof roles === 'object') {
+    Object.keys(roles).forEach(k => {
+      const r = roles[k];
+      if (r && typeof r === 'object' && r.role && r.role !== 'none') push(r.telegramId || r.tgId || k);
+    });
+  }
+  const uids = listish(cfg.adminUids) || listish(cfg.owners);
+  if (uids && typeof uids === 'object') Object.keys(uids).forEach(k => { if (uids[k]) push(k); });
+  return out;
+}
+function listish(v) { return v && typeof v === 'object' ? v : null; }
+
 module.exports = {
   ENV, send, ok, fail, readBody,
   db, googleAccessToken, serviceAccount,
   verifyInitData, legacyPassword, createCustomToken, customTokenSession, emailPasswordSession, adminSession,
   tgApi, createForumTopic, loginTelegram, upsertUser, isAdmin, verifyIdToken,
-  verifiedAdminNodes, adminIdentity, adminRole, permsOf, canDo, ROLE_PERMS,
+  verifiedAdminNodes, adminIdentity, adminRole, permsOf, canDo, ROLE_PERMS, adminTgIds,
 };

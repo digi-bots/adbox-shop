@@ -57,6 +57,30 @@ module.exports = async (req, res) => {
     ];
   }
   if (!cfg.currencySymbol) patch.currencySymbol = '৳';
+  /* 📣 SMM — ডিফল্ট ৩টি সার্ভিস (অ্যাডমিন এডিট/ডিলিট করতে পারবেন) */
+  const smmExisting = await L.db.get('smm_services').catch(() => null);
+  if (!smmExisting) {
+    patch.__smmSeed = [
+      { name: 'ফেসবুক পেজ ফলোয়ার', platform: 'facebook', kind: 'follower', status: 'active', isPublic: true,
+        description: 'রিয়েল ফলোয়ার, ধীরে ডেলিভারি — পেজ পাবলিক থাকতে হবে।',
+        packages: [{ qty: 1000, price: 200 }, { qty: 5000, price: 900 }, { qty: 10000, price: 1700 }],
+        minQty: 500, maxQty: 20000, startCount: 0, warrantyLabel: '৩০ দিন রিফিল', deliveryTime: '০–২৪ ঘণ্টা' },
+      { name: 'ইউটিউব ভিউ', platform: 'youtube', kind: 'view', status: 'active', isPublic: true,
+        description: 'নন-ড্রপ ভিউ, দ্রুত শুরু।',
+        packages: [{ qty: 1000, price: 100 }, { qty: 5000, price: 450 }],
+        minQty: 1000, maxQty: 100000, startCount: 0, warrantyLabel: '', deliveryTime: '০–৬ ঘণ্টা' },
+      { name: 'টেলিগ্রাম চ্যানেল মেম্বার', platform: 'telegram', kind: 'member', status: 'active', isPublic: true,
+        description: 'রিয়েল মেম্বার — চ্যানেল পাবলিক থাকতে হবে।',
+        packages: [{ qty: 1000, price: 350 }],
+        minQty: 500, maxQty: 50000, startCount: 0, warrantyLabel: '৭ দিন', deliveryTime: '০–১২ ঘণ্টা' },
+    ];
+  }
+  if (patch.__smmSeed) {
+    for (const svc of patch.__smmSeed) {
+      await L.db.push('smm_services', Object.assign({ createdAt: Date.now(), soldCount: 0 }, svc)).catch(() => {});
+    }
+    delete patch.__smmSeed;
+  }
   if (Object.keys(patch).length) await L.db.update('config', patch).catch(() => {});
   return L.ok(res, { seeded: DEMO.length, config: Object.keys(patch) });
 };
