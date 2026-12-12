@@ -21,13 +21,61 @@ const now = () => Date.now();
 /* ═════════ ২৫) 🧩 ডিজিটাল প্রোডাক্টের ধরন ═════════
    ভিসিসি · এআই টুল · এআই অ্যাপ · সাবস্ক্রিপশন · গিফট কার্ড · সিভি — সবগুলোই
    একই প্রোডাক্ট স্ট্রাকচারে চলে, শুধু serviceType দিয়ে চেনা যায় (ব্যাজ/আইকন/ফিল্টার)। */
-const SERVICE_TYPES = ['script', 'subscription', 'vcc', 'giftcard', 'aitool', 'aiapp', 'cv', 'course', 'ebook', 'account', 'game', 'other'];
+const SERVICE_TYPES = ['script', 'subscription', 'vcc', 'giftcard', 'aitool', 'aiapp', 'cv', 'course', 'ebook',
+  'account', 'game', 'license', 'vpn', 'hosting', 'design', 'video', 'photo', 'writing', 'social', 'panel',
+  'topup', 'software', 'plugin', 'support', 'other'];
 const SERVICE_LABELS = {
   script: 'স্ক্রিপ্ট', subscription: 'সাবস্ক্রিপশন', vcc: 'ভিসিসি / কার্ড',
   giftcard: 'গিফট কার্ড', aitool: 'এআই টুল', aiapp: 'এআই অ্যাপ', cv: 'সিভি / ই-সিভি',
-  course: 'কোর্স', ebook: 'ইবুক / টেমপ্লেট', account: 'অ্যাকাউন্ট', game: 'গেম টপ-আপ', other: 'অন্যান্য',
+  course: 'কোর্স', ebook: 'ইবুক / টেমপ্লেট', account: 'অ্যাকাউন্ট', game: 'গেম টপ-আপ',
+  license: 'লাইসেন্স কি', vpn: 'VPN / সিকিউরিটি', hosting: 'হোস্টিং / ডোমেইন', design: 'ডিজাইন সার্ভিস',
+  video: 'ভিডিও / এডিটিং', photo: 'ফটো এডিট', writing: 'লেখা / কনটেন্ট', social: 'সোশ্যাল সার্ভিস',
+  panel: 'প্যানেল / টুল এক্সেস', topup: 'মোবাইল রিচার্জ', software: 'সফটওয়্যার', plugin: 'প্লাগইন / এক্সটেনশন',
+  support: 'সেটআপ সাপোর্ট', other: 'অন্যান্য',
+};
+/* ক্যাটালগ গ্রুপ — অ্যাডমিন এক চাপে একটা গোটা ধরন চালু/বন্ধ করতে পারবেন */
+const TYPE_GROUPS = {
+  ai: ['aitool', 'aiapp'],
+  design: ['design', 'video', 'photo', 'cv'],
+  subs: ['subscription', 'account'],
+  card: ['vcc', 'giftcard'],
+  game: ['game', 'topup'],
+  learn: ['course', 'ebook'],
+  biz: ['hosting', 'license', 'software', 'plugin', 'panel'],
+  svc: ['writing', 'social', 'support', 'script'],
+  sec: ['vpn'],
+};
+const groupOfType = (t) => {
+  const k = Object.keys(TYPE_GROUPS).find(g => TYPE_GROUPS[g].indexOf(String(t)) !== -1);
+  return k || 'other';
 };
 const svcType = (v) => (SERVICE_TYPES.indexOf(String(v || '')) !== -1 ? String(v) : 'other');
+
+/* ═════════ ২৭) 🎛 ক্যাটালগ কন্ট্রোল — কোন ধরন/গ্রুপ চালু, কোনটা নিষিদ্ধ ═════════
+   config.catalogOff = { vcc: true, group_ai: true }   → বন্ধ
+   config.catalogBlocked = { vcc: true }               → পুরো নিষিদ্ধ (অ্যাডমিনও নতুন প্রোডাক্ট বানাতে পারবে না)
+   পুরোনো ফ্ল্যাগ: config.hideTypes = [...] (কম্প্যাটিবল) */
+function catalogState(cfg) {
+  cfg = cfg || {};
+  const off = {};
+  const blocked = {};
+  const addAll = (obj, target) => {
+    if (!obj) return;
+    if (Array.isArray(obj)) { obj.forEach(k => { target[k] = true; }); return; }
+    Object.keys(obj).forEach(k => { if (obj[k]) target[k] = true; });
+  };
+  addAll(cfg.catalogOff, off);
+  addAll(cfg.catalogBlocked, blocked);
+  addAll(cfg.hideTypes, off);
+  return { off, blocked };
+}
+const typeEnabled = (cfg, t) => {
+  const st = catalogState(cfg);
+  const k = svcType(t);
+  if (st.blocked[k] || st.blocked[groupOfType(k)]) return false;
+  if (st.off[k] || st.off[groupOfType(k)]) return false;
+  return true;
+};
 
 async function cfgGet() { return (await db.get('config').catch(() => null)) || {}; }
 
@@ -129,7 +177,13 @@ async function publicStore() {
     cfgGet(),
     db.get('feed').catch(() => null),
   ]);
-  const list = listOf(products).filter(p => p.status !== 'hidden' && p.status !== 'draft');
+  /* 🎛 বন্ধ/নিষিদ্ধ ধরনের প্রোডাক্ট পাবলিক স্টোরে দেখায় না (ডেটা মুছে যায় না — আবার চালু করলেই ফিরে আসে) */
+  const st = catalogState(cfg);
+  const list = listOf(products).filter(p => p.status !== 'hidden' && p.status !== 'draft')
+    .filter(p => {
+      const k = svcType(p.serviceType);
+      return !(st.off[k] || st.off[groupOfType(k)] || st.blocked[k] || st.blocked[groupOfType(k)]);
+    });
   const nb = normBrand(cfg);   /* 🆕 ভুল/খালি ব্র্যান্ডিং ঠিক করে দেয় */
   const cats = cfg.categories
     ? (Array.isArray(cfg.categories) ? cfg.categories : Object.values(cfg.categories)).filter(Boolean)
@@ -153,6 +207,8 @@ async function publicStore() {
     withdrawMethods: cfg.withdrawMethodsList || cfg.withdrawMethods || [],
     minWithdraw: num(cfg.minWithdraw || 0),
     withdrawEnabled: cfg.withdrawSystemEnabled !== false,
+    depositEnabled: cfg.depositEnabled !== false,
+    sellerEnabled: cfg.sellerEnabled !== false,
     support: cfg.supportLink || '',
     sellerFeePct: num(cfg.sellerPlatformFee || 20),
     directCommission: num(cfg.directCommission || 0),
@@ -160,6 +216,11 @@ async function publicStore() {
     referralCoupons: cfg.referralCoupons || [],
     flashSale: cfg.flashSale || null,
     smmEnabled: cfg.smmEnabled !== false,
+    catalog: {
+      types: SERVICE_TYPES, labels: SERVICE_LABELS, groups: TYPE_GROUPS,
+      off: catalogState(cfg).off, blocked: catalogState(cfg).blocked,
+      enabled: SERVICE_TYPES.filter(t => typeEnabled(cfg, t)),
+    },
     smmIntro: safeHtml(clean(cfg.smmIntro, 800)),
     smmNotice: clean(cfg.smmNotice, 200),
     features: cfg.features || {},
@@ -182,6 +243,7 @@ async function publicStore() {
       extraInfoRequired: safeHtml(p.extraInfoRequired || ''),
       /* 🆕 ডিজিটাল ধরন + প্ল্যান + স্টক */
       serviceType: svcType(p.serviceType),
+      typeGroup: groupOfType(svcType(p.serviceType)),
       serviceLabel: SERVICE_LABELS[svcType(p.serviceType)],
       planLabel: clean(p.planLabel, 40),
       warrantyLabel: clean(p.warrantyLabel, 40),
@@ -295,6 +357,12 @@ async function buy(uid, body) {
   const productId = clean(body.productId, 80);
   const product = await db.get('products/' + productId).catch(() => null);
   if (!product) return { error: 'প্রোডাক্ট পাওয়া যায়নি' };
+
+  /* 🎛 বন্ধ/নিষিদ্ধ ধরনে নতুন অর্ডার হয় না */
+  const _bcfg = await cfgGet();
+  if (!typeEnabled(_bcfg, product.serviceType)) {
+    return { error: 'এই ধরনের প্রোডাক্ট এখন বন্ধ আছে — শিগগিরই চালু হবে', typeDisabled: true };
+  }
 
   /* 🆕 স্টক ট্র্যাক করা প্রোডাক্ট (ভিসিসি/গিফট কার্ড) — স্টক শেষ হলে অর্ডার নয় */
   const stockTracked = product.stockTracked === true;
@@ -500,6 +568,9 @@ async function depositRequest(uid, body) {
   /* ⛔ ব্যান/সাসপেন্ড গার্ড */
   const _blk = await assertAllowed(uid, 'deposit');
   if (_blk && _blk.error) return _blk;
+  /* 🎛 মাস্টার সুইচ: ডিপোজিট বন্ধ হলে কিউতে ঢুকবে না */
+  const _cfgD = await cfgGet();
+  if (_cfgD.depositEnabled === false && !(await L.isAdmin(uid))) return { error: 'ডিপোজিট এখন বন্ধ আছে — শিগগিরই চালু হবে', depositOff: true };
 
   const amount = money(body.amount), trx = clean(body.trxId, 60) || 'Not Required';
   const method = clean(body.method, 40) || 'Manual';
@@ -635,6 +706,10 @@ const PRODUCT_FIELDS = ['title', 'description', 'regularPrice', 'discountPrice',
 
 async function sellerSubmit(uid, body) {
   const p = body.product || {};
+  /* 🎛 সেলার সিস্টেম বন্ধ থাকলে জমা নেওয়া হয় না */
+  const _cfgS = await cfgGet();
+  if (_cfgS.sellerEnabled === false) return { error: 'সেলার সিস্টেম এখন বন্ধ আছে — পরে আবার চেষ্টা করুন', sellerOff: true };
+  if (!typeEnabled(_cfgS, p.serviceType || p.category)) return { error: 'এই ধরনের প্রোডাক্ট এখন বন্ধ আছে', typeDisabled: true };
   if (!clean(p.title)) return { error: 'প্রোডাক্টের নাম দিন' };
   if (!num(p.regularPrice)) return { error: 'দাম দিন' };
   if (!clean(p.deliveryLink)) return { error: 'ডেলিভারি লিংক দিন' };
@@ -656,6 +731,15 @@ async function sellerSubmit(uid, body) {
 async function saveProduct(uid, isAdminUser, body) {
   const p = body.product || {};
   if (!clean(p.title)) return { error: 'প্রোডাক্টের নাম দিন' };
+  /* 🎛 নিষিদ্ধ ধরনে নতুন প্রোডাক্ট বানানো যায় না (পুরোনো এডিট করা যায়) */
+  if (!body.id) {
+    const _c = await cfgGet();
+    const _st = catalogState(_c);
+    const _t = svcType(p.serviceType);
+    if (_st.blocked[_t] || _st.blocked[groupOfType(_t)]) {
+      return { error: '"' + SERVICE_LABELS[_t] + '" ধরনটি নিষিদ্ধ করা আছে — আগে ক্যাটালগ থেকে ছাড় দিন', typeBlocked: true };
+    }
+  }
   const rec = {
     title: clean(p.title, 120), description: safeHtml(clean(p.description, 3000)),
     regularPrice: money(p.regularPrice), discountPrice: money(p.discountPrice),
@@ -973,7 +1057,8 @@ async function adminSaveConfig(body) {
     'maintenance', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'maintenanceUntil',
     'maintenanceAllowAdmin', 'maintenanceTesters', 'maintenanceAt', 'maintenanceBy',
     'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId',
-    'smmEnabled', 'smmIntro', 'smmNotice', 'smmMinOrder', 'smmAutoStart', 'smmSupportNote'];
+    'smmEnabled', 'smmIntro', 'smmNotice', 'smmMinOrder', 'smmAutoStart', 'smmSupportNote',
+    'catalogOff', 'catalogBlocked', 'hideTypes'];
   const patch = {};
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
   if (body.config && body.config.features) patch.features = Object.assign({}, cfg.features || {}, body.config.features);
@@ -2514,6 +2599,78 @@ async function adminUserList(actorUid, body) {
 
 
 
+
+/* ═════════ ২৮) 🎛 ক্যাটালগ কন্ট্রোল — অ্যাডমিন endpoints ═════════ */
+async function adminCatalog() {
+  const cfg = await cfgGet();
+  const st = catalogState(cfg);
+  const products = listOf(await db.get('products').catch(() => null));
+  const perType = {};
+  SERVICE_TYPES.forEach(t => { perType[t] = 0; });
+  products.forEach(p => { const k = svcType(p.serviceType); perType[k] = (perType[k] || 0) + 1; });
+  const groupState = {};
+  Object.keys(TYPE_GROUPS).forEach(g => {
+    const anyBlocked = TYPE_GROUPS[g].some(t => st.blocked[t]);
+    const anyOn = TYPE_GROUPS[g].some(t => !st.off[t] && !st.blocked[t]);
+    groupState[g] = { blocked: anyBlocked, enabled: anyOn && !anyBlocked, types: TYPE_GROUPS[g] };
+  });
+  return {
+    types: SERVICE_TYPES, labels: SERVICE_LABELS, groups: TYPE_GROUPS, groupState,
+    off: st.off, blocked: st.blocked, perType,
+    total: products.length,
+    master: {
+      smmEnabled: cfg.smmEnabled !== false,
+      maintenance: cfg.maintenance === true,
+      withdrawEnabled: cfg.withdrawSystemEnabled !== false,
+      depositEnabled: cfg.depositEnabled !== false,
+      sellerEnabled: cfg.sellerEnabled !== false,
+      featureFlags: cfg.features || {},
+    },
+  };
+}
+
+/* ধরন / গ্রুপ / মাস্টার সুইচ বদল */
+async function adminCatalogSet(uid, body) {
+  const cfg = await cfgGet();
+  const off = Object.assign({}, catalogState(cfg).off);
+  const blocked = Object.assign({}, catalogState(cfg).blocked);
+  const touched = [];
+
+  const key = clean(body.type || body.group, 40);
+  const op = String(body.op || body.mode || '');   /* off | on | block | unblock | toggle | group-off | group-on */
+  if (key) {
+    const isGroup = !!TYPE_GROUPS[key];
+    const k = isGroup ? key : svcType(key);
+    const setFlag = (map, v) => { if (v) map[k] = true; else delete map[k]; };
+    if (op === 'off' || op === 'toggle') {
+      const cur = !!(off[k] || blocked[k]);
+      setFlag(off, !cur); if (!cur) delete blocked[k];
+    } else if (op === 'on') { setFlag(off, false); setFlag(blocked, false); }
+    else if (op === 'block') { setFlag(blocked, true); setFlag(off, false); }
+    else if (op === 'unblock') { setFlag(blocked, false); }
+    else if (op === 'group-off') { setFlag(off, true); }
+    else if (op === 'group-on') { setFlag(off, false); setFlag(blocked, false); }
+    else return { error: 'অজানা কাজ: ' + op };
+    touched.push((isGroup ? 'গ্রুপ ' : '') + (SERVICE_LABELS[k] || key));
+  }
+
+  /* মাস্টার সুইচগুলোও একই কল থেকে */
+  const patch = { catalogOff: off, catalogBlocked: blocked };
+  if (body.smmEnabled !== undefined) patch.smmEnabled = body.smmEnabled === true;
+  if (body.withdrawEnabled !== undefined) patch.withdrawSystemEnabled = body.withdrawEnabled === true;
+  if (body.depositEnabled !== undefined) patch.depositEnabled = body.depositEnabled === true;
+  if (body.sellerEnabled !== undefined) patch.sellerEnabled = body.sellerEnabled === true;
+  if (body.maintenance !== undefined) {
+    patch.maintenance = body.maintenance === true;
+    patch.maintenanceAt = now(); patch.maintenanceBy = uid;
+    if (!body.maintenance) patch.maintenanceUntil = 0;
+  }
+
+  await db.update('config', patch);
+  await audit(uid, 'catalogSet', { key, op, touched, master: Object.keys(patch).filter(x => x.startsWith('deposit') || x.startsWith('withdraw') || x.startsWith('seller') || x === 'smmEnabled' || x === 'maintenance') });
+  return { ok: true, touched, off, blocked };
+}
+
 /* ═════════ ২৬) 📣 SMM সার্ভিস — সোশ্যাল বুস্টিং ═════════
    ভিসিসি/সাবস্ক্রিপশনের পাশাপাশি SMM: ফলোয়ার, লাইক, ভিউ, সাবস্ক্রাইবার, কমেন্ট।
    দুটো ফ্লো:
@@ -3375,7 +3532,7 @@ async function boostSales(uid, body) {
 
 /* ───────────────────── ROUTER ───────────────────── */
 /* এরর-এর সাথে দরকারি ফ্ল্যাগগুলোও ক্লায়েন্টে পাঠাই (স্টক শেষ / মেইনটেন্যান্স / ব্যান) */
-const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate'];
+const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate', 'typeDisabled', 'typeBlocked', 'depositOff', 'sellerOff'];
 const out = (res, x) => {
   if (x && x.error) {
     const extra = {};
@@ -3470,6 +3627,8 @@ module.exports = async (req, res) => {
       case 'adminSmmUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmUpdate(uid, body)); }
       case 'adminSmmDelete': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmDelete(uid, body)); }
       case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
+      case 'adminCatalog': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCatalog()); }
+      case 'adminCatalogSet': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCatalogSet(uid, body)); }
       /* 🆕 একাধিক সোর্স সাইট + অটো সংগ্রহ */
       case 'adminSources': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSources(uid, body)); }
       case 'autoCollect': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await autoCollect(body)); }

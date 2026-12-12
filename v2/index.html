@@ -557,6 +557,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <button class="adm-nav" data-at="products" onclick="admTab('products',this)"><i class="fas fa-box"></i> প্রোডাক্ট</button>
         <button class="adm-nav" data-at="submissions" onclick="admTab('submissions',this)"><i class="fas fa-store"></i> সেলার</button>
         <button class="adm-nav" data-at="smm" onclick="admTab('smm',this)"><i class="fas fa-bullhorn"></i> SMM</button>
+        <button class="adm-nav" data-at="catalog" onclick="admTab('catalog',this)"><i class="fas fa-sliders"></i> ক্যাটালগ</button>
         <button class="adm-nav" data-at="settings" onclick="admTab('settings',this)"><i class="fas fa-gear"></i> সেটিংস</button>
         <button class="adm-nav" data-at="broadcast" onclick="admTab('broadcast',this)"><i class="fas fa-bullhorn"></i> ব্রডকাস্ট</button>
         <button class="adm-nav" data-at="tickets" onclick="admTab('tickets',this)"><i class="fas fa-headset"></i> টিকেট</button>
@@ -585,6 +586,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
           <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
           <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
           <button class="tab-btn" data-at="smm" onclick="admTab('smm',this)">SMM</button>
+          <button class="tab-btn" data-at="catalog" onclick="admTab('catalog',this)">ক্যাটালগ</button>
           <button class="tab-btn" data-at="settings" onclick="admTab('settings',this)">সেটিংস</button>
           <button class="tab-btn" data-at="broadcast" onclick="admTab('broadcast',this)">ব্রডকাস্ট</button>
           <button class="tab-btn" data-at="tickets" onclick="admTab('tickets',this)">টিকেট</button>
@@ -602,7 +604,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div id="admBody">
       <div id="a-dash"></div><div id="a-orders" class="hide"></div><div id="a-deposits" class="hide"></div>
       <div id="a-withdrawals" class="hide"></div><div id="a-users" class="hide"></div>
-      <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div>
+      <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div><div id="a-catalog" class="hide"></div>
       <div id="a-settings" class="hide"></div><div id="a-broadcast" class="hide"></div>
       <div id="a-tickets" class="hide"></div><div id="a-payouts" class="hide"></div>
       <div id="a-earnings" class="hide"></div><div id="a-schedule" class="hide"></div>
@@ -1456,9 +1458,14 @@ let activeCat = 'all';
 function renderCategories() {
   const cats = S.store.categories || [];
   let html = '<li class="cat-item active" onclick="filterCat(\'all\',this)"><i class="fas fa-layer-group"></i> সব</li>';
+  const catCfg = (S.store && S.store.catalog) || {};
+  const offMap = catCfg.off || {}, blockedMap = catCfg.blocked || {};
   cats.forEach(c => {
     if (!c) return;
-    html += '<li class="cat-item" onclick="filterCat(\'' + esc(c.id || c.name) + '\',this)">' + esc(c.name || c.id) + '</li>';
+    const cid = c.id || c.name;
+    /* 🎛 বন্ধ/নিষিদ্ধ ধরনের ক্যাটাগরি দেখাই না */
+    if (offMap[cid] || blockedMap[cid]) return;
+    html += '<li class="cat-item" onclick="filterCat(\'' + esc(cid) + '\',this)">' + esc(c.name || cid) + '</li>';
   });
   $('category-list').innerHTML = html;
 }
@@ -1483,12 +1490,32 @@ const SVC = {
   ebook:      { t: 'ইবুক / টেমপ্লেট', i: 'fa-book-open',          c: '#A3E635' },
   account:    { t: 'অ্যাকাউন্ট',     i: 'fa-key',                c: '#F97316' },
   game:       { t: 'গেম টপ-আপ',     i: 'fa-gamepad',            c: '#818CF8' },
+  license:    { t: 'লাইসেন্স কি',    i: 'fa-key',                c: '#FB923C' },
+  vpn:        { t: 'VPN / সিকিউরিটি', i: 'fa-shield-halved',     c: '#22D3EE' },
+  hosting:    { t: 'হোস্টিং / ডোমেইন', i: 'fa-server',            c: '#A78BFA' },
+  design:     { t: 'ডিজাইন সার্ভিস', i: 'fa-pen-nib',            c: '#F472B6' },
+  video:      { t: 'ভিডিও / এডিটিং', i: 'fa-film',               c: '#FB7185' },
+  photo:      { t: 'ফটো এডিট',      i: 'fa-image',              c: '#FBBF24' },
+  writing:    { t: 'লেখা / কনটেন্ট', i: 'fa-pen',                c: '#34D399' },
+  social:     { t: 'সোশ্যাল সার্ভিস', i: 'fa-bullhorn',          c: '#60A5FA' },
+  panel:      { t: 'প্যানেল / টুল',  i: 'fa-sliders',            c: '#C084FC' },
+  topup:      { t: 'মোবাইল রিচার্জ', i: 'fa-mobile-screen',      c: '#4ADE80' },
+  software:   { t: 'সফটওয়্যার',     i: 'fa-compact-disc',       c: '#94A3B8' },
+  plugin:     { t: 'প্লাগইন',        i: 'fa-puzzle-piece',       c: '#FCA5A5' },
+  support:    { t: 'সেটআপ সাপোর্ট',  i: 'fa-headset',            c: '#7DD3FC' },
   other:      { t: 'ডিজিটাল',       i: 'fa-box',                c: '#94A3B8' },
 };
 function svcChip(type, small) {
   const m = SVC[type] || SVC.other;
   return '<span style="font-size:' + (small ? '.6rem' : '.66rem') + ';color:' + m.c + ';background:' + m.c + '1A;border:1px solid ' + m.c + '55;border-radius:6px;padding:2px 6px;display:inline-flex;align-items:center;gap:4px;line-height:1.3"><i class="fas ' + m.i + '"></i>' + m.t + '</span>';
 }
+const CATG = {
+  ai: { t: 'এআই', i: 'fa-wand-magic-sparkles' }, design: { t: 'ডিজাইন ও ক্রিয়েটিভ', i: 'fa-palette' },
+  subs: { t: 'সাবস্ক্রিপশন ও অ্যাকাউন্ট', i: 'fa-repeat' }, card: { t: 'কার্ড ও গিফট কার্ড', i: 'fa-credit-card' },
+  game: { t: 'গেম ও টপ-আপ', i: 'fa-gamepad' }, learn: { t: 'শিক্ষা', i: 'fa-graduation-cap' },
+  biz: { t: 'বিজনেস টুল', i: 'fa-briefcase' }, svc: { t: 'সার্ভিস', i: 'fa-hand-holding-heart' },
+  sec: { t: 'সিকিউরিটি', i: 'fa-shield-halved' }, other: { t: 'অন্যান্য', i: 'fa-box' },
+};
 function svcOptions(sel) {
   return Object.keys(SVC).map(k => '<option value="' + k + '"' + (String(sel) === k ? ' selected' : '') + '>' + SVC[k].t + '</option>').join('');
 }
@@ -2806,7 +2833,7 @@ window.switchSellerTab = switchSellerTab;
 
 /* ═════════ অ্যাডমিন ═════════ */
 function admTab(tab, el) {
-  ['dash','orders','deposits','withdrawals','users','products','submissions','smm','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
+  ['dash','orders','deposits','withdrawals','users','products','submissions','smm','catalog','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
     const e = $('a-' + x); if (e) e.classList.toggle('hide', x !== tab);
   });
   document.querySelectorAll('#adminTabs .tab-btn').forEach(b => b.classList.remove('active'));
@@ -2825,6 +2852,7 @@ function admTab(tab, el) {
   if (tab === 'products') admProducts();
   if (tab === 'submissions') admSubmissions();
   if (tab === 'smm') admSmm();
+  if (tab === 'catalog') admCatalog();
   if (tab === 'settings') admSettings().then(() => { try { bindBrandPreview(); } catch (e) {} });
   if (tab === 'broadcast') admBroadcast();
   if (tab === 'tickets') admTickets();
@@ -3169,10 +3197,127 @@ async function smmSaveSettings() {
 }
 window.smmSaveSettings = smmSaveSettings;
 
+
+/* ══════════════════ 🎛 ক্যাটালগ ও টগল কন্ট্রোল (অ্যাডমিন) ══════════════════ */
+let CATD = null;
+
+async function admCatalog() {
+  const box = $('a-catalog'); if (!box) return;
+  box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  let j;
+  try { j = await api('adminCatalog'); } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; return; }
+  CATD = j;
+  const off = j.off || {}, blk = j.blocked || {};
+  const master = j.master || {};
+  const sw = (id, on, label, hint, color) => '<div style="display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:11px;padding:10px;margin-bottom:7px">'
+    + '<div style="flex:1;min-width:0"><div style="font-size:.8rem;font-weight:700">' + label + '</div>'
+    + '<div style="font-size:.62rem;color:#9CA3AF;margin-top:2px">' + hint + '</div></div>'
+    + '<button onclick="catMaster(\'' + id + '\',' + (!on) + ')" style="flex:none;width:48px;height:26px;border-radius:99px;border:none;position:relative;background:' + (on ? (color || '#10B981') : '#334155') + ';cursor:pointer;transition:background .2s">'
+    + '<span style="position:absolute;top:3px;' + (on ? 'right:3px' : 'left:3px') + ';width:20px;height:20px;border-radius:99px;background:#fff;transition:all .2s"></span></button></div>';
+
+  let html = '<div class="premium-card" style="border-color:rgba(139,92,246,.4)">'
+    + '<h3 style="font-size:.92rem;margin-bottom:4px"><i class="fas fa-power-off" style="color:#A78BFA"></i> মাস্টার সুইচ</h3>'
+    + '<div style="font-size:.66rem;color:#9CA3AF;margin-bottom:9px">এক চাপে পুরো সেকশন চালু/বন্ধ — বন্ধ করলে অর্ডারও আটকে যায়</div>'
+    + sw('depositEnabled', master.depositEnabled, 'ডিপোজিট নেওয়া', 'বন্ধ হলে ইউজার টাকা জমা দিতে পারবে না', '#3B82F6')
+    + sw('withdrawEnabled', master.withdrawEnabled, 'উইথড্র', 'বন্ধ হলে কেউ টাকা তুলতে পারবে না', '#F59E0B')
+    + sw('smmEnabled', master.smmEnabled, 'SMM সার্ভিস', 'ফলোয়ার/লাইক/ভিউ সেকশন', '#F472B6')
+    + sw('sellerEnabled', master.sellerEnabled, 'সেলার (ইউজার প্রোডাক্ট জমা)', 'বন্ধ হলে সেলার নতুন প্রোডাক্ট পাঠাতে পারবে না', '#10B981')
+    + sw('maintenance', master.maintenance, 'মেইনটেন্যান্স মোড', 'পুরো সাইট বন্ধ (অ্যাডমিন ঢুকতে পারবে)', '#EF4444')
+    + '</div>';
+
+  html += '<div class="premium-card">'
+    + '<h3 style="font-size:.92rem;margin-bottom:4px"><i class="fas fa-layer-group" style="color:#60A5FA"></i> ধরন অনুযায়ী (' + j.types.length + 'টি)</h3>'
+    + '<div style="font-size:.66rem;color:#9CA3AF;margin-bottom:9px">বন্ধ = স্টোরে দেখাবে না, অর্ডারও হবে না (ডেটা মুছবে না) · <b style="color:#F87171">নিষিদ্ধ</b> = অ্যাডমিনও নতুন প্রোডাক্ট বানাতে পারবে না</div>';
+
+  /* গ্রুপ-ভিত্তিক ভিউ */
+  Object.keys(j.groups || {}).forEach(g => {
+    const types = j.groups[g];
+    const gs = (j.groupState || {})[g] || {};
+    const gname = (CATG[g] || {}).t || g;
+    html += '<div style="margin-bottom:11px;border:1px solid rgba(255,255,255,.08);border-radius:11px;overflow:hidden">'
+      + '<div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);padding:8px 10px">'
+      + '<i class="fas ' + ((CATG[g] || {}).i || 'fa-box') + '" style="color:#93C5FD"></i>'
+      + '<strong style="font-size:.78rem;flex:1">' + gname + '</strong>'
+      + '<span style="font-size:.6rem;color:#9CA3AF">' + types.filter(t => !off[t] && !blk[t]).length + '/' + types.length + ' চালু</span>'
+      + '<button onclick="catGroup(\'' + g + '\',' + (gs.enabled ? 'true' : 'false') + ')" style="font-size:.62rem;padding:4px 8px;border-radius:7px;border:1px solid rgba(255,255,255,.15);background:' + (gs.enabled ? 'rgba(239,68,68,.15)' : 'rgba(16,185,129,.15)') + ';color:' + (gs.enabled ? '#FCA5A5' : '#6EE7B7') + ';cursor:pointer">'
+      + (gs.enabled ? 'সব বন্ধ' : 'সব চালু') + '</button></div><div style="padding:7px 9px">';
+    types.forEach(t => {
+      const isOff = !!off[t], isBlk = !!blk[t];
+      const cnt = (j.perType || {})[t] || 0;
+      html += '<div style="display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)">'
+        + '<div style="flex:1;min-width:0"><span style="font-size:.74rem;' + (isOff || isBlk ? 'color:#64748B;text-decoration:line-through' : '') + '">' + ((SVC[t] || {}).t || t) + '</span>'
+        + '<span style="font-size:.58rem;color:#64748B;margin-left:5px">' + (cnt ? cnt + ' প্রোডাক্ট' : 'খালি') + '</span></div>'
+        + (isBlk ? '<span style="font-size:.56rem;color:#F87171;border:1px solid rgba(248,113,113,.4);border-radius:5px;padding:1px 4px">নিষিদ্ধ</span>' : '')
+        + '<button onclick="catSet(\'' + t + '\',' + (isOff || isBlk ? 'true' : 'false') + ')" style="flex:none;width:40px;height:22px;border-radius:99px;border:none;position:relative;background:' + (isOff || isBlk ? '#334155' : '#10B981') + ';cursor:pointer">'
+        + '<span style="position:absolute;top:2.5px;' + (isOff || isBlk ? 'left:2.5px' : 'right:2.5px') + ';width:17px;height:17px;border-radius:99px;background:#fff"></span></button>'
+        + '<button onclick="catBlock(\'' + t + '\',' + (!isBlk) + ')" title="নিষিদ্ধ" style="flex:none;padding:3px 6px;border-radius:6px;border:1px solid ' + (isBlk ? 'rgba(248,113,113,.5)' : 'rgba(255,255,255,.12)') + ';background:transparent;color:' + (isBlk ? '#F87171' : '#64748B') + ';font-size:.6rem;cursor:pointer"><i class="fas fa-ban"></i></button>'
+        + '</div>';
+    });
+    html += '</div></div>';
+  });
+  html += '</div>';
+
+  /* Feature flags — আগের ফিচারগুলোও এখান থেকেই */
+  const feats = master.featureFlags || {};
+  if (Object.keys(feats).length) {
+    html += '<div class="premium-card"><h3 style="font-size:.92rem;margin-bottom:8px"><i class="fas fa-toggle-on" style="color:#34D399"></i> ফিচার টগল</h3>';
+    Object.keys(feats).forEach(k => {
+      html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)">'
+        + '<span style="flex:1;font-size:.72rem">' + k + '</span>'
+        + '<button onclick="catFeature(\'' + k + '\',' + (!feats[k]) + ')" style="flex:none;width:40px;height:22px;border-radius:99px;border:none;position:relative;background:' + (feats[k] !== false ? '#10B981' : '#334155') + ';cursor:pointer">'
+        + '<span style="position:absolute;top:2.5px;' + (feats[k] !== false ? 'right:2.5px' : 'left:2.5px') + ';width:17px;height:17px;border-radius:99px;background:#fff"></span></button></div>';
+    });
+    html += '</div>';
+  }
+  box.innerHTML = html;
+}
+window.admCatalog = admCatalog;
+
+async function catSet(type, on) {
+  try { await api('adminCatalogSet', { type, op: on ? 'on' : 'off' }); toast(on ? '✅ চালু হয়েছে' : '🚫 বন্ধ হয়েছে'); admCatalog(); await loadStore(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.catSet = catSet;
+
+async function catBlock(type, block) {
+  if (block && !confirm((((SVC[type] || {}).t) || type) + ' — এই ধরনটি "নিষিদ্ধ" করবেন? অ্যাডমিনও নতুন প্রোডাক্ট বানাতে পারবে না।')) return;
+  try { await api('adminCatalogSet', { type, op: block ? 'block' : 'unblock' }); toast(block ? '⛔ নিষিদ্ধ করা হলো' : '✅ নিষেধ তুলে নেওয়া হলো'); admCatalog(); await loadStore(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.catBlock = catBlock;
+
+async function catGroup(g, currentlyOn) {
+  try {
+    await api('adminCatalogSet', { group: g, op: currentlyOn ? 'group-off' : 'group-on' });
+    toast(currentlyOn ? 'পুরো গ্রুপ বন্ধ' : 'পুরো গ্রুপ চালু'); admCatalog(); await loadStore();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.catGroup = catGroup;
+
+async function catMaster(key, val) {
+  if (key === 'maintenance' && val && !confirm('পুরো সাইট মেইনটেন্যান্সে দিবেন? ইউজার ঢুকতে পারবে না।')) return;
+  const body = {};
+  body[key] = val;
+  try {
+    await api('adminCatalogSet', body);
+    toast('✅ ' + (val ? 'চালু' : 'বন্ধ')); admCatalog();
+    if (key === 'maintenance') await loadStore();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.catMaster = catMaster;
+
+async function catFeature(key, val) {
+  try {
+    await api('adminSaveConfig', { config: { features: (function () { const o = {}; o[key] = val; return o; })() } });
+    toast('✅ ' + key + ' → ' + (val ? 'চালু' : 'বন্ধ')); admCatalog();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.catFeature = catFeature;
+
 /* ── 🛡️ অ্যাডমিন রোল/পারমিশন অনুযায়ী মেনু লুকানো ── */
 const ADM_PERMS = {
   dash: [], orders: ['adminOrders'], deposits: ['adminDeposits'], withdrawals: ['adminWithdrawals'],
-  users: ['adminUsers'], products: ['saveProduct'], submissions: ['adminSubmissions'], smm: ['adminSmmServices'],
+  users: ['adminUsers'], products: ['saveProduct'], submissions: ['adminSubmissions'], smm: ['adminSmmServices'], catalog: ['adminCatalog'],
   settings: ['adminSaveConfig'], broadcast: ['adminBroadcast'], tickets: ['adminTickets'],
   payouts: ['adminPayouts'], earnings: ['adminUsers'], schedule: ['scheduleBroadcast'],
   marketing: ['abStats'], features: ['adminSaveConfig'], roles: ['adminSetAdmins'], system: ['adminSaveConfig'],
