@@ -622,6 +622,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
             <small class="text-muted" style="font-size:.74rem"><i class="fas fa-shopping-cart"></i> <span id="modal-sold-count">0</span> বিক্রি</small>
           </div>
         </div>
+        <div id="modal-svc-meta" style="display:none;gap:5px;flex-wrap:wrap;margin:2px 0 10px"></div>
         <h4 style="font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px"><i class="fas fa-align-left text-primary"></i> বিবরণ</h4>
         <div id="modal-product-desc" class="desc-box">—</div>
         <div id="modal-seller-card" style="margin-top:12px"></div>
@@ -1442,6 +1443,25 @@ function filterCat(id, el) {
 }
 window.filterCat = filterCat;
 
+/* 🆕 ডিজিটাল ধরন (ভিসিসি / এআই টুল / অ্যাপ / সাবস্ক্রিপশন / গিফট কার্ড / সিভি) */
+const SVC = {
+  vcc:        { t: 'ভিসিসি / কার্ড', i: 'fa-credit-card',       c: '#60A5FA' },
+  aitool:     { t: 'এআই টুল',       i: 'fa-wand-magic-sparkles', c: '#A78BFA' },
+  aiapp:      { t: 'এআই অ্যাপ',     i: 'fa-robot',              c: '#F472B6' },
+  subscription: { t: 'সাবস্ক্রিপশন', i: 'fa-repeat',            c: '#34D399' },
+  giftcard:   { t: 'গিফট কার্ড',    i: 'fa-gift',               c: '#FBBF24' },
+  cv:         { t: 'সিভি / ই-সিভি', i: 'fa-file-lines',         c: '#38BDF8' },
+  script:     { t: 'স্ক্রিপ্ট',      i: 'fa-code',               c: '#94A3B8' },
+  other:      { t: 'ডিজিটাল',       i: 'fa-box',                c: '#94A3B8' },
+};
+function svcChip(type, small) {
+  const m = SVC[type] || SVC.other;
+  return '<span style="font-size:' + (small ? '.6rem' : '.66rem') + ';color:' + m.c + ';background:' + m.c + '1A;border:1px solid ' + m.c + '55;border-radius:6px;padding:2px 6px;display:inline-flex;align-items:center;gap:4px;line-height:1.3"><i class="fas ' + m.i + '"></i>' + m.t + '</span>';
+}
+function svcOptions(sel) {
+  return Object.keys(SVC).map(k => '<option value="' + k + '"' + (String(sel) === k ? ' selected' : '') + '>' + SVC[k].t + '</option>').join('');
+}
+
 function productCard(p) {
   const hasDis = p.discountPrice > 0 && p.discountPrice < p.regularPrice;
   const cat = (S.store.categories || []).find(c => String(c.id) === String(p.category));
@@ -1450,9 +1470,13 @@ function productCard(p) {
     + (cat && cat.tag ? '<span class="category-tag"><i class="fas fa-fire" style="margin-right:2px;color:#FCD34D"></i>' + esc(cat.tag) + '</span>' : '')
     + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<span style="font-size:2rem;color:#334155"><i class="fas fa-box"></i></span>')
     + (hasDis ? '<span class="sale-badge">Sale</span>' : '')
+    + (p.inStock === false ? '<div style="position:absolute;inset:0;background:rgba(2,6,23,.72);display:grid;place-items:center;font-size:.72rem;font-weight:800;color:#F87171;letter-spacing:.3px;white-space:nowrap"><span style="background:rgba(2,6,23,.85);border:1px solid rgba(248,113,113,.5);border-radius:7px;padding:4px 9px"><i class="fas fa-ban"></i> স্টক শেষ</span></div>' : '')
     + '</div>'
     + '<div class="product-info">'
     + '<h4 class="product-title">' + esc(p.title) + '</h4>'
+    + '<div style="margin:0 0 5px;display:flex;gap:4px;flex-wrap:wrap">' + (p.serviceType && p.serviceType !== 'other' ? svcChip(p.serviceType, true) : '')
+      + (p.planLabel ? '<span style="font-size:.6rem;color:#CBD5E1;background:rgba(255,255,255,.06);border-radius:6px;padding:2px 6px">' + esc(p.planLabel) + '</span>' : '')
+    + '</div>'
     + (p.sellerId ? '<div style="font-size:.68rem;color:#9CA3AF;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">by ' + esc(p.sellerName || 'Seller') + '</div>' : '')
     + '<div class="flex-between" style="align-items:flex-end">'
     + '<div>' + money(p.price) + (hasDis ? '<div style="font-size:.7rem;color:#9CA3AF;text-decoration:line-through">' + moneyPlain(p.regularPrice) + '</div>' : '') + '</div>'
@@ -1512,6 +1536,24 @@ function openProductModal(id) {
   $('modal-sold-count').textContent = p.soldCount || 0;
   $('modal-product-desc').innerHTML = p.description || 'বিবরণ নেই।';
 
+  /* 🆕 ধরন / প্ল্যান / ওয়ারেন্টি / স্টক */
+  const meta = $('modal-svc-meta');
+  if (meta) {
+    const bits = [svcChip(p.serviceType)];
+    if (p.planLabel) bits.push('<span style="font-size:.68rem;color:#CBD5E1;background:rgba(255,255,255,.06);border-radius:6px;padding:3px 7px"><i class="fas fa-layer-group" style="margin-right:3px"></i>' + esc(p.planLabel) + '</span>');
+    if (p.warrantyLabel) bits.push('<span style="font-size:.68rem;color:#34D399;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.35);border-radius:6px;padding:3px 7px"><i class="fas fa-shield-halved" style="margin-right:3px"></i>' + esc(p.warrantyLabel) + '</span>');
+    if (p.stockTracked) bits.push('<span style="font-size:.68rem;color:' + (p.inStock ? '#FBBF24' : '#F87171') + ';background:rgba(255,255,255,.05);border-radius:6px;padding:3px 7px"><i class="fas fa-cubes" style="margin-right:3px"></i>' + (p.inStock ? 'স্টকে আছে' : 'স্টক শেষ') + '</span>');
+    meta.innerHTML = bits.join(' ');
+    meta.style.display = 'flex';
+  }
+  const buyBtn = $('modal-buy-btn');
+  if (buyBtn) {
+    const out = p.inStock === false;
+    buyBtn.style.opacity = out ? '.5' : '';
+    buyBtn.innerHTML = out ? '<i class="fas fa-ban"></i> স্টক শেষ' : '<i class="fas fa-shopping-cart"></i> কিনুন';
+    buyBtn.onclick = out ? null : () => { closeProductModal(); openCheckoutModal(p); };
+  }
+
   const wl = S.user.wishlist || [];
   $('modal-wishlist-btn').innerHTML = wl.indexOf(p.id) !== -1 ? '<i class="fas fa-heart text-danger"></i>' : '<i class="far fa-heart"></i>';
   $('modal-wishlist-btn').onclick = () => toggleWishlist(p.id);
@@ -1526,7 +1568,7 @@ function openProductModal(id) {
     catch (e) { copyText(deep); }
   };
 
-  $('modal-buy-btn').onclick = () => { closeProductModal(); openCheckoutModal(p); };
+
 
   /* সেলার কার্ড + রিভিউ */
   $('modal-seller-card').innerHTML = p.sellerId
@@ -2494,6 +2536,8 @@ async function submitSellerProduct() {
     demoLink: $('sp-demo').value.trim(),
     description: $('sp-desc').value.trim(),
     deliveryLink: $('sp-delivery').value.trim(),
+    /* 🆕 ক্যাটাগরি = ধরন (vcc / aitool / aiapp / subscription / giftcard / cv / script) */
+    serviceType: $('sp-category').value,
   };
   if (!data.title) return toast('নাম দিন');
   if (!data.thumb) return toast('ছবির লিংক দিন');
@@ -3337,7 +3381,16 @@ function openProductForm(id) {
     + '<div style="display:flex;gap:9px">' + field('মূল দাম *', 'regularPrice', p.regularPrice, 'number') + field('ছাড়ের দাম', 'discountPrice', p.discountPrice, 'number') + '</div>'
     + field('ছবির লিংক', 'thumb', p.thumb)
     + field('ক্যাটাগরি', 'category', p.category)
+    + '<div style="display:flex;gap:9px">'
+    + '<div class="form-group" style="flex:1"><label>ধরন</label><select id="pf-serviceType" class="clean-input">' + svcOptions(p.serviceType) + '</select></div>'
+    + field('প্ল্যান (১ মাস / $10)', 'planLabel', p.planLabel)
+    + '</div>'
+    + '<div style="display:flex;gap:9px">'
+    + field('ওয়ারেন্টি (৭ দিন)', 'warrantyLabel', p.warrantyLabel)
     + field('স্টক', 'stock', p.stock, 'number')
+    + '</div>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin:-2px 0 9px">'
+    + '<input type="checkbox" id="pf-stockTracked" ' + (p.stockTracked ? 'checked' : '') + '> স্টক ট্র্যাক করো (ভিসিসি/গিফট কার্ডের মতো গোনা যায় — শেষ হলে অর্ডার বন্ধ)</label>'
     + field('ডেলিভারি লিংক (খালি রাখলেও চলবে)', 'deliveryLink', p.deliveryLink)
     + '<div style="font-size:.66rem;color:#9CA3AF;margin:-6px 0 8px;line-height:1.5">লিংক ফাঁকা রাখলে প্রোডাক্ট <b>ম্যানুয়াল ডেলিভারি</b> মোডে যাবে — ক্রেতা পেমেন্ট করলে অর্ডার অ্যাডমিন প্যানেলের "ডেলিভারি কিউ"তে জমা হবে, আপনি পরে লিংক বসিয়ে পাঠাবেন।</div>'
     + field('ডেমো লিংক', 'demoLink', p.demoLink)
@@ -3355,6 +3408,9 @@ async function saveProductForm(id) {
     regularPrice: parseFloat(g('regularPrice')) || 0, discountPrice: parseFloat(g('discountPrice')) || 0,
     thumb: g('thumb'), category: g('category'), stock: parseInt(g('stock') || 0, 10),
     deliveryLink: g('deliveryLink'), demoLink: g('demoLink'), status: 'active',
+    /* 🆕 ডিজিটাল ধরন */
+    serviceType: g('serviceType') || 'other', planLabel: g('planLabel'),
+    warrantyLabel: g('warrantyLabel'), stockTracked: !!($('pf-stockTracked') || {}).checked,
   };
   if (!product.title || !product.regularPrice) return toast('নাম ও দাম দিন');
   try {

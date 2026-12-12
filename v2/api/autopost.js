@@ -65,8 +65,12 @@ function productCard(p, cfg, opts) {
   if (cat) lines.push(clean(cat.name || cat.id, 40) + (cat.tag ? ' · ' + clean(cat.tag, 20) : ''));
   lines.push('');
   lines.push('মূল্য: <b>' + cur + price + '</b>' + (off > 0 ? '   <s>' + cur + reg + '</s>   <b>' + off + '% ছাড়</b>' : ''));
+  /* 🆕 ডিজিটাল প্রোডাক্টের তথ্য (ভিসিসি / এআই টুল / সাবস্ক্রিপশন / গিফট কার্ড / সিভি) */
+  if (p.planLabel) lines.push('প্ল্যান: <b>' + clean(p.planLabel, 40) + '</b>');
+  if (p.warrantyLabel) lines.push('ওয়ারেন্টি: ' + clean(p.warrantyLabel, 40));
   if (sold > 0) lines.push('বিক্রি হয়েছে: <b>' + sold + '+</b>');
-  if (stock !== null && stock > 0 && stock < 50) lines.push('স্টক: <b>' + stock + 'টি</b> বাকি — দ্রুত করুন!');
+  if (p.stockTracked === true && stock !== null && stock <= 0) lines.push('⛔ <b>স্টক শেষ</b> — স্টক এলে আবার পোস্ট করা হবে।');
+  else if (stock !== null && stock > 0 && stock < 50) lines.push('স্টক: <b>' + stock + 'টি</b> বাকি — দ্রুত করুন!');
   const desc = stripTags(p.description || p.shortDesc || '').slice(0, 260);
   if (desc) lines.push('', desc);
   if (p.demoLink) lines.push('ডেমো: ' + clean(p.demoLink, 120));

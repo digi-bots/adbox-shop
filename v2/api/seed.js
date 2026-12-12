@@ -45,7 +45,16 @@ module.exports = async (req, res) => {
     patch.withdrawMethodsList = [{ name: 'bKash' }, { name: 'Nagad' }];
   }
   if (!Array.isArray(cfg.categories) || !cfg.categories.length) {
-    patch.categories = [{ id: 'script', name: 'স্ক্রিপ্ট', tag: 'হট' }, { id: 'miniapp', name: 'মিনি অ্যাপ', tag: '' }, { id: 'subscription', name: 'সাবস্ক্রিপশন', tag: 'সেল' }];
+    patch.categories = [
+      { id: 'vcc', name: 'ভিসিসি / কার্ড', tag: 'নতুন' },
+      { id: 'aitool', name: 'এআই টুল', tag: 'হট' },
+      { id: 'aiapp', name: 'এআই অ্যাপ', tag: '' },
+      { id: 'subscription', name: 'সাবস্ক্রিপশন', tag: 'সেল' },
+      { id: 'giftcard', name: 'গিফট কার্ড', tag: '' },
+      { id: 'cv', name: 'সিভি / ই-সিভি', tag: '' },
+      { id: 'script', name: 'স্ক্রিপ্ট', tag: '' },
+      { id: 'miniapp', name: 'মিনি অ্যাপ', tag: '' },
+    ];
   }
   if (!cfg.currencySymbol) patch.currencySymbol = '৳';
   if (Object.keys(patch).length) await L.db.update('config', patch).catch(() => {});

@@ -18,6 +18,16 @@ const priceOf = (p) => {
 };
 const now = () => Date.now();
 
+/* ═════════ ২৫) 🧩 ডিজিটাল প্রোডাক্টের ধরন ═════════
+   ভিসিসি · এআই টুল · এআই অ্যাপ · সাবস্ক্রিপশন · গিফট কার্ড · সিভি — সবগুলোই
+   একই প্রোডাক্ট স্ট্রাকচারে চলে, শুধু serviceType দিয়ে চেনা যায় (ব্যাজ/আইকন/ফিল্টার)। */
+const SERVICE_TYPES = ['script', 'subscription', 'vcc', 'giftcard', 'aitool', 'aiapp', 'cv', 'other'];
+const SERVICE_LABELS = {
+  script: 'স্ক্রিপ্ট', subscription: 'সাবস্ক্রিপশন', vcc: 'ভিসিসি / কার্ড',
+  giftcard: 'গিফট কার্ড', aitool: 'এআই টুল', aiapp: 'এআই অ্যাপ', cv: 'সিভি / ই-সিভি', other: 'অন্যান্য',
+};
+const svcType = (v) => (SERVICE_TYPES.indexOf(String(v || '')) !== -1 ? String(v) : 'other');
+
 async function cfgGet() { return (await db.get('config').catch(() => null)) || {}; }
 
 /* ভিতরের HTML strip — ডেসক্রিপশনে স্ক্রিপ্ট ঢুকতে না পারে */
@@ -166,6 +176,14 @@ async function publicStore() {
       sellerId: p.sellerId || '',
       sellerName: p.sellerName || '',
       extraInfoRequired: safeHtml(p.extraInfoRequired || ''),
+      /* 🆕 ডিজিটাল ধরন + প্ল্যান + স্টক */
+      serviceType: svcType(p.serviceType),
+      serviceLabel: SERVICE_LABELS[svcType(p.serviceType)],
+      planLabel: clean(p.planLabel, 40),
+      warrantyLabel: clean(p.warrantyLabel, 40),
+      stockTracked: p.stockTracked === true,
+      inStock: p.stockTracked === true ? (parseInt(p.stock || 0, 10) > 0) : true,
+      deliveryNoteShort: clean(p.deliveryNoteShort, 120),
     })),
     liveFeed: listOf(feed).slice(-15).reverse().map(f => ({ kind: f.kind || '', text: f.text || '', at: f.at || 0 })),
   };
@@ -273,6 +291,13 @@ async function buy(uid, body) {
   const product = await db.get('products/' + productId).catch(() => null);
   if (!product) return { error: 'প্রোডাক্ট পাওয়া যায়নি' };
 
+  /* 🆕 স্টক ট্র্যাক করা প্রোডাক্ট (ভিসিসি/গিফট কার্ড) — স্টক শেষ হলে অর্ডার নয় */
+  const stockTracked = product.stockTracked === true;
+  const stockLeft = parseInt(product.stock, 10) || 0;
+  if (stockTracked && stockLeft <= 0) {
+    return { error: 'স্টক শেষ — "' + (product.title || '') + '" এখন পাওয়া যাচ্ছে না। স্টক এলে জানিয়ে দেওয়া হবে।', outOfStock: true };
+  }
+
   /* ⛔ ব্যান/সাসপেন্ড গার্ড */
   const blocked = await assertAllowed(uid, 'order');
   if (blocked && blocked.error) return blocked;
@@ -331,7 +356,9 @@ async function buy(uid, body) {
     timestamp: now(),
   });
 
-  await db.update('products/' + productId, { soldCount: parseInt(product.soldCount || 0, 10) + 1 });
+  await db.update('products/' + productId, stockTracked
+    ? { soldCount: parseInt(product.soldCount || 0, 10) + 1, stock: Math.max(0, stockLeft - 1) }
+    : { soldCount: parseInt(product.soldCount || 0, 10) + 1 });
 
   /* লাইভ ফিড (৭) — নাম আধা-গোপন, প্রোডাক্টের নাম */
   await pushLiveFeed('buy', (String(user.firstName || 'একজন').slice(0, 12)) + ' ' + (product.title || '').slice(0, 40) + ' কিনেছেন');
@@ -613,6 +640,9 @@ async function sellerSubmit(uid, body) {
     regularPrice: money(p.regularPrice), discountPrice: money(p.discountPrice),
     thumbnail: clean(p.thumb, 500), category: clean(p.category, 60),
     demoLink: clean(p.demoLink, 300), deliveryLink: clean(p.deliveryLink, 800),
+    /* 🆕 ধরন সেলারও বাছতে পারে — তবে অনুমোদনের আগে স্টোরে যায় না */
+    serviceType: svcType(p.serviceType), planLabel: clean(p.planLabel, 40),
+    warrantyLabel: clean(p.warrantyLabel, 40),
     status: 'pending', timestamp: now(),
   });
   return { submissionId: id, status: 'pending' };
@@ -631,6 +661,12 @@ async function saveProduct(uid, isAdminUser, body) {
     deliveryType: p.deliveryLink ? 'auto' : 'manual',
     manualDelivery: !p.deliveryLink,
     deliveryNote: clean(p.deliveryNote, 300) || 'পেমেন্ট যাচাইয়ের পর অ্যাডমিন ডাউনলোড লিংক পাঠিয়ে দেবেন (সাধারণত ১০ মিনিট – ৬ ঘণ্টা)।',
+    /* 🆕 ডিজিটাল ধরন (ভিসিসি / এআই টুল / অ্যাপ / সাবস্ক্রিপশন / গিফট কার্ড / সিভি) */
+    serviceType: svcType(p.serviceType),
+    planLabel: clean(p.planLabel, 40),
+    warrantyLabel: clean(p.warrantyLabel, 40),
+    deliveryNoteShort: clean(p.deliveryNoteShort, 120),
+    stockTracked: p.stockTracked === true,
     status: p.status === 'draft' ? 'draft' : 'active', updatedAt: now(),
   };
   if (body.id) {
@@ -1985,6 +2021,11 @@ async function importDraft(actorUid, body) {
     demoLink: clean(body.demoLink, 300),
     deliveryType: body.deliveryLink ? 'auto' : 'manual',
     manualDelivery: !body.deliveryLink,
+    /* 🆕 ইমপোর্টেও ধরন বসানো যায় (না দিলে other) */
+    serviceType: svcType(body.serviceType),
+    planLabel: clean(body.planLabel, 40),
+    warrantyLabel: clean(body.warrantyLabel, 40),
+    stockTracked: body.stockTracked === true,
     sourceUrl: src, sourceHost: clean(body.sourceHost, 120),
     imported: true, importedBy: actorUid, importedAt: now(),
     status: 'draft',        /* ⛔ কখনো সরাসরি পাবলিশ হয় না */
@@ -2829,7 +2870,16 @@ async function boostSales(uid, body) {
 }
 
 /* ───────────────────── ROUTER ───────────────────── */
-const out = (res, x) => (x && x.error) ? L.fail(res, x.error) : L.ok(res, x);
+/* এরর-এর সাথে দরকারি ফ্ল্যাগগুলোও ক্লায়েন্টে পাঠাই (স্টক শেষ / মেইনটেন্যান্স / ব্যান) */
+const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate'];
+const out = (res, x) => {
+  if (x && x.error) {
+    const extra = {};
+    ERR_FLAGS.forEach(k => { if (x[k] !== undefined) extra[k] = x[k]; });
+    return L.fail(res, x.error, x.code || undefined, extra);
+  }
+  return L.ok(res, x);
+};
 
 module.exports = async (req, res) => {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
