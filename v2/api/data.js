@@ -268,6 +268,10 @@ async function buy(uid, body) {
   const product = await db.get('products/' + productId).catch(() => null);
   if (!product) return { error: 'প্রোডাক্ট পাওয়া যায়নি' };
 
+  /* ⛔ ব্যান/সাসপেন্ড গার্ড */
+  const blocked = await assertAllowed(uid, 'order');
+  if (blocked && blocked.error) return blocked;
+
   const cfg = await cfgGet();
   const user = await getUser(uid);
   const cur = cfg.currencySymbol || '৳';
@@ -456,6 +460,10 @@ async function submitReview(uid, body) {
 
 /* ───────────────────── WALLET ───────────────────── */
 async function depositRequest(uid, body) {
+  /* ⛔ ব্যান/সাসপেন্ড গার্ড */
+  const _blk = await assertAllowed(uid, 'deposit');
+  if (_blk && _blk.error) return _blk;
+
   const amount = money(body.amount), trx = clean(body.trxId, 60) || 'Not Required';
   const method = clean(body.method, 40) || 'Manual';
   const sender = clean(body.senderNumber, 80);
@@ -476,6 +484,10 @@ async function depositRequest(uid, body) {
 }
 
 async function withdrawRequest(uid, body) {
+  /* ⛔ ব্যান/সাসপেন্ড গার্ড */
+  const _blk = await assertAllowed(uid, 'withdraw');
+  if (_blk && _blk.error) return _blk;
+
   const cfg = await cfgGet();
   if (cfg.withdrawSystemEnabled === false) return { error: 'উইথড্র সিস্টেম বন্ধ আছে' };
   const amount = money(body.amount), account = clean(body.account, 120), method = clean(body.method, 40);
@@ -1364,6 +1376,10 @@ async function leaderboard() {
 
 /* ───────── ৩) সাপোর্ট টিকেট ───────── */
 async function createTicket(uid, body) {
+  /* ⛔ ব্যান/সাসপেন্ড গার্ড */
+  const _blk = await assertAllowed(uid, 'support');
+  if (_blk && _blk.error) return _blk;
+
   const subject = clean(body.subject, 120), message = clean(body.message, 1500);
   if (!subject) return { error: 'বিষয় লিখুন' };
   if (!message) return { error: 'বার্তা লিখুন' };
@@ -2219,6 +2235,228 @@ async function adminUploadImage(body) {
   return { ok: true, url: r.url, path: r.path };
 }
 
+
+/* ═════════ ২৩) 🛡️ ইউজার ম্যানেজমেন্ট — ব্যান/আনব্যান, সাসপেন্ড, বিস্তারিত, অ্যাকশন লগ ═════════ */
+
+/* ব্যানের ধরন → কী কী আটকাবে */
+function banLevels() {
+  return {
+    ban:      { label: 'সম্পূর্ণ ব্যান', order: false, deposit: false, withdraw: false, support: false, login: false },
+    suspend:  { label: 'সাসপেন্ড (অর্ডার বন্ধ)', order: false, deposit: true, withdraw: false, support: true, login: true },
+    readonly: { label: 'শুধু পড়তে পারবে', order: false, deposit: false, withdraw: false, support: true, login: true },
+    warn:     { label: 'শুধু সতর্কবার্তা', order: true, deposit: true, withdraw: true, support: true, login: true },
+  };
+}
+/* পুরনো status ফিল্ডের সাথে মিলিয়ে নিই */
+function banState(u) {
+  const st = String((u && u.status) || 'active').toLowerCase();
+  const lvl = String((u && u.banLevel) || '').toLowerCase();
+  const active = (u && u.banned === true) || st === 'banned' || st === 'blocked' || st === 'suspended';
+  const level = lvl && banLevels()[lvl] ? lvl : (st === 'suspended' ? 'suspend' : 'ban');
+  return {
+    banned: !!active, level: active ? level : null,
+    label: active ? banLevels()[level].label : 'সক্রিয়',
+    reason: (u && u.banReason) || '', at: num(u && u.bannedAt), by: (u && u.bannedBy) || '',
+    until: num(u && u.banUntil),
+    caps: active ? banLevels()[level] : { order: true, deposit: true, withdraw: true, support: true, login: true },
+  };
+}
+/* গার্ড: এই কাজটা ইউজার করতে পারবে কি না */
+async function assertAllowed(uid, cap) {
+  const u = await db.get('users/' + uid).catch(() => null);
+  if (!u) return true;
+  const b = banState(u);
+  if (!b.banned) return true;
+  if (b.until && b.until > 0 && b.until < now()) return true;      /* সময় শেষ → নিজেই খুলে গেছে */
+  if (b.caps[cap]) return true;
+  const msg = cap === 'order' ? 'আপনার অ্যাকাউন্ট থেকে অর্ডার করা বন্ধ আছে' +
+      (b.reason ? ' — কারণ: ' + b.reason : '') : 'আপনার অ্যাকাউন্টে এই কাজটি এখন বন্ধ আছে';
+  return { error: msg, banned: true, level: b.level };
+}
+
+/* ── ইউজারের সম্পূর্ণ প্রোফাইল (অর্ডার/ডিপোজিট/উইথড্র/টিকেট/কুপন/রেফারেল) ── */
+async function adminUserDetail(actorUid, body) {
+  const uid = clean(body.uid, 100);
+  if (!uid) return { error: 'uid দিন' };
+  const [u, orders, deps, wds, tickets, auditLog] = await Promise.all([
+    db.get('users/' + uid).catch(() => null),
+    db.get('orders').catch(() => null),
+    db.get('deposits').catch(() => null),
+    db.get('withdraw_requests').catch(() => null),
+    db.get('support_tickets').catch(() => null),
+    db.get('audit_log').catch(() => null),
+  ]);
+  if (!u) return { error: 'এই uid-এর কোনো ইউজার নেই' };
+  const own = (x) => String(x.userId || x.uid || '') === String(uid);
+  const oList = listOf(orders).filter(own);
+  const spent = oList.filter(o => String(o.status) === 'completed').reduce((a, o) => a + num(o.exactPriceNum || o.amount), 0);
+  const dList = listOf(deps).filter(own).sort((a, b) => num(b.at) - num(a.at)).slice(0, 10);
+  const wList = listOf(wds).filter(own).sort((a, b) => num(b.at) - num(a.at)).slice(0, 10);
+  const tList = listOf(tickets).filter(own).slice(0, 10);
+  const b = banState(u);
+  const id = await L.adminIdentity(uid);
+  const acts = listOf(auditLog)
+    .filter(a => String(a.target || '') === uid || (a.meta && String(a.meta.target || '') === uid))
+    .sort((x, y) => num(y.at) - num(x.at)).slice(0, 15)
+    .map(a => ({ action: a.action, at: a.at, by: a.by, note: (a.meta && a.meta.note) || '' }));
+  return {
+    ok: true,
+    user: {
+      uid, name: u.name || u.firstName || '', tg: String(u.telegramId || '').replace(/^tg/, ''),
+      tgUser: u.telegramUsername || '', photo: u.photoUrl || '',
+      balance: num(u.walletBalance), joinDate: num(u.joinDate), lastActive: num(u.lastActive),
+      status: b.label, ban: b, isAdmin: !!id.isAdmin, role: id.role || null, adminSource: id.source || null,
+      referral: u.referredBy || '', totalRefers: num(u.totalRefers), seller: !!u.sellerId || u.isSeller === true,
+      email: u.email || '', note: u.adminNote || '',
+    },
+    stats: {
+      orders: oList.length, completed: oList.filter(o => String(o.status) === 'completed').length,
+      pending: oList.filter(o => String(o.status) === 'pending').length,
+      spent: money(spent), deposits: listOf(deps).filter(own).length, withdrawals: listOf(wds).filter(own).length,
+      tickets: listOf(tickets).filter(own).length,
+    },
+    orders: oList.sort((a, b2) => num(b2.timestamp) - num(a.timestamp)).slice(0, 15)
+      .map(o => ({ id: o._key, title: o.productTitle, amount: num(o.exactPriceNum || o.amount), status: o.status, at: o.timestamp })),
+    deposits: dList.map(d => ({ id: d._key, amount: num(d.amount), method: d.method, status: d.status, at: d.at, trxId: d.trxId })),
+    withdrawals: wList.map(w => ({ id: w._key, amount: num(w.amount), method: w.method, status: w.status, at: w.at })),
+    tickets: tList.map(t => ({ id: t._key, subject: t.subject, status: t.status, at: t.at })),
+    actions: acts,
+    levels: Object.entries(banLevels()).map(([k, v]) => ({ key: k, label: v.label,
+      stops: Object.keys(v).filter(c => !v[c]).map(c => ({ order: 'অর্ডার', deposit: 'ডিপোজিট', withdraw: 'উইথড্র', support: 'সাপোর্ট', login: 'লগইন' }[c])) })),
+  };
+}
+
+/* ── ব্যান / আনব্যান / সাসপেন্ড ── */
+async function adminBanUser(actorUid, body) {
+  if (!(await L.canDo(actorUid, 'adminSetUser'))) return { error: 'এই কাজের অনুমতি নেই' };
+  const uid = clean(body.uid, 100);
+  if (!uid) return { error: 'uid দিন' };
+  const myRole = await L.adminRole(actorUid);
+  const target = await db.get('users/' + uid).catch(() => null);
+  if (!target) return { error: 'ইউজার পাওয়া যায়নি' };
+
+  /* 🛡️ নিজেকে ব্যান নয়, আর অ্যাডমিনকে ব্যান করতে হলে ফুল অ্যাডমিন হতে হবে */
+  if (String(uid) === String(actorUid)) return { error: 'নিজেকে ব্যান করা যাবে না' };
+  const tId = await L.adminIdentity(uid);
+  if (tId.isAdmin && myRole !== 'full') return { error: 'অ্যাডমিনকে শুধু ফুল অ্যাডমিন ব্যান করতে পারেন' };
+
+  /* ⚠️ body.action হলো API-র নাম (adminBanUser) — তাই আলাদা op/mode পড়ি */
+  const act = String(body.op || body.mode || '').toLowerCase();
+  const unban = act === 'unban' || body.ban === false;
+  if (unban) {
+    await db.update('users/' + uid, {
+      banned: false, status: 'active', banLevel: null, banReason: '',
+      unbanAt: now(), unbanBy: actorUid, updatedAt: now(),
+    });
+    await db.push('notices/' + uid, { title: '✅ অ্যাকাউন্ট পুনরায় চালু', message: 'আপনার অ্যাকাউন্টের নিষেধাজ্ঞা তুলে নেওয়া হয়েছে। এখন আবার সব কিছু ব্যবহার করতে পারবেন।', at: now(), read: false, type: 'admin', level: 'success' }).catch(() => {});
+    await audit(actorUid, 'unbanUser', { target: uid, note: clean(body.note, 200) });
+    return { ok: true, banned: false, level: null };
+  }
+
+  const level = clean(body.level, 20) || 'ban';
+  if (!banLevels()[level]) return { error: 'ভুল ব্যানের ধরন' };
+  const reason = clean(body.reason, 200);
+  if (!reason) return { error: 'কারণ লিখুন (কেন ব্যান করছেন)' };
+  const days = Math.max(0, Math.min(3650, parseInt(body.days || 0, 10) || 0));   /* 0 = স্থায়ী */
+  const until = days ? now() + days * 86400000 : 0;
+
+  await db.update('users/' + uid, {
+    banned: true, status: level === 'suspend' ? 'suspended' : 'banned',
+    banLevel: level, banReason: reason, bannedAt: now(), bannedBy: actorUid, banUntil: until, updatedAt: now(),
+  });
+  await db.push('notices/' + uid, {
+    title: '⛔ অ্যাকাউন্টে নিষেধাজ্ঞা', at: now(), read: false, type: 'admin', level: 'danger',
+    message: banLevels()[level].label + '\nকারণ: ' + reason + (until ? '\nমেয়াদ: ' + Math.round(days) + ' দিন' : '\nমেয়াদ: স্থায়ী') + '\n\nআপিল করতে সাপোর্টে লিখুন।',
+  }).catch(() => {});
+  /* ইউজারকে টেলিগ্রামেও জানাই (থাকলে) */
+  try {
+    const tg = String(target.telegramId || '').replace(/^tg/, '');
+    if (tg) {
+      const cfg = await cfgGet();
+      await L.tgApi('sendMessage', {
+        chat_id: tg, parse_mode: 'HTML',
+        text: '<b>⛔ অ্যাকাউন্টে নিষেধাজ্ঞা</b>\n\n' + (cfg.storeName || 'ADBOX') + '\n'
+          + 'ধরন: ' + banLevels()[level].label + '\nকারণ: ' + reason
+          + (until ? '\nমেয়াদ: ' + days + ' দিন' : '\nমেয়াদ: স্থায়ী')
+          + '\n\nআপিল: সাপোর্টে মেসেজ দিন।',
+      }).catch(() => {});
+    }
+  } catch (e) {}
+  await audit(actorUid, 'banUser', { target: uid, level, reason, days });
+  return { ok: true, banned: true, level, until };
+}
+
+/* ── অ্যাডমিন যোগ/রোল বদল/বাতিল (একই জায়গা থেকে) ── */
+async function adminManageAdmin(actorUid, body) {
+  const myRole = await L.adminRole(actorUid);
+  if (myRole !== 'full') return { error: 'শুধু ফুল অ্যাডমিন অন্যকে অ্যাডমিন বানাতে/বাদ দিতে পারেন' };
+  const uid = clean(body.uid, 100);
+  const action = clean(body.op || body.mode, 20).toLowerCase() || 'grant';
+  if (!uid) return { error: 'uid দিন' };
+  if (String(uid) === String(actorUid) && action !== 'grant') return { error: 'নিজের অ্যাডমিন নিজে সরাতে পারবেন না' };
+
+  const target = await db.get('users/' + uid).catch(() => null);
+  if (!target) return { error: 'এই uid-এর কোনো ইউজার নেই' };
+
+  const envTg = String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const isFixed = envTg.indexOf(String(target.telegramId || '').replace(/^tg/, '')) !== -1;
+
+  if (action === 'revoke') {
+    if (isFixed) return { error: 'এই অ্যাডমিন .env (ADMIN_TG_IDS) থেকে এসেছেন — প্যানেল থেকে সরানো যাবে না। Vercel-এর env বদলাতে হবে।' };
+    await db.set('auth/users/' + uid + '/customClaims', null).catch(() => {});
+    await db.set('config/adminRoles/' + uid, null).catch(() => {});
+    await audit(actorUid, 'revokeAdmin', { target: uid });
+    await db.push('notices/' + uid, { title: 'অ্যাডমিন অ্যাক্সেস বাতিল', message: 'আপনার অ্যাডমিন অনুমতি সরিয়ে নেওয়া হয়েছে।', at: now(), read: false, type: 'admin', level: 'warning' }).catch(() => {});
+    return { ok: true, isAdmin: false };
+  }
+
+  const role = clean(body.role, 20) || 'full';
+  if (!ROLE_PERMS[role]) return { error: 'ভুল রোল (roles: ' + Object.keys(ROLE_PERMS).join(', ') + ')' };
+  await db.set('auth/users/' + uid + '/customClaims', { admin: true, role, at: now(), by: actorUid });
+  await db.set('config/adminRoles/' + uid, { role, at: now(), by: actorUid });
+  await audit(actorUid, action === 'grant' ? 'grantAdmin' : 'setRole', { target: uid, role });
+  await db.push('notices/' + uid, { title: '🛡️ অ্যাডমিন অ্যাক্সেস', message: 'আপনাকে অ্যাডমিন করা হয়েছে (রোল: ' + role + ')।', at: now(), read: false, type: 'admin', level: 'success' }).catch(() => {});
+  return { ok: true, isAdmin: true, role };
+}
+
+/* ── বিস্তারিত সহ ইউজার লিস্ট (ফিল্টার: সব/ব্যান/অ্যাডমিন/সেলার) ── */
+async function adminUserList(actorUid, body) {
+  const q = clean(body.q, 40).toLowerCase();
+  const filter = clean(body.filter, 20) || 'all';
+  const all = listOf(await db.get('users').catch(() => null));
+  const panel = listOf(await db.get('config/adminRoles').catch(() => null)).map(r => String(r._key));
+  const envTg = String(process.env.ADMIN_TG_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const envUids = String(process.env.ADMIN_UIDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const isAdm = (u) => envTg.indexOf(String(u.telegramId || '').replace(/^tg/, '')) !== -1 ||
+    envUids.indexOf(String(u._key)) !== -1 || panel.indexOf(String(u._key)) !== -1;
+  const rows = all.map(u => {
+    const b = banState(u);
+    return {
+      uid: u._key, name: u.name || u.firstName || '', tg: String(u.telegramId || '').replace(/^tg/, ''),
+      tgUser: u.telegramUsername || '', photo: u.photoUrl || '', balance: num(u.walletBalance),
+      joinDate: num(u.joinDate), lastActive: num(u.lastActive), status: b.label,
+      banned: b.banned, level: b.level, reason: b.reason, until: b.until,
+      isAdmin: isAdm(u), fixed: envTg.indexOf(String(u.telegramId || '').replace(/^tg/, '')) !== -1 || envUids.indexOf(String(u._key)) !== -1,
+      seller: !!u.sellerId || u.isSeller === true,
+    };
+  }).filter(u => {
+    if (filter === 'banned') return u.banned;
+    if (filter === 'admin') return u.isAdmin;
+    if (filter === 'seller') return u.seller;
+    if (filter === 'active') return !u.banned;
+    return true;
+  }).filter(u => !q || (u.name + ' ' + u.uid + ' ' + u.tg + ' ' + u.tgUser).toLowerCase().indexOf(q) !== -1)
+    .sort((a, b) => b.lastActive - a.lastActive);
+  return {
+    ok: true, users: rows.slice(0, 300), total: all.length, shown: Math.min(rows.length, 300),
+    counts: {
+      all: all.length, banned: all.filter(x => banState(x).banned).length,
+      admins: all.filter(isAdm).length, sellers: all.filter(x => !!x.sellerId || x.isSeller === true).length,
+    },
+    levels: Object.entries(banLevels()).map(([k, v]) => ({ key: k, label: v.label })),
+  };
+}
+
 /* ───────── ২১) 📦 ম্যানুয়াল ডেলিভারি কিউ (লিংক ছাড়া পেইড অর্ডার) ───────── */
 async function manualDeliveryList() {
   const all = listOf(await db.get('orders').catch(() => null));
@@ -2551,6 +2789,11 @@ module.exports = async (req, res) => {
       case 'autoCollect': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await autoCollect(body)); }
       case 'adminDupScan': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminDupScan()); }
       case 'adminUploadImage': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminUploadImage(body)); }
+      /* 🆕 ইউজার ম্যানেজমেন্ট */
+      case 'adminUserList': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminUserList(uid, body)); }
+      case 'adminUserDetail': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminUserDetail(uid, body)); }
+      case 'adminBanUser': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBanUser(uid, body)); }
+      case 'adminManageAdmin': { if (isAdminUser && (await L.adminRole(uid)) === 'full') return out(res, await adminManageAdmin(uid, body)); return L.fail(res, 'শুধু ফুল অ্যাডমিন', 403); }
       case 'adminBulkDeliver': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBulkDeliver(uid, body)); }
       default: break;
     }

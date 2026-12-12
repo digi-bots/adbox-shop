@@ -2816,7 +2816,162 @@ async function admSetWithdraw(id, status) {
 }
 window.admSetWithdraw = admSetWithdraw;
 
-async function admUsers() {
+async function admUsers() { return admUsersPro(); }
+async function admUsersPro() {
+  const box = $('a-users'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+  S.uFilter = S.uFilter || 'all'; S.uQuery = S.uQuery || '';
+  try {
+    const j = await api('adminUserList', { filter: S.uFilter, q: S.uQuery });
+    const c = j.counts || {};
+    const chip = (key, label, n, color) => '<button class="action-btn ' + (S.uFilter === key ? 'btn-primary' : 'btn-secondary') + '" style="padding:6px 9px;font-size:.66rem;white-space:nowrap" onclick="uFilter(\'' + key + '\')">' + label + ' <b>' + (n || 0) + '</b></button>';
+    let html = '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:7px;margin-bottom:7px">'
+      + chip('all', 'সব', c.all) + chip('active', 'সক্রিয়', (c.all || 0) - (c.banned || 0))
+      + chip('banned', 'ব্যান', c.banned) + chip('admin', 'অ্যাডমিন', c.admins) + chip('seller', 'সেলার', c.sellers) + '</div>'
+      + '<input class="clean-input" placeholder="🔍 নাম / UID / Telegram / @username" value="' + esc(S.uQuery) + '" oninput="uSearch(this.value)">'
+      + '<div id="userRows" style="margin-top:8px">';
+    html += (j.users || []).map(u =>
+      '<div class="order-card" style="padding:11px;' + (u.banned ? 'border-color:rgba(248,113,113,.5)' : '') + '">'
+      + '<div style="display:flex;gap:9px;align-items:center">'
+      + (u.photo ? '<img src="' + esc(u.photo) + '" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none" onerror="this.style.display=\'none\'">'
+                 : '<div style="width:40px;height:40px;border-radius:50%;background:#1E293B;display:grid;place-items:center;flex:none"><i class="fas fa-user" style="color:#64748B"></i></div>')
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-size:.85rem;font-weight:700;display:flex;gap:5px;align-items:center;flex-wrap:wrap">' + esc(u.name || u.uid)
+      + (u.isAdmin ? ' <span style="font-size:.58rem;background:rgba(167,139,250,.2);color:#C4B5FD;border:1px solid rgba(167,139,250,.45);border-radius:5px;padding:1px 4px">অ্যাডমিন</span>' : '')
+      + (u.banned ? ' <span style="font-size:.58rem;background:rgba(248,113,113,.2);color:#FCA5A5;border:1px solid rgba(248,113,113,.45);border-radius:5px;padding:1px 4px">' + esc(u.status) + '</span>' : '')
+      + (u.seller ? ' <span style="font-size:.58rem;background:rgba(52,211,153,.18);color:#6EE7B7;border:1px solid rgba(52,211,153,.4);border-radius:5px;padding:1px 4px">সেলার</span>' : '')
+      + '</div>'
+      + '<div style="font-size:.68rem;color:#9CA3AF;margin-top:2px">TG ' + esc(u.tg || '—') + (u.tgUser ? ' · @' + esc(u.tgUser) : '') + ' · ' + moneyPlain(u.balance) + '</div>'
+      + '<div style="font-size:.62rem;color:#64748B">যোগ: ' + (u.joinDate ? dtOf(u.joinDate) : '—') + (u.lastActive ? ' · সক্রিয়: ' + dtOf(u.lastActive) : '') + '</div>'
+      + (u.banned && u.reason ? '<div style="font-size:.64rem;color:#FCA5A5;margin-top:3px"><i class="fas fa-circle-info"></i> ' + esc(u.reason) + (u.until ? ' · ' + dtOf(u.until) + ' পর্যন্ত' : ' · স্থায়ী') + '</div>' : '')
+      + '</div>'
+      + '<button class="action-btn btn-primary" style="padding:7px 9px;font-size:.68rem;flex:none" onclick="openUserPanel(\'' + u.uid + '\')"><i class="fas fa-sliders"></i></button>'
+      + '</div></div>').join('');
+    if (!(j.users || []).length) html += '<div class="empty"><div class="e"><i class="fas fa-users"></i></div>এই ফিল্টারে কেউ নেই</div>';
+    html += '</div>';
+    box.innerHTML = html;
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.admUsersPro = admUsersPro;
+
+function uFilter(f) { S.uFilter = f; admUsersPro(); }
+window.uFilter = uFilter;
+function uSearch(q) { S.uQuery = q || ''; clearTimeout(S.uT); S.uT = setTimeout(() => admUsersPro(), 350); }
+window.uSearch = uSearch;
+
+/* ───────── 👤 ইউজার প্যানেল: বিস্তারিত + ব্যান/আনব্যান + অ্যাডমিন ───────── */
+async function openUserPanel(uid) {
+  const modal = document.createElement('div');
+  modal.innerHTML = '<div class="popup-overlay show" id="up-modal" onclick="if(event.target.id===\'up-modal\')closeModal(\'up-modal\')"><div class="popup-content" style="max-height:92vh;overflow-y:auto"><div class="empty" style="padding:14px"><i class="fas fa-spinner fa-spin"></i> লোড হচ্ছে…</div></div></div>';
+  document.body.appendChild(modal);
+  let j;
+  try { j = await api('adminUserDetail', { uid }); } catch (e) { toast('❌ ' + e.message); return; }
+  if (j.error) { toast('❌ ' + j.error); return; }
+  const u = j.user, st = j.stats || {}, b = u.ban || {};
+  const box = $('up-modal').querySelector('.popup-content');
+  const kv = (k, v) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:.72rem;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="color:#94A3B8">' + k + '</span><b style="color:#E2E8F0;text-align:right">' + v + '</b></div>';
+  const stat = (l, v) => '<div style="background:rgba(15,23,42,.85);border:1px solid rgba(96,165,250,.2);border-radius:9px;padding:7px;text-align:center"><div style="font-size:.94rem;font-weight:800;color:#93C5FD">' + v + '</div><div style="font-size:.6rem;color:#64748B">' + l + '</div></div>';
+  box.innerHTML = '<div class="flex-between mb-2 border-bottom pb-2"><h3 style="font-size:.95rem"><i class="fas fa-user" style="color:#60A5FA"></i> ' + esc(u.name || u.uid) + '</h3><span class="modal-close-btn" onclick="closeModal(\'up-modal\')"><i class="fas fa-times"></i></span></div>'
+
+    + (b.banned ? '<div style="background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.45);border-radius:10px;padding:9px;font-size:.72rem;color:#FCA5A5;margin-bottom:9px"><b><i class="fas fa-ban"></i> ' + esc(b.label) + '</b><br>কারণ: ' + esc(b.reason || '—') + '<br>' + (b.until ? 'মেয়াদ শেষ: ' + dtOf(b.until) : 'মেয়াদ: স্থায়ী') + '</div>' : '')
+
+    + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px">'
+    + stat('অর্ডার', st.orders || 0) + stat('সম্পন্ন', st.completed || 0) + stat('অপেক্ষমাণ', st.pending || 0)
+    + stat('খরচ', moneyPlain(st.spent || 0)) + stat('টিকেট', st.tickets || 0) + stat('ডিপোজিট', st.deposits || 0) + '</div>'
+
+    + '<div class="premium-card" style="padding:9px;margin-bottom:9px">'
+    + kv('UID', '<code style="font-size:.62rem">' + esc(u.uid) + '</code>')
+    + kv('Telegram', esc(u.tg || '—') + (u.tgUser ? ' (@' + esc(u.tgUser) + ')' : ''))
+    + kv('ব্যালেন্স', moneyPlain(u.balance))
+    + kv('স্টেটাস', esc(u.status))
+    + kv('অ্যাডমিন?', u.isAdmin ? 'হ্যাঁ · রোল: ' + esc(u.role || '') + (u.adminSource ? ' · ' + esc(u.adminSource) : '') : 'না')
+    + kv('যোগদান', u.joinDate ? dtOf(u.joinDate) : '—')
+    + kv('সর্বশেষ সক্রিয়', u.lastActive ? dtOf(u.lastActive) : '—')
+    + kv('রেফারেল', (u.totalRefers || 0) + ' জন')
+    + '</div>'
+
+    /* ⛔ ব্যান / আনব্যান */
+    + '<div class="premium-card" style="padding:10px;margin-bottom:9px">'
+    + '<h4 style="font-size:.82rem;margin-bottom:7px"><i class="fas fa-ban" style="color:#F87171"></i> নিষেধাজ্ঞা</h4>'
+    + (b.banned
+      ? '<button class="action-btn btn-success block-btn" style="padding:10px" onclick="doUnban(\'' + u.uid + '\')"><i class="fas fa-unlock"></i> আনব্যান করুন</button>'
+      : '<div style="display:grid;gap:6px">'
+        + '<select id="ban-level" class="clean-input" onchange="banHint()">' + (j.levels || []).map(l => '<option value="' + l.key + '">' + esc(l.label) + '</option>').join('') + '</select>'
+        + '<div id="ban-hint" style="font-size:.64rem;color:#64748B"></div>'
+        + '<input id="ban-reason" class="clean-input" placeholder="কারণ (বাধ্যতামূলক) — যেমন: ফেক TrxID">'
+        + '<select id="ban-days" class="clean-input"><option value="0">স্থায়ী</option><option value="1">১ দিন</option><option value="3">৩ দিন</option><option value="7">৭ দিন</option><option value="30">৩০ দিন</option><option value="90">৯০ দিন</option></select>'
+        + '<button class="action-btn btn-danger block-btn" style="padding:10px" onclick="doBan(\'' + u.uid + '\')"><i class="fas fa-ban"></i> ব্যান করুন</button></div>')
+    + '</div>'
+
+    /* 🛡️ অ্যাডমিন */
+    + '<div class="premium-card" style="padding:10px;margin-bottom:9px">'
+    + '<h4 style="font-size:.82rem;margin-bottom:7px"><i class="fas fa-shield-halved" style="color:#C4B5FD"></i> অ্যাডমিন</h4>'
+    + (u.isAdmin
+      ? '<div style="font-size:.7rem;color:#9CA3AF;margin-bottom:6px">এখন: <b style="color:#C4B5FD">' + esc(u.role || '') + '</b>' + (u.adminSource === 'env-tg' || u.adminSource === 'env' ? ' <span style="color:#FBBF24">(.env — প্যানেল থেকে সরানো যাবে না)</span>' : '') + '</div>'
+        + '<div style="display:flex;gap:6px"><select id="adm-role" class="clean-input" style="flex:1">' + ['full', 'manager', 'support', 'moderator'].map(r => '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select>'
+        + '<button class="action-btn btn-secondary" style="padding:8px" onclick="doSetRole(\'' + u.uid + '\')">রোল</button></div>'
+        + '<button class="action-btn btn-danger block-btn" style="padding:9px;margin-top:6px" onclick="doRevokeAdmin(\'' + u.uid + '\')"><i class="fas fa-user-minus"></i> অ্যাডমিন থেকে বাদ দিন</button>'
+      : '<button class="action-btn btn-primary block-btn" style="padding:10px" onclick="doGrantAdmin(\'' + u.uid + '\')"><i class="fas fa-user-shield"></i> অ্যাডমিন বানান</button>')
+    + '</div>'
+
+    /* 💬 বার্তা */
+    + '<div style="display:flex;gap:6px;margin-bottom:9px">'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:9px;font-size:.74rem" onclick="closeModal(\'up-modal\');admOpenUserMsg(\'' + u.uid + '\',\'' + esc((u.name || u.uid).replace(/'/g, '')) + '\')"><i class="fas fa-paper-plane"></i> মেসেজ</button>'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:9px;font-size:.74rem" onclick="openProductForm()"><i class="fas fa-box"></i> প্রোডাক্ট</button></div>'
+
+    /* 📦 সাম্প্রতিক অর্ডার */
+    + ((j.orders || []).length ? '<div class="premium-card" style="padding:9px;margin-bottom:9px"><h4 style="font-size:.78rem;margin-bottom:5px">সাম্প্রতিক অর্ডার</h4>'
+      + j.orders.slice(0, 6).map(o => '<div style="font-size:.68rem;display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(o.title || '') + '</span><b style="color:' + (o.status === 'completed' ? '#34D399' : o.status === 'pending' ? '#FBBF24' : '#F87171') + '">' + moneyPlain(o.amount) + '</b></div>').join('') + '</div>' : '')
+
+    /* 🗂 অ্যাকশন লগ */
+    + ((j.actions || []).length ? '<div style="font-size:.66rem;color:#64748B"><b style="color:#94A3B8">অ্যাকশন লগ</b><br>'
+      + j.actions.slice(0, 8).map(a => '• ' + esc(a.action) + ' — ' + dtOf(a.at) + (a.by ? ' · ' + esc(String(a.by).slice(0, 12)) : '')).join('<br>') + '</div>' : '');
+  banHint();
+}
+window.openUserPanel = openUserPanel;
+
+function banHint() {
+  const lvl = ($('ban-level') || {}).value || 'ban';
+  const txt = { ban: 'সব বন্ধ: অর্ডার, ডিপোজিট, উইথড্র, সাপোর্ট, লগইন', suspend: 'শুধু অর্ডার বন্ধ — বাকি সব চালু', readonly: 'অর্ডার ও ডিপোজিট বন্ধ — শুধু দেখা ও সাপোর্ট', warn: 'কিছু বন্ধ হয় না — শুধু সতর্কবার্তা যায়' };
+  const el = $('ban-hint'); if (el) el.textContent = txt[lvl] || '';
+}
+window.banHint = banHint;
+
+async function doBan(uid) {
+  const level = ($('ban-level') || {}).value || 'ban';
+  const reason = (($('ban-reason') || {}).value || '').trim();
+  const days = parseInt((($('ban-days') || {}).value || '0'), 10) || 0;
+  if (!reason) return toast('কারণ লিখুন');
+  if (!confirm('নিশ্চিত? ' + uid + ' — ' + (days ? days + ' দিনের জন্য' : 'স্থায়ীভাবে') + ' বন্ধ হবে')) return;
+  try { await api('adminBanUser', { uid, level, reason, days, op: 'ban' }); toast('✅ ব্যান হয়েছে — ইউজারকে জানানো হয়েছে'); closeModal('up-modal'); admUsersPro(); }
+  catch (e) { toast('❌ ' + e.message, 4500); }
+}
+window.doBan = doBan;
+async function doUnban(uid) {
+  try { await api('adminBanUser', { uid, op: 'unban' }); toast('✅ আনব্যান হয়েছে'); closeModal('up-modal'); admUsersPro(); }
+  catch (e) { toast('❌ ' + e.message); }
+}
+window.doUnban = doUnban;
+async function doGrantAdmin(uid) {
+  const role = prompt('রোল দিন (full / manager / support / moderator):', 'support');
+  if (!role) return;
+  try { await api('adminManageAdmin', { uid, op: 'grant', role }); toast('✅ অ্যাডমিন করা হয়েছে (' + role + ')'); closeModal('up-modal'); admUsersPro(); }
+  catch (e) { toast('❌ ' + e.message, 4500); }
+}
+window.doGrantAdmin = doGrantAdmin;
+async function doSetRole(uid) {
+  const role = ($('adm-role') || {}).value;
+  try { await api('adminManageAdmin', { uid, op: 'grant', role }); toast('✅ রোল: ' + role); closeModal('up-modal'); admUsersPro(); }
+  catch (e) { toast('❌ ' + e.message, 4500); }
+}
+window.doSetRole = doSetRole;
+async function doRevokeAdmin(uid) {
+  if (!confirm('এই ইউজারের অ্যাডমিন অনুমতি সরিয়ে নেবেন?')) return;
+  try { await api('adminManageAdmin', { uid, op: 'revoke' }); toast('✅ অ্যাডমিন বাতিল হয়েছে'); closeModal('up-modal'); admUsersPro(); }
+  catch (e) { toast('❌ ' + e.message, 5000); }
+}
+window.doRevokeAdmin = doRevokeAdmin;
+
+async function admUsersLegacy() {
   const box = $('a-users'); box.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
   try {
     const j = await api('adminUsers');
