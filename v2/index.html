@@ -1239,6 +1239,15 @@ async function boot(retry) {
     S.exp = Date.now() + (parseInt(j.expiresIn || '3600', 10) * 1000);
     S.uid = j.uid; S.isAdmin = !!j.isAdmin; S.user = j.profile || {};
 
+    /* 🚧 মেইনটেন্যান্স মোড — অ্যাডমিন ছাড়া কাউকে ভেতরে ঢুকতে দিই না */
+    try {
+      const mm = await api('maintenance');
+      if (mm && mm.active && mm.show) { showMaintenanceGate(mm); return; }
+      if (mm && mm.active && mm.isAdmin) {
+        toast('🚧 মেইনটেন্যান্স মোড চালু — শুধু আপনি ঢুকতে পারছেন', 5000);
+      }
+    } catch (e) { /* চেক না পারলেও অ্যাপ চলবে */ }
+
     /* ডিপ-লিংক (রেফারেল + প্রোডাক্ট শেয়ার) */
     try {
       const sp = tg.initDataUnsafe && tg.initDataUnsafe.start_param;
@@ -1283,6 +1292,39 @@ async function boot(retry) {
   }
 }
 window.boot = boot;
+
+/* 🚧 মেইনটেন্যান্স স্ক্রিন — সাইট বন্ধ থাকলে এটাই দেখাবে */
+function showMaintenanceGate(m) {
+  const b = S.brand || {};
+  const name = b.storeTitle || b.storeName || 'ADBOX Tele SHOP';
+  const logo = b.storeLogo || '/logo.svg';
+  const txt = String(m.message || '').replace(/\n/g, '<br>');
+  const until = m.until ? new Date(m.until) : null;
+  const untilTxt = until ? until.toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const old = document.getElementById('maint-gate'); if (old) old.remove();
+  const d = document.createElement('div');
+  d.id = 'maint-gate';
+  d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#0B0F19 0%,#111827 55%,#0F172A 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px;text-align:center;overflow-y:auto';
+  d.innerHTML =
+    '<div style="width:100%;max-width:420px">'
+    + '<div style="position:relative;width:96px;height:96px;margin:0 auto 18px">'
+    + '<img src="' + esc(logo) + '" style="width:96px;height:96px;border-radius:26px;object-fit:contain;background:#0F172A;padding:12px" onerror="this.style.opacity=.3">'
+    + '<span style="position:absolute;right:-6px;bottom:-6px;width:38px;height:38px;border-radius:50%;background:#F59E0B;display:grid;place-items:center;box-shadow:0 6px 16px rgba(245,158,11,.45)"><i class="fas fa-screwdriver-wrench" style="color:#111827;font-size:1rem"></i></span></div>'
+    + '<div style="font-size:.66rem;letter-spacing:.16em;color:#FBBF24;font-weight:800;margin-bottom:6px">MAINTENANCE</div>'
+    + '<h1 style="font-size:1.5rem;font-weight:900;color:#F8FAFC;margin:0 0 6px">' + esc(m.title || 'সাময়িক বন্ধ') + '</h1>'
+    + '<div style="font-size:.78rem;color:#94A3B8;margin-bottom:14px">' + esc(name) + '</div>'
+    + '<div style="background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);border-radius:14px;padding:14px;font-size:.84rem;line-height:1.75;color:#FDE68A;margin-bottom:12px">' + txt + '</div>'
+    + (untilTxt ? '<div style="font-size:.76rem;color:#93C5FD;margin-bottom:12px"><i class="fas fa-clock"></i> ফিরে আসার সম্ভাব্য সময়: <b>' + esc(untilTxt) + '</b></div>' : '')
+    + (m.eta ? '<div style="font-size:.74rem;color:#A7F3D0;margin-bottom:12px">⏱ ' + esc(m.eta) + '</div>' : '')
+    + (m.supportLink ? '<button onclick="openInTelegram(\'' + esc(m.supportLink) + '\')" style="width:100%;padding:13px;border:0;border-radius:12px;background:#3B82F6;color:#fff;font-weight:800;font-size:.86rem;margin-bottom:8px"><i class="fas fa-headset"></i> সাপোর্টে লিখুন</button>' : '')
+    + '<div style="font-size:.72rem;color:#64748B;line-height:1.7;margin:2px 0 12px">এই সময়ে <b style="color:#FCA5A5">অর্ডার বা পেমেন্ট করবেন না</b>। চালু হলে বট ও চ্যানেলে জানিয়ে দেওয়া হবে।</div>'
+    + '<button onclick="location.reload()" style="width:100%;padding:12px;border:1px solid rgba(148,163,184,.35);border-radius:12px;background:transparent;color:#CBD5E1;font-weight:700;font-size:.8rem"><i class="fas fa-rotate"></i> আবার চেক করুন</button>'
+    + '<div style="font-size:.62rem;color:#475569;margin-top:14px">অ্যাডমিন হলে বটে /start দিয়ে আবার ঢুকুন</div>'
+    + '</div>';
+  document.body.appendChild(d);
+  try { ['app-loader', 'gate-outside', 'gate-error', 'app'].forEach(id => { const el = $(id); if (el) el.classList.add('hide'); }); } catch (e) {}
+}
+window.showMaintenanceGate = showMaintenanceGate;
 
 async function loadBranding() {
   try {
@@ -4516,7 +4558,9 @@ async function admSystem() {
   const box = $('a-system');
   /* 🧹 ডেটাবেস ক্লিনআপ কার্ড (প্রথমে দেখাই) */
   setTimeout(admCleanupCard, 30);
-  box.innerHTML = '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-database text-primary"></i> ডেটাবেস ব্যাকআপ</h3>'
+  setTimeout(admMaintCard, 20);
+  box.innerHTML = '<div id="maint-card"></div>'
+    + '<div class="premium-card"><h3 style="font-size:.9rem;margin-bottom:9px"><i class="fas fa-database text-primary"></i> ডেটাবেস ব্যাকআপ</h3>'
     + '<p class="text-muted" style="font-size:.76rem;margin-bottom:9px">সব নোডের কাউন্ট + JSON ডাম্প তৈরি করে (Firebase Console → Export JSON দিয়েও নামানো যায়)।</p>'
     + '<button class="action-btn btn-primary block-btn" style="padding:10px" onclick="admBackup()"><i class="fas fa-download"></i> ব্যাকআপ তৈরি করুন</button>'
     + '<div id="bk-result" class="mt-2" style="font-size:.76rem"></div></div>'
@@ -4524,6 +4568,58 @@ async function admSystem() {
     + '<div id="audit-list"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div></div>';
   admAuditList();
 }
+/* 🚧 মেইনটেন্যান্স মোড কার্ড */
+async function admMaintCard() {
+  const host = $('maint-card'); if (!host) return;
+  let j;
+  try { j = await api('adminMaintenance', {}); } catch (e) { host.innerHTML = ''; return; }
+  const on = !!j.active;
+  const untilTxt = j.until ? new Date(j.until).toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  host.innerHTML = '<div class="premium-card" style="border-color:' + (on ? 'rgba(248,113,113,.55)' : 'var(--line)') + '">'
+    + '<div id="mt-result" style="margin-bottom:8px"></div>'
+    + '<div class="flex-between" style="align-items:center;margin-bottom:6px">'
+    + '<h3 style="font-size:.9rem;margin:0"><i class="fas fa-screwdriver-wrench" style="color:' + (on ? '#F87171' : '#FBBF24') + '"></i> মেইনটেন্যান্স মোড</h3>'
+    + '<span style="font-size:.6rem;font-weight:800;padding:3px 7px;border-radius:6px;background:' + (on ? 'rgba(248,113,113,.2);color:#FCA5A5' : 'rgba(52,211,153,.18);color:#6EE7B7') + '">' + (on ? 'চালু' : 'বন্ধ') + '</span></div>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:8px">চালু করলে সাধারণ ইউজার অ্যাপ খুলতে পারবে না (অ্যাডমিন পারবেন)। চাইলে ইউজার ও চ্যানেলে নোটিফিকেশন যাবে; বন্ধ করলে "আবার চালু" জানিয়ে যাবে।</div>'
+    + (on && untilTxt ? '<div style="font-size:.7rem;color:#93C5FD;margin-bottom:7px"><i class="fas fa-clock"></i> স্বয়ংক্রিয়ভাবে খুলবে: <b>' + esc(untilTxt) + '</b></div>' : '')
+    + '<div class="form-group"><label>শিরোনাম</label><input id="mt-title" class="clean-input" value="' + esc(j.title || '') + '" placeholder="সাময়িক বন্ধ"></div>'
+    + '<div class="form-group"><label>বার্তা (ইউজার যা দেখবে)</label><textarea id="mt-msg" class="clean-input" rows="3" style="font-size:.76rem">' + esc(j.message || '') + '</textarea></div>'
+    + '<div style="display:flex;gap:7px">'
+    + '<div class="form-group" style="flex:1;margin-bottom:6px"><label>সময় (ঘণ্টা)</label><select id="mt-hours" class="clean-input"><option value="0">হাতে বন্ধ করা পর্যন্ত</option><option value="1">১ ঘণ্টা</option><option value="3">৩ ঘণ্টা</option><option value="6">৬ ঘণ্টা</option><option value="12">১২ ঘণ্টা</option><option value="24">২৪ ঘণ্টা</option></select></div>'
+    + '<div class="form-group" style="flex:1;margin-bottom:6px"><label>সম্ভাব্য সময় (লেখা)</label><input id="mt-eta" class="clean-input" value="' + esc(j.eta || '') + '" placeholder="আজ রাত ১০টার মধ্যে"></div></div>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.74rem;padding:4px 0"><input type="checkbox" id="mt-notify" checked> ইউজার + চ্যানেলে নোটিফিকেশন পাঠাও</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.74rem;padding:4px 0"><input type="checkbox" id="mt-admin" ' + (j.allowAdmin !== false ? 'checked' : '') + '> অ্যাডমিনও ঢুকতে পারবে</label>'
+    + '<div style="font-size:.64rem;color:#64748B;margin:2px 0 8px">ইউজার: ' + (j.counts ? j.counts.reachable : 0) + '/' + (j.counts ? j.counts.users : 0) + ' জনকে পাঠানো যাবে' + (j.channel ? ' · চ্যানেল: ' + esc(j.channel) : ' · চ্যানেল সেট নেই') + '</div>'
+    + (on
+      ? '<button class="action-btn btn-success block-btn" style="padding:11px" onclick="mtSwitch(false)"><i class="fas fa-lock-open"></i> মেইনটেন্যান্স বন্ধ করে সাইট চালু করুন</button>'
+        + '<button class="action-btn btn-secondary block-btn" style="padding:9px;margin-top:6px;font-size:.76rem" onclick="mtSwitch(true)"><i class="fas fa-rotate"></i> তথ্য আপডেট করে আবার চালু করুন</button>'
+      : '<button class="action-btn btn-danger block-btn" style="padding:11px" onclick="mtSwitch(true)"><i class="fas fa-lock"></i> মেইনটেন্যান্স চালু করুন</button>')
+    + '</div>';
+}
+window.admMaintCard = admMaintCard;
+
+async function mtSwitch(enable) {
+  const g = id => ($(id) || {}).value || '';
+  const hours = parseInt(g('mt-hours'), 10) || 0;
+  const notify = !!($('mt-notify') || {}).checked;
+  if (enable && !confirm('মেইনটেন্যান্স চালু করবেন?' + (notify ? '\n\nইউজার ও চ্যানেলে নোটিফিকেশন যাবে।' : ''))) return;
+  if (!enable && !confirm('সাইট আবার চালু করবেন?' + (notify ? ' (সবাইকে জানানো হবে)' : ''))) return;
+  const box = $('mt-result'); box.innerHTML = '<i class="fas fa-spinner fa-spin"></i> কাজ চলছে…';
+  try {
+    const j = await api('adminMaintenance', {
+      enable: !!enable, disable: !enable, hours, notify,
+      title: g('mt-title'), message: g('mt-msg'), eta: g('mt-eta'),
+      allowAdmin: !!($('mt-admin') || {}).checked,
+    });
+    const n = j.notified || {};
+    box.innerHTML = '<div style="background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.4);border-radius:9px;padding:8px">'
+      + '<b style="color:#6EE7B7">' + (enable ? '🚧 মেইনটেন্যান্স চালু' : '✅ সাইট চালু') + '</b><br>'
+      + 'ইউজার: ' + (n.users || 0) + ' জন' + (n.failed ? ' · ব্যর্থ: ' + n.failed : '') + ' · চ্যানেল: ' + (n.channel ? '✅' : '—') + '</div>';
+    admMaintCard();
+  } catch (e) { box.innerHTML = '<span style="color:#F87171">❌ ' + esc(e.message) + '</span>'; }
+}
+window.mtSwitch = mtSwitch;
+
 async function admBackup() {
   const out = $('bk-result');
   out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> তৈরি হচ্ছে…';

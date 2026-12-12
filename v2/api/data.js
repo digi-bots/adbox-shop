@@ -264,6 +264,11 @@ async function listOrders(uid) {
 }
 
 async function buy(uid, body) {
+  /* 🚧 মেইনটেন্যান্স চললে অর্ডার নয় (অ্যাডমিন বাদে) */
+  const _mt = await maintenanceState();
+  if (_mt.active && _mt.on && !(await L.isAdmin(uid))) {
+    return { error: 'সাইটে এখন রক্ষণাবেক্ষণ চলছে — অর্ডার নেওয়া বন্ধ। শিগগিরই চালু হবে।', maintenance: true };
+  }
   const productId = clean(body.productId, 80);
   const product = await db.get('products/' + productId).catch(() => null);
   if (!product) return { error: 'প্রোডাক্ট পাওয়া যায়নি' };
@@ -923,6 +928,8 @@ async function adminSaveConfig(body) {
     'broadcastToUsers', 'newProductToUsers', 'hotSalesToUsers',
     'minWithdraw', 'depositBonus', 'supportLink', 'marquee', 'categories', 'paymentMethods', 'welcomeImage',
     'welcomeText', 'welcomeTextNew', 'welcomeTextOld', 'autoCollectEnabled', 'autoCollectMax',
+    'maintenance', 'maintenanceTitle', 'maintenanceMessage', 'maintenanceEta', 'maintenanceUntil',
+    'maintenanceAllowAdmin', 'maintenanceTesters', 'maintenanceAt', 'maintenanceBy',
     'withdrawMethodsList', 'referralCoupons', 'terms', 'sellerTerms', 'features', 'supportTargets', 'supportGroupId'];
   const patch = {};
   allow.forEach(k => { if (body.config && body.config[k] !== undefined) patch[k] = body.config[k]; });
@@ -2457,6 +2464,120 @@ async function adminUserList(actorUid, body) {
   };
 }
 
+
+/* ═════════ ২৪) 🚧 মেইনটেন্যান্স মোড — চালু/বন্ধ + ইউজার-চ্যানেল নোটিফিকেশন ═════════ */
+
+/* কে ঢুকতে পারবে: অ্যাডমিন সবসময়, চাইলে বাছাই করা টেস্টার */
+async function maintenanceState() {
+  const cfg = await cfgGet();
+  const on = cfg.maintenance === true || String(cfg.maintenanceMode || '') === 'on';
+  const until = num(cfg.maintenanceUntil);
+  /* মেয়াদ শেষ হলে নিজেই বন্ধ ধরে নিই */
+  const active = on && (!until || until > now());
+  return {
+    active, on, until,
+    title: cfg.maintenanceTitle || 'সাময়িক বন্ধ',
+    message: cfg.maintenanceMessage || 'আমরা সাইটে কাজ করছি — খুব শিগগিরই ফিরে আসছি। অর্ডার বা পেমেন্ট এই সময়ে করবেন না।',
+    eta: cfg.maintenanceEta || '',
+    allowAdmin: cfg.maintenanceAllowAdmin !== false,
+    testers: Array.isArray(cfg.maintenanceTesters) ? cfg.maintenanceTesters.map(String) : [],
+    supportLink: String(cfg.supportLink || '').trim(),
+  };
+}
+
+/* পাবলিক: অ্যাপ খোলার আগেই মেইনটেন্যান্স দেখাবে */
+async function publicMaintenance(actorUid) {
+  const m = await maintenanceState();
+  if (!m.active) return { ok: true, active: false };
+  const isAdm = actorUid ? !!(await L.adminIdentity(actorUid)).isAdmin : false;
+  return {
+    ok: true, active: true, isAdmin: isAdm,
+    show: !(isAdm && m.allowAdmin),
+    title: m.title, message: m.message, eta: m.eta,
+    until: m.until, supportLink: m.supportLink,
+  };
+}
+
+/* অ্যাডমিন: চালু/বন্ধ + নোটিফিকেশন */
+async function adminMaintenance(actorUid, body) {
+  const m = await maintenanceState();
+  /* ── শুধু অবস্থা জানতে চাইলে ── */
+  if (!body.enable && !body.disable) {
+    const all = listOf(await db.get('users').catch(() => null));
+    return Object.assign({ ok: true }, m, {
+      counts: { users: all.length, reachable: all.filter(u => u && u.telegramId && u.botBlocked !== true).length },
+      channel: String((await cfgGet()).channel || ''),
+      lastChange: num((await cfgGet()).maintenanceAt),
+    });
+  }
+
+  const enable = body.enable === true;
+  const patch = {
+    maintenance: enable,
+    maintenanceAt: now(),
+    maintenanceBy: actorUid,
+    maintenanceTitle: clean(body.title, 80) || m.title,
+    maintenanceMessage: clean(body.message, 600) || m.message,
+    maintenanceEta: clean(body.eta, 120),
+    maintenanceAllowAdmin: body.allowAdmin !== false,
+    maintenanceTesters: Array.isArray(body.testers) ? body.testers.map(x => clean(x, 40)).filter(Boolean).slice(0, 50) : m.testers,
+  };
+  /* মেয়াদ: ঘণ্টায় (0 = হাতে বন্ধ করা পর্যন্ত) */
+  const hours = Math.max(0, Math.min(720, parseInt(body.hours || 0, 10) || 0));
+  patch.maintenanceUntil = enable && hours ? now() + hours * 3600000 : 0;
+  await db.update('config', patch);
+  await audit(actorUid, enable ? 'maintenanceOn' : 'maintenanceOff', { hours, title: patch.maintenanceTitle });
+
+  /* ── নোটিফিকেশন (ইচ্ছামতো) ── */
+  const notify = body.notify !== false;
+  const res = { ok: true, active: enable, until: patch.maintenanceUntil, notified: { users: 0, channel: false, failed: 0 } };
+  if (!notify) return res;
+
+  const cfg = Object.assign(await cfgGet(), patch);
+  const bot = String(cfg.botUsername || 'adboxshopbot').replace(/^@/, '');
+  const appUrl = (cfg.miniAppUrl || '').replace(/\/+$/, '') || ('https://' + bot + '.t.me');
+  const text = enable
+    ? '<b>🚧 ' + (patch.maintenanceTitle || 'সাময়িক বন্ধ') + '</b>\n━━━━━━━━━━━━━━━━━━\n\n'
+      + (patch.maintenanceMessage || '') + '\n'
+      + (patch.maintenanceEta ? '\n⏱ ' + patch.maintenanceEta : '')
+      + (patch.maintenanceUntil ? '\n🕒 ফিরে আসব: ' + new Date(patch.maintenanceUntil + 6 * 3600000).toISOString().slice(0, 16).replace('T', ' ') + ' (BD)' : '')
+      + '\n\n⚠️ এই সময়ে অর্ডার বা পেমেন্ট করবেন না — পরে তালা খুললে জানিয়ে দেব।'
+    : '<b>✅ ' + (cfg.storeName || 'ADBOX') + ' আবার চালু!</b>\n━━━━━━━━━━━━━━━━━━\n\n'
+      + 'আমাদের কাজ শেষ — সাইট আবার পুরোপুরি চালু হয়েছে। এখনই শপে ঢুকে অর্ডার করতে পারবেন।\n\n'
+      + (patch.maintenanceMessage ? '<i>' + patch.maintenanceMessage + '</i>\n\n' : '')
+      + 'কোনো সমস্যা হলে সাপোর্টে লিখুন।';
+  const kb = { inline_keyboard: [[{ text: enable ? 'বিস্তারিত' : 'শপ খুলুন', web_app: { url: appUrl } }]] };
+
+  /* ১) চ্যানেল/গ্রুপ */
+  const targets = [];
+  if (cfg.channel) targets.push(String(cfg.channel));
+  if (cfg.notifyChatId && String(cfg.notifyChatId) !== String(cfg.channel)) targets.push(String(cfg.notifyChatId));
+  for (const t of targets) {
+    const r = await L.tgApi('sendMessage', { chat_id: t, parse_mode: 'HTML', text, reply_markup: kb }).catch(() => null);
+    if (r && r.ok) res.notified.channel = true;
+  }
+
+  /* ২) ইউজারদের ইনবক্স (ব্যাচে, throttle সহ) */
+  if (body.toUsers !== false) {
+    const users = listOf(await db.get('users').catch(() => null))
+      .filter(u => u && u.telegramId && u.botBlocked !== true).slice(0, 500);
+    for (const u of users) {
+      const chat = String(u.telegramId).replace(/^tg/, '');
+      const r = await L.tgApi('sendMessage', { chat_id: chat, parse_mode: 'HTML', text, reply_markup: kb }).catch(() => null);
+      if (r && r.ok) res.notified.users++; else res.notified.failed++;
+      await new Promise(z => setTimeout(z, 45));           /* Telegram সীমা */
+      /* অ্যাপ-নোটিশও (অ্যাপ খুললে দেখবে) */
+      await db.push('notices/' + u._key, {
+        title: enable ? '🚧 ' + (patch.maintenanceTitle || 'সাময়িক বন্ধ') : '✅ আবার চালু',
+        message: patch.maintenanceMessage || '', at: now(), read: false,
+        type: 'system', level: enable ? 'warning' : 'success',
+      }).catch(() => {});
+    }
+  }
+  await db.push('broadcast_log', { auto: true, tag: enable ? 'maintenance_on' : 'maintenance_off', targets: res.notified.users, at: now() }).catch(() => {});
+  return res;
+}
+
 /* ───────── ২১) 📦 ম্যানুয়াল ডেলিভারি কিউ (লিংক ছাড়া পেইড অর্ডার) ───────── */
 async function manualDeliveryList() {
   const all = listOf(await db.get('orders').catch(() => null));
@@ -2794,6 +2915,9 @@ module.exports = async (req, res) => {
       case 'adminUserDetail': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminUserDetail(uid, body)); }
       case 'adminBanUser': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBanUser(uid, body)); }
       case 'adminManageAdmin': { if (isAdminUser && (await L.adminRole(uid)) === 'full') return out(res, await adminManageAdmin(uid, body)); return L.fail(res, 'শুধু ফুল অ্যাডমিন', 403); }
+      /* 🚧 মেইনটেন্যান্স */
+      case 'maintenance': return out(res, await publicMaintenance(uid));
+      case 'adminMaintenance': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminMaintenance(uid, body)); }
       case 'adminBulkDeliver': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBulkDeliver(uid, body)); }
       default: break;
     }
