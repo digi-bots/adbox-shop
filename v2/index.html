@@ -1479,6 +1479,10 @@ const SVC = {
   giftcard:   { t: 'গিফট কার্ড',    i: 'fa-gift',               c: '#FBBF24' },
   cv:         { t: 'সিভি / ই-সিভি', i: 'fa-file-lines',         c: '#38BDF8' },
   script:     { t: 'স্ক্রিপ্ট',      i: 'fa-code',               c: '#94A3B8' },
+  course:     { t: 'কোর্স',          i: 'fa-graduation-cap',     c: '#FBBF24' },
+  ebook:      { t: 'ইবুক / টেমপ্লেট', i: 'fa-book-open',          c: '#A3E635' },
+  account:    { t: 'অ্যাকাউন্ট',     i: 'fa-key',                c: '#F97316' },
+  game:       { t: 'গেম টপ-আপ',     i: 'fa-gamepad',            c: '#818CF8' },
   other:      { t: 'ডিজিটাল',       i: 'fa-box',                c: '#94A3B8' },
 };
 function svcChip(type, small) {
@@ -1572,6 +1576,10 @@ function openProductModal(id) {
     if (p.stockTracked) bits.push('<span style="font-size:.68rem;color:' + (p.inStock ? '#FBBF24' : '#F87171') + ';background:rgba(255,255,255,.05);border-radius:6px;padding:3px 7px"><i class="fas fa-cubes" style="margin-right:3px"></i>' + (p.inStock ? 'স্টকে আছে' : 'স্টক শেষ') + '</span>');
     meta.innerHTML = bits.join(' ');
     meta.style.display = 'flex';
+  }
+  if (meta) {
+    const steps = $('modal-svc-meta');
+    if (p.reviewTwoStep && steps) steps.innerHTML += '<span style="font-size:.66rem;color:#FBBF24;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:6px;padding:3px 7px"><i class="fas fa-shield-halved" style="margin-right:3px"></i>কাজ জমা → আপনি অনুমোদন দিলে টাকা ছাড়</span>';
   }
   const buyBtn = $('modal-buy-btn');
   if (buyBtn) {
@@ -1707,7 +1715,7 @@ function openSmmOrder(id) {
     + '<div class="form-group"><label>প্যাকেজ *</label><select id="smm-pkg" class="clean-input" onchange="smmCalc()">'
     + (s.packages || []).map(p => '<option value="' + p.qty + '" data-price="' + p.price + '">' + p.qty + 'টি — ' + moneyPlain(p.price) + (p.label ? ' (' + esc(p.label) + ')' : '') + '</option>').join('')
     + '</select></div>'
-    + (s.packages && s.packages.length ? '' : '<div class="form-group"><label>পরিমাণ *</label><input id="smm-qty" class="clean-input" type="number" min="' + (s.minQty || 1) + '"' + (s.maxQty ? ' max="' + s.maxQty + '"' : '') + ' value="' + (s.minQty || 100) + '" oninput="smmCalc()"></div>')
+    + (s.packages && s.packages.length ? '' : (s.jobType ? '' : '<div class="form-group"><label>পরিমাণ *</label><input id="smm-qty" class="clean-input" type="number" min="' + (s.minQty || 1) + '"' + (s.maxQty ? ' max="' + s.maxQty + '"' : '') + ' value="' + (s.minQty || 100) + '" oninput="smmCalc()"></div>'))
     + (s.askTarget === false ? '' : fields.map(f => '<div class="form-group"><label>' + esc(f.l) + '</label><input id="smm-t-' + f.k + '" class="clean-input" placeholder="' + esc(f.p || '') + '"></div>').join(''))
     + (s.requireNote ? '<div class="form-group"><label>নির্দেশনা *</label>' : '<div class="form-group"><label>নির্দেশনা (ঐচ্ছিক)</label>')
     + '<textarea id="smm-note" class="clean-input" rows="2" placeholder="' + esc(s.noteHint || 'যেমন: ধীরে ধীরে ডেলিভারি দিন') + '"></textarea></div>'
@@ -1772,11 +1780,35 @@ async function smmMyOrders() {
         + '<div style="font-size:.66rem;color:#9CA3AF">প্রোগ্রেস: ' + (o.progress || 0) + '/' + o.qty + '</div>'
         + (o.proof ? '<div style="margin-top:6px"><a href="' + esc(o.proof) + '" style="font-size:.72rem;color:#34D399" onclick="openSmart(\'' + esc(o.proof) + '\');return false"><i class="fas fa-link"></i> প্রুফ দেখুন</a></div>' : '')
         + (o.adminNote ? '<div style="margin-top:6px;background:rgba(245,158,11,.1);padding:7px;border-radius:6px;font-size:.72rem"><i class="fas fa-comment"></i> ' + esc(o.adminNote) + '</div>' : '')
+        + (o.status === 'review' ? '<div style="margin-top:8px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);border-radius:9px;padding:9px">'
+            + '<div style="font-size:.72rem;color:#FCD34D;margin-bottom:7px"><i class="fas fa-magnifying-glass"></i> কাজ জমা হয়েছে — দেখে অনুমোদন দিন</div>'
+            + '<div style="display:flex;gap:6px">'
+            + '<button class="action-btn btn-success" style="flex:1;padding:8px;font-size:.74rem" onclick="smmApprove(\'' + o.id + '\',\'approve\')"><i class="fas fa-check"></i> অনুমোদন</button>'
+            + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.74rem" onclick="smmRevision(\'' + o.id + '\')"><i class="fas fa-rotate"></i> রিভিশন চাই</button>'
+            + '</div></div>' : '')
+        + (o.revision ? '<div style="margin-top:5px;font-size:.66rem;color:#FBBF24"><i class="fas fa-rotate"></i> ' + o.revision + ' বার রিভিশন' + (o.revisionNote ? ' — ' + esc(o.revisionNote) : '') + '</div>' : '')
         + '</div>';
     }).join('');
   } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
 }
 window.smmMyOrders = smmMyOrders;
+
+async function smmApprove(id, action, reason) {
+  try {
+    await api('smmApprove', { id, action, reason: reason || '' });
+    haptic();
+    toast(action === 'revision' ? '↩ রিভিশন চাওয়া হয়েছে — অ্যাডমিন আবার কাজ করবে' : '✅ অনুমোদন হয়েছে — ধন্যবাদ!', 4000);
+    smmMyOrders();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.smmApprove = smmApprove;
+
+function smmRevision(id) {
+  const r = prompt('কী বদলাতে হবে লিখুন (অ্যাডমিন এটাই দেখবে):');
+  if (!r || !r.trim()) return;
+  smmApprove(id, 'revision', r.trim());
+}
+window.smmRevision = smmRevision;
 
 /* ───────── চেকআউট ───────── */
 let basePrice = 0, finalPrice = 0, appliedCoupon = null, payMethodData = {};
@@ -3062,6 +3094,8 @@ function smmAdmForm(id) {
     + '<div class="form-group"><label>ইউজারের জন্য নির্দেশনা হিন্ট</label><input id="sv-hint" class="clean-input" value="' + esc(sx.noteHint || '') + '" placeholder="যেমন: পেজ পাবলিক রাখুন"></div>'
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-asktarget" ' + (sx.askTarget !== false ? 'checked' : '') + '> টার্গেট লিংক চাইবে</label>'
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-requirenote" ' + (sx.requireNote === true ? 'checked' : '') + '> নির্দেশনা বাধ্যতামূলক</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-jobtype" ' + (sx.jobType === true ? 'checked' : '') + '> একক কাজ (পরিমাণ লাগবে না — ডিজাইন/ওয়েবসাইট/ভিডিও)</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-review" ' + (sx.reviewTwoStep === true ? 'checked' : '') + '> দুই ধাপের রিভিউ (কাজ জমা → ইউজার অনুমোদন → তারপর পেমেন্ট)</label>'
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:6px"><input type="checkbox" id="sv-public" ' + (sx.isPublic !== false ? 'checked' : '') + '> ইউজারদের দেখাবে (পাবলিক)</label>'
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin-bottom:10px"><input type="checkbox" id="sv-popular" ' + (sx.popular === true ? 'checked' : '') + '> "জনপ্রিয়" ব্যাজ</label>'
     + '<button class="action-btn btn-success block-btn" style="padding:12px" onclick="smmSvcSave(' + (id ? "'" + id + "'" : 'null') + ')"><i class="fas fa-save"></i> সেভ করুন</button>'
@@ -3097,6 +3131,7 @@ async function smmSvcSave(id) {
     warrantyLabel: g('sv-warranty'), deliveryTime: g('sv-time'), instantLink: g('sv-instant'), noteHint: g('sv-hint'),
     askTarget: !!($('sv-asktarget') || {}).checked, requireNote: !!($('sv-requirenote') || {}).checked,
     isPublic: !!($('sv-public') || {}).checked, popular: !!($('sv-popular') || {}).checked,
+    jobType: !!($('sv-jobtype') || {}).checked, reviewTwoStep: !!($('sv-review') || {}).checked,
   };
   if (!service.name) return toast('নাম দিন');
   try {
@@ -3841,6 +3876,8 @@ function openProductForm(id) {
     + '</div>'
     + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin:-2px 0 9px">'
     + '<input type="checkbox" id="pf-stockTracked" ' + (p.stockTracked ? 'checked' : '') + '> স্টক ট্র্যাক করো (ভিসিসি/গিফট কার্ডের মতো গোনা যায় — শেষ হলে অর্ডার বন্ধ)</label>'
+    + '<label style="display:flex;gap:7px;align-items:center;font-size:.76rem;color:#9CA3AF;margin:-2px 0 9px">'
+    + '<input type="checkbox" id="pf-reviewTwoStep" ' + (p.reviewTwoStep ? 'checked' : '') + '> দুই ধাপের রিভিউ (কাজ জমা → ইউজার অনুমোদন → তারপর টাকা)</label>'
     + field('ডেলিভারি লিংক (খালি রাখলেও চলবে)', 'deliveryLink', p.deliveryLink)
     + '<div style="font-size:.66rem;color:#9CA3AF;margin:-6px 0 8px;line-height:1.5">লিংক ফাঁকা রাখলে প্রোডাক্ট <b>ম্যানুয়াল ডেলিভারি</b> মোডে যাবে — ক্রেতা পেমেন্ট করলে অর্ডার অ্যাডমিন প্যানেলের "ডেলিভারি কিউ"তে জমা হবে, আপনি পরে লিংক বসিয়ে পাঠাবেন।</div>'
     + field('ডেমো লিংক', 'demoLink', p.demoLink)
@@ -3861,6 +3898,7 @@ async function saveProductForm(id) {
     /* 🆕 ডিজিটাল ধরন */
     serviceType: g('serviceType') || 'other', planLabel: g('planLabel'),
     warrantyLabel: g('warrantyLabel'), stockTracked: !!($('pf-stockTracked') || {}).checked,
+    reviewTwoStep: !!($('pf-reviewTwoStep') || {}).checked,
   };
   if (!product.title || !product.regularPrice) return toast('নাম ও দাম দিন');
   try {
