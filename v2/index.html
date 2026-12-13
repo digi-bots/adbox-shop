@@ -2915,6 +2915,212 @@ window.admToggleSide = admToggleSide;
 try { if (localStorage.getItem('admSideOff') === '1') { document.body.classList.add('adm-side-off'); document.body.classList.add('adm-wide'); } } catch (e) {}
 
 
+
+/* ══════════════ 📝 ড্রাফট পোস্ট রিভিউ সেন্টার ══════════════
+   অ্যাডমিন এখানে লিস্ট আকারে দেখে, পূর্ণ পোস্ট পড়ে, চ্যানেল-প্রিভিউ দেখে
+   এক-এক করে বা একসাথে বেছে পাবলিশ/হোল্ড/বাতিল করতে পারে। */
+let RV = { drafts: [], sel: {}, q: '', src: '', dupOnly: false };
+let RV_POST_CH = true;   /* অনুমোদনের সাথে চ্যানেলে পোস্ট করবে কি না */
+function rvChToggle(on) {
+  RV_POST_CH = on;
+  document.querySelectorAll('[data-rvch]').forEach(el => {
+    el.style.background = on ? '#10B981' : '#334155';
+    const k = el.querySelector('span');
+    if (k) { k.style.left = on ? 'auto' : '3px'; k.style.right = on ? '3px' : 'auto'; }
+  });
+  const lab = document.getElementById('rvch-label'); if (lab) lab.textContent = on ? 'চ্যানেলে পোস্ট হবে' : 'চ্যানেলে পোস্ট হবে না';
+}
+window.rvChToggle = rvChToggle;
+
+async function openReviewCenter() {
+  const html = '<div class="popup-overlay show" id="rv-modal" onclick="if(event.target.id===\'rv-modal\')rvClose()"><div class="popup-content" style="max-height:94vh;overflow-y:auto">'
+    + '<div class="flex-between mb-2 border-bottom pb-2"><h3 style="font-size:.95rem"><i class="fas fa-list-check" style="color:#FBBF24"></i> পোস্ট রিভিউ ও পাবলিশ</h3>'
+    + '<span class="modal-close-btn" onclick="rvClose()"><i class="fas fa-times"></i></span></div>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:9px">ইমপোর্ট/সংগ্রহ করা সব পোস্ট এখানে <b>হোল্ড</b> অবস্থায় থাকে। কোনটা স্টোরে যাবে তা <b>আপনি</b> ঠিক করবেন — পোস্ট পড়ে, দাম দিয়ে, ছবি দেখে। কিছুই নিজে থেকে পাবলিশ হয় না।</div>'
+    + '<div style="display:flex;gap:5px;margin-bottom:7px">'
+    + '<input id="rv-q" class="clean-input" style="flex:2;margin:0;padding:8px;font-size:.78rem" placeholder="নাম / সাইট দিয়ে খুঁজুন" oninput="RV.q=this.value;rvLoad()">'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.74rem" onclick="RV.dupOnly=!RV.dupOnly;rvLoad()"><i class="fas fa-copy"></i> শুধু ডুপ</button></div>'
+    + '<div style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px;margin-bottom:8px">'
+    + '<div style="flex:1"><div id="rvch-label" style="font-size:.74rem;font-weight:700">চ্যানেলে পোস্ট হবে</div>'
+    + '<div style="font-size:.6rem;color:#9CA3AF;margin-top:1px">অনুমোদনের সময় চ্যানেলে অটো পোস্ট যাবে</div></div>'
+    + '<button data-rvch onclick="rvChToggle(!RV_POST_CH)" style="width:44px;height:24px;border-radius:99px;border:none;position:relative;background:#10B981;cursor:pointer">'
+    + '<span style="position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:99px;background:#fff"></span></button></div>'
+    + '<div id="rv-list"><div class="empty" style="padding:14px"><i class="fas fa-spinner fa-spin"></i></div></div>'
+    + '<div id="rv-bulk" style="position:sticky;bottom:0;background:#0B0F19;padding-top:8px;margin-top:8px"></div>'
+    + '</div></div>';
+  const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
+  rvLoad();
+}
+window.openReviewCenter = openReviewCenter;
+function rvClose() { const m = $('rv-modal'); if (m) m.parentNode.remove(); }
+window.rvClose = rvClose;
+
+async function rvLoad() {
+  const box = $('rv-list'); if (!box) return;
+  try {
+    const j = await api('draftsList', { q: RV.q, source: RV.src, dupOnly: RV.dupOnly });
+    RV.drafts = j.drafts || [];
+    RV.sel = {};
+    if (!RV.drafts.length) {
+      box.innerHTML = '<div class="empty" style="padding:16px"><div class="e"><i class="fas fa-inbox"></i></div>কোনো হোল্ড করা পোস্ট নেই<br><span style="font-size:.7rem">নতুন পোস্ট আনতে "সোর্স সাইট → সংগ্রহ" চাপুন</span></div>';
+      $('rv-bulk').innerHTML = '';
+      return;
+    }
+    let html = '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px">'
+      + '<span style="font-size:.66rem;color:#9CA3AF">মোট ' + j.total + ' · ডুপ সন্দেহ ' + j.dupCount + '</span>'
+      + '<span style="flex:1"></span><button class="tab-btn" style="padding:4px 8px;font-size:.64rem" onclick="rvSelectAll(true)">সব বাছুন</button>'
+      + '<button class="tab-btn" style="padding:4px 8px;font-size:.64rem" onclick="rvSelectAll(false)">বাতিল</button></div>';
+    Object.keys(j.sources || {}).forEach(k => {
+      html += '<div style="font-size:.62rem;color:#64748B">' + esc(k) + ': ' + j.sources[k] + 'টি</div>';
+    });
+    html += RV.drafts.map((d, i) => {
+      const dupTag = d.dup.length
+        ? '<span style="font-size:.58rem;color:#F87171;border:1px solid rgba(248,113,113,.4);border-radius:5px;padding:1px 5px"><i class="fas fa-copy"></i> ডুপ ' + d.dup.length + '</span>' : '';
+      return '<div style="border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:9px;margin-bottom:7px;background:rgba(255,255,255,.02)">'
+        + '<div style="display:flex;gap:8px">'
+        + '<input type="checkbox" data-rvsel="' + d.id + '" onchange="rvToggle(\'' + d.id + '\',this.checked)" style="margin-top:3px;flex:none;width:16px;height:16px">'
+        + (d.thumb ? '<img src="' + esc(d.thumb) + '" style="width:52px;height:52px;border-radius:8px;object-fit:cover;flex:none">'
+                   : '<div style="width:52px;height:52px;border-radius:8px;background:#0F172A;display:grid;place-items:center;flex:none"><i class="fas fa-image" style="color:#475569"></i></div>')
+        + '<div style="flex:1;min-width:0">'
+        + '<div style="font-size:.78rem;font-weight:700;line-height:1.3">' + esc(d.title || '(নাম নেই)') + '</div>'
+        + '<div style="font-size:.62rem;color:#64748B;margin-top:3px">' + esc(d.sourceLabel || d.sourceHost || 'ম্যানুয়াল')
+        + (d.autoCollected ? ' · অটো' : '') + (d.imageOwned ? ' · ছবি নিজের' : '') + (d.manualDelivery ? ' · ম্যানুয়াল ডেলিভারি' : '') + '</div>'
+        + '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">' + dupTag
+        + (d.regularPrice ? '<span style="font-size:.58rem;color:#34D399;border:1px solid rgba(52,211,153,.35);border-radius:5px;padding:1px 5px">দাম: ' + moneyPlain(d.discountPrice || d.regularPrice) + '</span>' : '<span style="font-size:.58rem;color:#FBBF24;border:1px solid rgba(251,191,36,.35);border-radius:5px;padding:1px 5px">দাম নেই</span>')
+        + '</div></div></div>'
+        + '<div style="display:flex;gap:5px;margin-top:7px">'
+        + '<button class="action-btn btn-primary" style="flex:1;padding:7px;font-size:.72rem" onclick="rvOpen(\'' + d.id + '\')"><i class="fas fa-eye"></i> পোস্ট দেখুন</button>'
+        + '<button class="action-btn btn-success" style="flex:1;padding:7px;font-size:.72rem" onclick="rvApproveQuick(\'' + d.id + '\')"><i class="fas fa-check"></i> পাবলিশ</button>'
+        + '<button class="action-btn btn-danger" style="padding:7px;font-size:.72rem" onclick="rvReject(\'' + d.id + '\')"><i class="fas fa-trash"></i> মুছুন</button>'
+        + '</div></div>';
+    }).join('');
+    box.innerHTML = html;
+    rvBulkBar();
+  } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; }
+}
+window.rvLoad = rvLoad;
+
+function rvToggle(id, on) { if (on) RV.sel[id] = true; else delete RV.sel[id]; rvBulkBar(); }
+window.rvToggle = rvToggle;
+function rvSelectAll(on) {
+  document.querySelectorAll('[data-rvsel]').forEach(cb => { cb.checked = on; RV.sel[cb.dataset.rvsel] = on; if (!on) delete RV.sel[cb.dataset.rvsel]; });
+  rvBulkBar();
+}
+window.rvSelectAll = rvSelectAll;
+
+function rvBulkBar() {
+  const n = Object.keys(RV.sel).length;
+  const bar = $('rv-bulk'); if (!bar) return;
+  if (!n) { bar.innerHTML = ''; return; }
+  const priceless = Object.keys(RV.sel).filter(id => {
+    const d = RV.drafts.find(x => x.id === id) || {};
+    return !(parseFloat(d.discountPrice) > 0 || parseFloat(d.regularPrice) > 0);
+  }).length;
+  bar.innerHTML = '<div style="background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.4);border-radius:11px;padding:9px">'
+    + '<div style="font-size:.74rem;font-weight:700;margin-bottom:1px">' + n + 'টি পোস্ট বাছা হয়েছে</div>'
+    + '<div style="font-size:.6rem;color:#9CA3AF;margin-bottom:6px">'
+    + (RV_POST_CH ? 'অনুমোদনের সাথে চ্যানেলেও পোস্ট যাবে' : 'শুধু স্টোরে যোগ হবে, চ্যানেলে যাবে না')
+    + (priceless ? ' · ⚠ ' + priceless + 'টির দাম নেই' : '') + '</div>'
+    + '<div style="display:flex;gap:5px">'
+    + '<button class="action-btn btn-success" style="flex:1.3;padding:8px;font-size:.72rem" onclick="rvBulk(\'approve\')" title="বাছা পোস্টগুলো একসাথে স্টোরে পাবলিশ হবে"><i class="fas fa-check-double"></i> পাবলিশ করো</button>'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:8px;font-size:.72rem" onclick="rvBulk(\'hold\')" title="পরে দেখবেন — এখনই পাবলিশ হবে না"><i class="fas fa-pause"></i> পরে দেখব</button>'
+    + '<button class="action-btn btn-danger" style="padding:8px 11px;font-size:.72rem" onclick="rvBulk(\'reject\')" title="বাছা পোস্টগুলো মুছে ফেলবে"><i class="fas fa-trash"></i> মুছুন</button>'
+    + '</div></div>';
+}
+window.rvBulkBar = rvBulkBar;
+
+async function rvBulk(op) {
+  const ids = Object.keys(RV.sel);
+  if (!ids.length) return;
+  if (op === 'reject' && !confirm(ids.length + 'টি পোস্ট মুছে ফেলবেন?')) return;
+  try {
+    const j = await api('draftBulk', { ids, op, postToChannel: RV_POST_CH });
+    toast((op === 'approve' ? '✅ ' + j.done + 'টি পাবলিশ' : op === 'hold' ? '⏸ ' + j.done + 'টি হোল্ড' : '🗑 ' + j.done + 'টি বাতিল')
+      + (j.skipped ? ' · ' + j.skipped + 'টি বাদ (দাম নেই)' : ''), 4500);
+    rvLoad(); admProducts(); await loadStore();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.rvBulk = rvBulk;
+
+/* পূর্ণ পোস্ট রিভিউ */
+async function rvOpen(id) {
+  let j;
+  try { j = await api('draftReview', { id }); } catch (e) { return toast('❌ ' + e.message, 4000); }
+  const d = j.draft || {};
+  const catOpts = (S.store.categories || []).map(c => '<option value="' + esc(c.id) + '"' + (String(d.category) === String(c.id) ? ' selected' : '') + '>' + esc(c.name || c.id) + '</option>').join('');
+  const typeOpts = Object.keys(SVC).map(k => '<option value="' + k + '"' + (String(d.serviceType) === k ? ' selected' : '') + '>' + SVC[k].t + '</option>').join('');
+  const html = '<div class="popup-overlay show" id="rv-one" onclick="if(event.target.id===\'rv-one\')rvOneClose()"><div class="popup-content" style="max-height:94vh;overflow-y:auto">'
+    + '<div class="flex-between mb-2 border-bottom pb-2"><h3 style="font-size:.9rem"><i class="fas fa-file-circle-check" style="color:#FBBF24"></i> পোস্ট রিভিউ</h3>'
+    + '<span class="modal-close-btn" onclick="rvOneClose()"><i class="fas fa-times"></i></span></div>'
+    + (d.thumb ? '<img src="' + esc(d.thumb) + '" style="width:100%;max-height:190px;object-fit:cover;border-radius:11px;margin-bottom:9px">' : '<div style="width:100%;height:110px;border-radius:11px;background:#0F172A;display:grid;place-items:center;margin-bottom:9px"><i class="fas fa-image" style="color:#475569;font-size:1.6rem"></i></div>')
+    + (d.images && d.images.length ? '<div style="display:flex;gap:5px;overflow-x:auto;margin-bottom:9px">' + d.images.map(u => '<img src="' + esc(u) + '" style="height:60px;border-radius:7px">').join('') + '</div>' : '')
+    + '<h3 style="font-size:.92rem;line-height:1.35;margin-bottom:5px">' + esc(d.title) + '</h3>'
+    + '<div style="font-size:.66rem;color:#64748B;margin-bottom:8px"><i class="fas fa-globe"></i> ' + esc(d.sourceLabel || d.sourceHost || 'ম্যানুয়াল') + ' · ' + dtOf(d.createdAt) + '</div>'
+    + (d.dup.length ? '<div style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.4);border-radius:9px;padding:8px;margin-bottom:9px">'
+        + '<div style="font-size:.72rem;color:#FCA5A5;font-weight:700;margin-bottom:4px"><i class="fas fa-copy"></i> মিলে যাওয়া পোস্ট (' + d.dup.length + ')</div>'
+        + d.dup.map(x => '<div style="font-size:.68rem;color:#E2E8F0">• ' + esc(x.title) + ' <span style="color:#64748B">(' + esc(x.why) + ' · ' + esc(x.status) + ')</span></div>').join('')
+        + '<div style="font-size:.62rem;color:#9CA3AF;margin-top:4px">একই জিনিস দুইবার পাবলিশ করলে স্টোরে ডুপ্লিকেট থেকে যাবে — দরকার হলে বাতিল করুন।</div></div>' : '')
+    + '<div style="background:rgba(255,255,255,.03);border-radius:9px;padding:9px;font-size:.76rem;line-height:1.65;max-height:170px;overflow-y:auto;margin-bottom:9px">' + (d.description || '<span style="color:#64748B">বিবরণ নেই</span>') + '</div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="form-group" style="flex:1"><label>দাম *</label><input id="rv-price" class="clean-input" type="number" value="' + (d.discountPrice || d.regularPrice || '') + '"></div>'
+    + '<div class="form-group" style="flex:1"><label>আগের দাম</label><input id="rv-reg" class="clean-input" type="number" value="' + (d.regularPrice || '') + '"></div></div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="form-group" style="flex:1"><label>ক্যাটাগরি</label><select id="rv-cat" class="clean-input"><option value="all">সাধারণ</option>' + catOpts + '</select></div>'
+    + '<div class="form-group" style="flex:1"><label>ধরন</label><select id="rv-type" class="clean-input">' + typeOpts + '</select></div></div>'
+    + '<div class="form-group"><label>ডেলিভারি লিংক (খালি = ম্যানুয়াল)</label><input id="rv-link" class="clean-input" value="' + esc(d.deliveryLink || '') + '" placeholder="https://..."></div>'
+    + '<div class="form-group"><label>নিজের জন্য নোট (ঐচ্ছিক)</label><input id="rv-note" class="clean-input" value="' + esc(d.note || '') + '"></div>'
+    + '<div style="margin:10px 0 6px"><div style="font-size:.72rem;color:#9CA3AF;margin-bottom:5px"><i class="fas fa-crown" style="color:#FBBF24"></i> চ্যানেলে যেভাবে দেখাবে</div>'
+    + '<div style="background:#0F172A;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:9px;font-size:.72rem;line-height:1.6;white-space:pre-wrap;max-height:170px;overflow-y:auto">'
+    + (j.preview ? esc(j.preview.replace(/<[^>]+>/g, '')) : 'প্রিভিউ নেই') + '</div></div>'
+    + '<div style="display:flex;gap:6px;margin-top:10px">'
+    + '<button class="action-btn btn-success" style="flex:2;padding:11px;font-size:.84rem" onclick="rvApprove(\'' + d.id + '\')"><i class="fas fa-check"></i> পাবলিশ' + (RV_POST_CH ? ' + চ্যানেল' : '') + '</button>'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:11px;font-size:.8rem" onclick="rvHold(\'' + d.id + '\')"><i class="fas fa-pause"></i> হোল্ড</button>'
+    + '<button class="action-btn btn-danger" style="padding:11px 12px;font-size:.8rem" onclick="rvReject(\'' + d.id + '\')"><i class="fas fa-trash"></i> মুছুন</button>'
+    + '</div></div></div>';
+  const wrap = document.createElement('div'); wrap.innerHTML = html; document.body.appendChild(wrap);
+}
+window.rvOpen = rvOpen;
+function rvOneClose() { const m = $('rv-one'); if (m) m.parentNode.remove(); }
+window.rvOneClose = rvOneClose;
+
+async function rvApprove(id) {
+  const price = parseFloat(($('rv-price') || {}).value || 0);
+  if (!price) return toast('দাম দিন', 3000);
+  try {
+    await api('draftApprove', { id, price, regularPrice: parseFloat(($('rv-reg') || {}).value || price), discountPrice: price, postToChannel: RV_POST_CH,
+      category: ($('rv-cat') || {}).value, serviceType: ($('rv-type') || {}).value,
+      deliveryLink: ($('rv-link') || {}).value, note: ($('rv-note') || {}).value });
+    rvOneClose(); haptic(); toast('✅ পাবলিশ হয়েছে — এখন স্টোরে দেখা যাবে', 4000);
+    await loadStore(); renderProducts(S.products, 'product-list'); renderTopSelling(); admProducts(); rvLoad();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.rvApprove = rvApprove;
+
+async function rvApproveQuick(id) {
+  const d = (RV.drafts || []).find(x => x.id === id) || {};
+  if (!(d.discountPrice || d.regularPrice)) { rvOpen(id); return toast('দাম নেই — পোস্ট খুলে দাম দিন', 3500); }
+  try {
+    await api('draftApprove', { id, price: d.discountPrice || d.regularPrice, postToChannel: RV_POST_CH });
+    toast('✅ পাবলিশ হয়েছে', 3000); rvLoad(); admProducts(); await loadStore();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.rvApproveQuick = rvApproveQuick;
+
+async function rvHold(id) {
+  try {
+    await api('draftBulk', { ids: [id], op: 'hold', note: ($('rv-note') || {}).value || 'পরে দেখব' });
+    rvOneClose(); toast('⏸ হোল্ডে রাখা হলো'); rvLoad();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.rvHold = rvHold;
+
+async function rvReject(id) {
+  if (!confirm('এই পোস্টটা মুছে ফেলবেন?')) return;
+  try { await api('draftBulk', { ids: [id], op: 'reject' }); const m = $('rv-one'); if (m) m.parentNode.remove(); toast('🗑 বাতিল হয়েছে'); rvLoad(); admProducts(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.rvReject = rvReject;
+
 /* ══════════════════ 📣 SMM — অ্যাডমিন ফুল কন্ট্রোল ══════════════════ */
 let ASMM = { services: [], orders: [], counts: {}, tab: 'orders', filter: '' };
 
@@ -3757,12 +3963,14 @@ async function admProducts() {
     + '<button class="action-btn btn-secondary" style="flex:1;padding:10px" onclick="openImportModal()"><i class="fas fa-link"></i> লিংক থেকে কপি</button>'
     + '</div>'
     + '<button class="action-btn btn-secondary block-btn" style="padding:10px;margin-bottom:9px;font-size:.78rem" onclick="openSourcesPanel()"><i class="fas fa-globe"></i> সোর্স সাইট (অটো সংগ্রহ)</button>'
+    + '<button class="action-btn block-btn" id="openReviewBtn" style="padding:11px;margin-bottom:9px;font-size:.82rem;background:linear-gradient(135deg,#F59E0B,#F97316);color:#1E293B;font-weight:800" onclick="openReviewCenter()"><i class="fas fa-list-check"></i> পোস্ট রিভিউ ও পাবলিশ <span id="rvCount"></span></button>'
     + '<div id="admDraftBox"></div>'
     + '<div id="admProdList"></div>';
   try {
     const j = await api('store');
     /* 🆕 হোল্ড/ড্রাফটে থাকা ইমপোর্ট করা পোস্ট */
     const drafts = (j.products || []).filter(p => p.status === 'draft');
+    const rvC = $('rvCount'); if (rvC) rvC.innerHTML = drafts.length ? '<span style="background:#1E293B;color:#FBBF24;border-radius:99px;padding:2px 8px;font-size:.68rem">' + drafts.length + '</span>' : '';
     const boxD = $('admDraftBox');
     if (boxD) {
       boxD.innerHTML = drafts.length
@@ -3819,8 +4027,9 @@ async function openSourcesPanel() {
     + '<input id="src-url" class="clean-input" placeholder="https://www.dev.adbox.pro.bd/products" style="margin-bottom:6px">'
     + '<input id="src-pattern" class="clean-input" placeholder="লিংক প্যাটার্ন (ঐচ্ছিক): /product/([a-z0-9-]+)"></div>'
     + '<button class="action-btn btn-primary block-btn" style="padding:11px" onclick="srcAdd()"><i class="fas fa-plus"></i> সাইট যোগ করুন</button>'
-    + '<button class="action-btn btn-success block-btn" style="padding:11px;margin-top:7px" onclick="srcCollectAll()"><i class="fas fa-download"></i> এখনই সব সাইট থেকে সংগ্রহ করো</button>'
+    + '<button class="action-btn btn-success block-btn" style="padding:11px;margin-top:7px" onclick="srcCollectAll()"><i class="fas fa-download"></i> সব সাইট থেকে নতুন পোস্ট আনুন (ড্রাফটে জমা হবে)</button>'
     + '<button class="action-btn btn-secondary block-btn" style="padding:9px;margin-top:7px;font-size:.74rem" onclick="dupScan()"><i class="fas fa-copy"></i> ডুপ্লিকেট-সন্দেহ স্ক্যান</button>'
+    + '<button class="action-btn block-btn" style="padding:11px;margin-top:7px;background:linear-gradient(135deg,#F59E0B,#F97316);color:#1E293B;font-weight:800" onclick="closeModal(\'src-modal\'); openReviewCenter()"><i class="fas fa-list-check"></i> ড্রাফট পোস্ট রিভিউ করুন ও পাবলিশ করুন</button>'
     + '<div id="src-result" style="margin-top:9px"></div>'
     + '</div></div>';
   const d = document.createElement('div'); d.innerHTML = html; document.body.appendChild(d);
@@ -3838,9 +4047,9 @@ async function srcList() {
         + '<div style="display:flex;gap:6px;align-items:center">'
         + '<div style="flex:1;min-width:0"><div style="font-size:.8rem;font-weight:700">' + esc(x.label) + '</div>'
         + '<div style="font-size:.62rem;color:#64748B;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(x.listUrl) + '</div></div>'
-        + '<button class="action-btn ' + (x.enabled ? 'btn-success' : 'btn-secondary') + '" style="padding:6px 8px;font-size:.62rem" onclick="srcToggle(\'' + x.id + '\',' + (!x.enabled) + ')">' + (x.enabled ? 'চালু' : 'বন্ধ') + '</button>'
-        + '<button class="action-btn btn-secondary" style="padding:6px 8px;font-size:.62rem" onclick="srcCollect(\'' + x.id + '\')"><i class="fas fa-bolt"></i></button>'
-        + '<button class="action-btn btn-danger" style="padding:6px 8px;font-size:.62rem" onclick="srcDel(\'' + x.id + '\')"><i class="fas fa-trash"></i></button></div>'
+        + '<button class="action-btn ' + (x.enabled ? 'btn-success' : 'btn-secondary') + '" style="padding:6px 8px;font-size:.64rem" onclick="srcToggle(\'' + x.id + '\',' + (!x.enabled) + ')" title="অটো-সংগ্রহ চালু/বন্ধ"><i class="fas ' + (x.enabled ? 'fa-toggle-on' : 'fa-toggle-off') + '"></i> ' + (x.enabled ? 'চালু' : 'বন্ধ') + '</button>'
+        + '<button class="action-btn btn-primary" style="padding:6px 8px;font-size:.64rem" onclick="srcCollect(\'' + x.id + '\')" title="এই সাইট থেকে এখনই নতুন পোস্ট আনুন"><i class="fas fa-bolt"></i> সংগ্রহ</button>'
+        + '<button class="action-btn btn-danger" style="padding:6px 8px;font-size:.64rem" onclick="srcDel(\'' + x.id + '\')" title="সাইটটি মুছে ফেলুন"><i class="fas fa-trash"></i></button></div>'
         + '<div style="font-size:.62rem;color:#64748B;margin-top:4px">সর্বশেষ: ' + (x.lastRun ? dtOf(x.lastRun) : 'চালানো হয়নি')
         + ' · পাওয়া ' + (x.lastFound || 0) + ' · যোগ ' + (x.lastAdded || 0) + (x.lastError ? ' · <span style="color:#F87171">' + esc(x.lastError) + '</span>' : '') + '</div>'
         + '</div>').join('')

@@ -2671,6 +2671,194 @@ async function adminCatalogSet(uid, body) {
   return { ok: true, touched, off, blocked };
 }
 
+
+/* ═════════ ২৯) 📝 পোস্ট রিভিউ ও অ্যাপ্রুভাল সেন্টার ═════════
+   ইমপোর্ট/অটো-সংগ্রহ করা পোস্ট = ড্রাফট। কিছুই নিজে থেকে পাবলিশ হয় না।
+   অ্যাডমিন এখানে পূর্ণ পোস্ট দেখে (ছবি + বিবরণ + ডুপ্লিকেট + চ্যানেল-প্রিভিউ)
+   এক-এক করে বা একসাথে বেছে পাবলিশ/হোল্ড/বাতিল করতে পারবেন। */
+
+const normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09FF ]/g, ' ').replace(/\s+/g, ' ').trim();
+
+/* ডুপ্লিকেট খোঁজা: একই sourceUrl, একই নাম, বা একই ছবি */
+function findDuplicates(draft, products) {
+  const out = [];
+  const t = normTitle(draft.title);
+  products.forEach(p => {
+    if (String(p._key) === String(draft._key)) return;
+    if (draft.sourceUrl && p.sourceUrl && String(p.sourceUrl) === String(draft.sourceUrl)) {
+      out.push({ id: p._key, title: p.title, why: 'একই লিংক', status: p.status || 'active' }); return;
+    }
+    if (draft.thumbnail && p.thumbnail && String(p.thumbnail) === String(draft.thumbnail)) {
+      out.push({ id: p._key, title: p.title, why: 'একই ছবি', status: p.status || 'active' }); return;
+    }
+    const pt = normTitle(p.title);
+    if (t && pt && (pt === t || (t.length > 12 && (pt.indexOf(t) !== -1 || t.indexOf(pt) !== -1)))) {
+      const why = pt === t ? 'একই নাম' : 'প্রায় একই নাম';
+      out.push({ id: p._key, title: p.title, why, status: p.status || 'active' });
+    }
+  });
+  return out.slice(0, 5);
+}
+
+function draftRow(p, products) {
+  return {
+    id: p._key,
+    title: p.title || '',
+    description: p.description || '',
+    thumb: p.thumbnail || '',
+    images: Array.isArray(p.images) ? p.images.slice(0, 6) : [],
+    regularPrice: num(p.regularPrice), discountPrice: num(p.discountPrice),
+    category: p.category || 'all', serviceType: svcType(p.serviceType),
+    deliveryLink: p.deliveryLink || '', manualDelivery: !!p.manualDelivery,
+    sourceHost: p.sourceHost || '', sourceLabel: p.sourceLabel || '', sourceUrl: p.sourceUrl || '',
+    autoCollected: !!p.autoCollected, imported: !!p.imported, imageOwned: !!p.imageOwned,
+    createdAt: p.createdAt || 0, updatedAt: p.updatedAt || 0,
+    note: p.reviewNote || '',
+    dup: findDuplicates(p, products),
+  };
+}
+
+/* সব ড্রাফট (ফিল্টার + সার্চ) */
+async function draftsList(body) {
+  const products = listOf(await db.get('products').catch(() => null));
+  const q = clean(body && body.q, 60).toLowerCase();
+  const src = clean(body && body.source, 120);
+  let rows = products.filter(p => p.status === 'draft').map(p => draftRow(p, products));
+  if (q) rows = rows.filter(r => (r.title + ' ' + r.description + ' ' + r.sourceHost).toLowerCase().indexOf(q) !== -1);
+  if (src) rows = rows.filter(r => String(r.sourceHost || '') === src || String(r.sourceLabel || '') === src);
+  if (body && body.dupOnly) rows = rows.filter(r => r.dup.length);
+  rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const hosts = {};
+  products.filter(p => p.status === 'draft').forEach(p => {
+    const k = p.sourceHost || p.sourceLabel || 'ম্যানুয়াল';
+    hosts[k] = (hosts[k] || 0) + 1;
+  });
+  return {
+    drafts: rows.slice(0, 200), total: rows.length,
+    dupCount: rows.filter(r => r.dup.length).length,
+    sources: hosts,
+  };
+}
+
+/* একটা ড্রাফটের পূর্ণ রিভিউ + চ্যানেল-প্রিভিউ */
+async function draftReview(uid, body) {
+  const id = clean(body.id, 80);
+  const p = await db.get('products/' + id).catch(() => null);
+  if (!p) return { error: 'পোস্ট পাওয়া যায়নি' };
+  if (p.status !== 'draft') return { error: 'এটি ড্রাফট নয় (আগেই পাবলিশ হয়েছে)', published: true };
+  const products = listOf(await db.get('products').catch(() => null));
+  const row = draftRow(Object.assign({ _key: id }, p), products);
+  /* চ্যানেল পোস্টের প্রিভিউ — ঠিক যেভাবে যাবে */
+  let preview = '';
+  try {
+    const AP = require('./autopost');
+    const cfg = await cfgGet();
+    preview = AP.productCard(Object.assign({}, p, {
+      title: p.title, regularPrice: p.regularPrice, discountPrice: p.discountPrice,
+      category: p.category, description: p.description,
+    }), cfg, { head: '<b>নতুন প্রোডাক্ট এসেছে!</b>' });
+  } catch (e) { preview = ''; }
+  return { draft: row, preview, categories: (await cfgGet()).categories || [] };
+}
+
+/* এক পোস্ট অ্যাপ্রুভ (পাবলিশ) */
+async function draftApprove(uid, body) {
+  const id = clean(body.id, 80);
+  const p = await db.get('products/' + id).catch(() => null);
+  if (!p) return { error: 'পোস্ট পাওয়া যায়নি' };
+  if (p.status !== 'draft') return { error: 'এটি ড্রাফট নয়' };
+  const price = money(body.price !== undefined ? body.price : (p.discountPrice || p.regularPrice));
+  if (!price || price <= 0) return { error: 'দাম দিন (০ টাকার পোস্ট পাবলিশ হবে না)' };
+  const cfg = await cfgGet();
+  if (!typeEnabled(cfg, body.serviceType || p.serviceType)) return { error: 'এই ধরন বন্ধ/নিষিদ্ধ — আগে ক্যাটালগ থেকে চালু করুন', typeBlocked: true };
+
+  const patch = {
+    regularPrice: money(body.regularPrice || price),
+    discountPrice: money(body.discountPrice !== undefined ? body.discountPrice : (num(p.discountPrice) ? num(p.discountPrice) : 0)),
+    deliveryLink: body.deliveryLink !== undefined ? clean(body.deliveryLink, 800) : String(p.deliveryLink || ''),
+    category: clean(body.category, 60) || p.category || 'all',
+    serviceType: svcType(body.serviceType || p.serviceType),
+    reviewNote: clean(body.note, 300),
+    status: 'active',
+    publishedAt: now(), publishedBy: uid, updatedAt: now(),
+  };
+  patch.deliveryType = patch.deliveryLink ? 'auto' : 'manual';
+  patch.manualDelivery = !patch.deliveryLink;
+  await db.update('products/' + id, patch);
+  await audit(uid, 'draftApprove', { id, price });
+  /* স্টোর/বট লিস্টে দেখানোর জন্য */
+  await pushLiveFeed('product', (patch.title || p.title || '').slice(0, 60) + ' — নতুন যোগ হয়েছে').catch(() => {});
+
+  /* 🆕 অনুমোদনের সাথে সাথেই চ্যানেলে "নতুন প্রোডাক্ট" পোস্ট (চাইলে) */
+  let posted = false, postErr = '';
+  if (body.postToChannel === true) {
+    try {
+      const AP = require('./autopost');
+      const fresh = Object.assign({}, p, patch);
+      const chatId = cfg.channel || cfg.notifyChatId;
+      if (chatId) {
+        const txt = AP.newProductPost(fresh, cfg);
+        const r = await AP.send(chatId, txt, fresh.thumbnail || fresh.thumb || null, cfg).catch(() => null);
+        posted = !!(r && r.ok);
+        postErr = (r && r.error) || '';
+        await db.push('broadcast_log', { chatId: String(chatId), ok: posted, at: now(), kind: 'newProduct' }).catch(() => {});
+      } else { postErr = 'চ্যানেল সেট নেই'; }
+    } catch (e) { postErr = String(e.message || e); }
+  }
+  return { ok: true, id, price, status: 'active', postedToChannel: posted, postError: postErr || undefined };
+}
+
+/* একসাথে অনেক ড্রাফট: approve (দাম সহ) / hold / reject */
+async function draftBulk(uid, body) {
+  const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 60) : [];
+  if (!ids.length) return { error: 'কোনো পোস্ট বাছা হয়নি' };
+  const op = String(body.op || body.mode || 'approve');
+  const done = [], failed = [];
+  let postedCount = 0;
+  for (const id of ids) {
+    try {
+      if (op === 'reject') {
+        await db.set('products/' + id, null);
+        done.push(id); continue;
+      }
+      if (op === 'hold') {
+        await db.update('products/' + id, { reviewNote: clean(body.note, 300) || 'পরে দেখব', status: 'draft', updatedAt: now() });
+        done.push(id); continue;
+      }
+      /* approve: দাম না দিলে যা আছে তা-ই, না থাকলে বাদ */
+      const p = await db.get('products/' + id).catch(() => null);
+      if (!p || p.status !== 'draft') { failed.push({ id, why: 'ড্রাফট নয়' }); continue; }
+      const price = money(body.price || num(p.discountPrice) || num(p.regularPrice));
+      if (!price) { failed.push({ id, title: p.title, why: 'দাম নেই' }); continue; }
+      const patch = {
+        regularPrice: money(num(p.regularPrice) || price),
+        discountPrice: money(num(p.discountPrice) || 0),
+        status: 'active', publishedAt: now(), publishedBy: uid, updatedAt: now(),
+        deliveryType: p.deliveryLink ? 'auto' : 'manual', manualDelivery: !p.deliveryLink,
+      };
+      if (body.category) patch.category = clean(body.category, 60);
+      if (body.serviceType) patch.serviceType = svcType(body.serviceType);
+      if (body.deliveryLink) { patch.deliveryLink = clean(body.deliveryLink, 800); patch.deliveryType = 'auto'; patch.manualDelivery = false; }
+      await db.update('products/' + id, patch);
+      done.push(id);
+      if (body.postToChannel === true) {
+        try {
+          const AP = require('./autopost');
+          const c2 = await cfgGet();
+          const chatId = c2.channel || c2.notifyChatId;
+          if (chatId) {
+            const fresh = Object.assign({}, p, patch);
+            const r2 = await AP.send(chatId, AP.newProductPost(fresh, c2), fresh.thumbnail || fresh.thumb || null, c2).catch(() => null);
+            if (r2 && r2.ok) postedCount++;
+          }
+        } catch (e) {}
+      }
+    } catch (e) { failed.push({ id, why: e.message }); }
+  }
+  await audit(uid, 'draftBulk', { op, count: done.length });
+  return { ok: true, op, done: done.length, failed, skipped: failed.length, postedToChannel: postedCount, ids: done };
+}
+
 /* ═════════ ২৬) 📣 SMM সার্ভিস — সোশ্যাল বুস্টিং ═════════
    ভিসিসি/সাবস্ক্রিপশনের পাশাপাশি SMM: ফলোয়ার, লাইক, ভিউ, সাবস্ক্রাইবার, কমেন্ট।
    দুটো ফ্লো:
@@ -3629,6 +3817,11 @@ module.exports = async (req, res) => {
       case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
       case 'adminCatalog': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCatalog()); }
       case 'adminCatalogSet': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCatalogSet(uid, body)); }
+      /* 📝 পোস্ট রিভিউ ও অ্যাপ্রুভাল */
+      case 'draftsList': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftsList(body)); }
+      case 'draftReview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftReview(uid, body)); }
+      case 'draftApprove': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftApprove(uid, body)); }
+      case 'draftBulk': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftBulk(uid, body)); }
       /* 🆕 একাধিক সোর্স সাইট + অটো সংগ্রহ */
       case 'adminSources': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSources(uid, body)); }
       case 'autoCollect': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await autoCollect(body)); }
