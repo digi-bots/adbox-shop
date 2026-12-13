@@ -2774,26 +2774,51 @@ async function smmCatalogPlatforms(uid) {
   const idx = smmCatalogIndexSync() || { categories: [] };
   const counts = {};
   (idx.categories || []).forEach(c => { counts[c.p] = (counts[c.p] || 0) + c.n; });
+  const gcount = {};
+  (idx.categories || []).forEach(c => { gcount[c.g || 'other'] = (gcount[c.g || 'other'] || 0) + (c.n || 0); });
+  const glist = (idx.groups && idx.groups.length ? idx.groups : Object.keys(gcount).map(k => ({ k: k })));
   return Object.assign(meta, {
     platforms: (idx.platforms || []).map(p => ({
       k: p.k, n: p.n, count: counts[p.k] || 0,
       label: (SMM_PLAT_BN[p.k] || p.k),
     })),
+    groups: glist.map(g => {
+      const meta2 = SMM_GROUPS[g.k] || {};
+      return { k: g.k, n: g.n || meta2.n || g.k, b: g.b || meta2.b || g.k,
+        icon: meta2.i || 'fa-circle', color: meta2.c || '#94A3B8', count: gcount[g.k] || 0 };
+    }).sort((a, b) => b.count - a.count),
   });
 }
 async function smmCatalogCats(uid, body) {
   const cfg = await cfgGet();
   const idx = smmCatalogIndexSync() || { categories: [] };
   const plat = clean(body.platform, 30);
+  const grp = clean(body.group, 20);
   const q = clean(body.q, 60).toLowerCase();
   let cats = (idx.categories || []).slice();
   if (plat) cats = cats.filter(c => c.p === plat);
   if (q) cats = cats.filter(c => String(c.name).toLowerCase().indexOf(q) !== -1);
+  /* প্ল্যাটফর্মের ভেতরে কোন কোন কাজ আছে (Follow / Like / View ...) */
+  const gmap = {};
+  cats.forEach(c => {
+    const k = c.g || 'other';
+    if (!gmap[k]) gmap[k] = { k: k, cats: 0, count: 0 };
+    gmap[k].cats += 1; gmap[k].count += c.n || 0;
+  });
+  const groups = Object.keys(gmap).map(k => {
+    const meta2 = SMM_GROUPS[k] || {};
+    return { k: k, n: meta2.n || k, b: meta2.b || k, icon: meta2.i || 'fa-circle',
+      color: meta2.c || '#94A3B8', cats: gmap[k].cats, count: gmap[k].count };
+  }).filter(g => g.count > 0).sort((a, b) => b.count - a.count);
+  if (grp) cats = cats.filter(c => (c.g || 'other') === grp);
   cats.sort((a, b) => (b.n || 0) - (a.n || 0));
   return {
-    ok: true, total: cats.length, platform: plat,
+    ok: true, total: cats.length, platform: plat, group: grp, groups: groups,
     categories: cats.slice(0, 400).map(c => Object.assign({}, c, {
       label: String(c.name || '').slice(0, 90),
+      group: c.g || 'other',
+      groupLabel: (SMM_GROUPS[c.g || 'other'] || {}).b || '',
+      groupName: (SMM_GROUPS[c.g || 'other'] || {}).n || '',
       startPrice: 0,
     })),
   };
@@ -2827,6 +2852,7 @@ async function smmCatalogList(uid, body) {
       rate: num(x.r), price,
       min: x.m || 10, max: x.x || 10000,
       deliveryTime: x.t || '', categoryId: String(x.c),
+      group: x.k || 'other', groupLabel: (SMM_GROUPS[x.k || 'other'] || {}).b || '',
     };
   });
   if (sort === 'cheap') out.sort((a, b) => a.price - b.price);
@@ -3779,6 +3805,26 @@ const SMM_PLAT_BN = {
   soundcloud: 'সাউন্ডক্লাউড', google: 'গুগল / রিভিউ', discord: 'ডিসকর্ড', reddit: 'রেডিট',
   pinterest: 'পিন্টারেস্ট', twitch: 'টুইচ', snapchat: 'স্ন্যাপচ্যাট', threads: 'থ্রেডস', other: 'অন্যান্য',
 };
+/* সার্ভিসের কাজ অনুযায়ী গ্রুপ (followers / likes / views ...) */
+const SMM_GROUPS = {
+  follower: { n: 'Followers', b: 'ফলোয়ার', i: 'fa-user-plus', c: '#22D3EE' },
+  like: { n: 'Likes', b: 'লাইক', i: 'fa-heart', c: '#F472B6' },
+  view: { n: 'Views', b: 'ভিউ', i: 'fa-eye', c: '#38BDF8' },
+  story: { n: 'Story Views', b: 'স্টোরি ভিউ', i: 'fa-circle-play', c: '#A78BFA' },
+  comment: { n: 'Comments', b: 'কমেন্ট', i: 'fa-comment', c: '#34D399' },
+  share: { n: 'Shares', b: 'শেয়ার', i: 'fa-share', c: '#FBBF24' },
+  member: { n: 'Members', b: 'মেম্বার', i: 'fa-users', c: '#60A5FA' },
+  subscribe: { n: 'Subscribers', b: 'সাবস্ক্রাইবার', i: 'fa-user-check', c: '#F87171' },
+  watchtime: { n: 'Watch Time', b: 'ওয়াচটাইম', i: 'fa-clock', c: '#C084FC' },
+  live: { n: 'Live Stream', b: 'লাইভ স্ট্রিম', i: 'fa-tower-broadcast', c: '#FB7185' },
+  reaction: { n: 'Reactions', b: 'রিঅ্যাকশন', i: 'fa-face-smile', c: '#FDBA74' },
+  vote: { n: 'Votes', b: 'ভোট', i: 'fa-check-to-slot', c: '#4ADE80' },
+  review: { n: 'Reviews', b: 'রিভিউ', i: 'fa-star', c: '#FCD34D' },
+  mention: { n: 'Mentions', b: 'মেনশন', i: 'fa-at', c: '#93C5FD' },
+  traffic: { n: 'Traffic', b: 'ট্রাফিক', i: 'fa-arrow-trend-up', c: '#2DD4BF' },
+  boost: { n: 'Engagement', b: 'এনগেজমেন্ট', i: 'fa-bolt', c: '#F59E0B' },
+  other: { n: 'Other Services', b: 'অন্যান্য', i: 'fa-cubes', c: '#94A3B8' },
+};
 const SMM_PLATFORMS = ['facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'twitter', 'linkedin', 'whatsapp',
   'snapchat', 'reddit', 'spotify', 'discord', 'pinterest', 'threads', 'google', 'twitch', 'clubhouse', 'quora', 'other'];
 const SMM_TARGET_FIELDS = {
@@ -3812,6 +3858,8 @@ const SMM_TARGET_FIELDS = {
 const SMM_KINDS = {
   follower: 'ফলোয়ার', like: 'লাইক', view: 'ভিউ', subscribe: 'সাবস্ক্রাইবার',
   comment: 'কমেন্ট', share: 'শেয়ার', reaction: 'রিঅ্যাকশন', member: 'মেম্বার', watchtime: 'ওয়াচটাইম',
+  live: 'লাইভ স্ট্রিম', story: 'স্টোরি ভিউ', vote: 'ভোট', review: 'রিভিউ',
+  traffic: 'ট্রাফিক', mention: 'মেনশন', boost: 'এনগেজমেন্ট',
   /* 🆕 প্রফেশনাল সার্ভিস (SMM-এর বাইরেও কাজে লাগে) */
   design: 'ডিজাইন (লোগো/ব্যানার)', video: 'ভিডিও এডিট', photo: 'ফটো এডিট', writing: 'লেখা / কনটেন্ট',
   webdev: 'ওয়েবসাইট / বট', seo: 'SEO / অ্যাডস', tutor: 'টিউশন / ক্লাস', consult: 'কনসালটেশন', custom: 'কাস্টম কাজ',
