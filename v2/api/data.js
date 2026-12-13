@@ -179,7 +179,7 @@ async function publicStore() {
   ]);
   /* 🎛 বন্ধ/নিষিদ্ধ ধরনের প্রোডাক্ট পাবলিক স্টোরে দেখায় না (ডেটা মুছে যায় না — আবার চালু করলেই ফিরে আসে) */
   const st = catalogState(cfg);
-  const list = listOf(products).filter(p => p.status !== 'hidden' && p.status !== 'draft')
+  const list = listOf(products).filter(p => p.status !== 'hidden' && p.status !== 'draft' && p.status !== 'tgOnly')
     .filter(p => {
       const k = svcType(p.serviceType);
       return !(st.off[k] || st.off[groupOfType(k)] || st.blocked[k] || st.blocked[groupOfType(k)]);
@@ -362,6 +362,13 @@ async function buy(uid, body) {
   const _bcfg = await cfgGet();
   if (!typeEnabled(_bcfg, product.serviceType)) {
     return { error: 'এই ধরনের প্রোডাক্ট এখন বন্ধ আছে — শিগগিরই চালু হবে', typeDisabled: true };
+  }
+  /* 🆕 যেসব পোস্ট শুধু চ্যানেলে প্রচারিত (সাইটে নেই) — সাইট থেকে অর্ডার হবে না */
+  if (product.status === 'tgOnly') {
+    return { error: 'এই পোস্টটি শুধু চ্যানেলে প্রচারিত — অর্ডার করতে অ্যাডমিনকে টেলিগ্রামে লিখুন', tgOnly: true };
+  }
+  if (product.status === 'draft' || product.status === 'hidden') {
+    return { error: 'এই পোস্টটি এখনো পাবলিশ হয়নি', notPublished: true };
   }
 
   /* 🆕 স্টক ট্র্যাক করা প্রোডাক্ট (ভিসিসি/গিফট কার্ড) — স্টক শেষ হলে অর্ডার নয় */
@@ -2187,6 +2194,23 @@ async function uploadToStorage(base64, contentType, path) {
     '?alt=media&token=' + dtoken, path };
 }
 
+/* 🖼 যেকোনো ছবির URL → নিজের স্টোরেজে (ব্যর্থ হলে null) */
+async function fetchAndStoreImage(imgUrl, folder) {
+  if (!imgUrl) return null;
+  try {
+    const r = await fetch(imgUrl, { headers: { 'User-Agent': 'AdBoxCollector/1.0' } }).catch(() => null);
+    if (!r || !r.ok) return null;
+    const ab = await r.arrayBuffer();
+    if (!ab.byteLength || ab.byteLength > 5 * 1024 * 1024) return null;
+    const ct = (r.headers && r.headers.get && r.headers.get('content-type')) || 'image/jpeg';
+    if (String(ct).indexOf('image') === -1) return null;
+    const ext = ct.indexOf('png') !== -1 ? 'png' : ct.indexOf('webp') !== -1 ? 'webp' : 'jpg';
+    const up = await uploadToStorage(Buffer.from(ab).toString('base64'), ct,
+      (folder || 'imported') + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext);
+    return (up && up.url) ? up : null;
+  } catch (e) { return null; }
+}
+
 /* পোস্ট ফেচ + মেটা পড়া (ইমপোর্টারের মতোই, তবে ছবি নিজের স্টোরেজে) */
 async function fetchPostPreview(url, opts) {
   opts = opts || {};
@@ -2672,6 +2696,341 @@ async function adminCatalogSet(uid, body) {
 }
 
 
+/* মিনি-অ্যাপ লিংক (বটের web_app বাটনের জন্য) */
+function miniappUrlOf(cfg) {
+  const bot = String((cfg && cfg.botUsername) || process.env.BOT_USERNAME || 'adboxshopbot').replace(/^@/, '');
+  return String((cfg && (cfg.miniAppUrl || cfg.appUrl)) || '').replace(/\/+$/, '') || ('https://' + bot + '.t.me');
+}
+
+/* ═════════ ৩১) 📥 SMM প্যাকেজ ইমপোর্ট — অন্য SMM প্যানেলের সার্ভিস/প্যাকেজ কপি ═════════
+   উৎস: www.techsmm.com (একই রকম CPanel/Perfect Panel স্টাইল প্যানেলও চলবে)।
+   ⚠ নিরাপত্তা: কারো প্যানেলের ইউজারনেম/পাসওয়ার্ড কোথাও জমা রাখা হয় না —
+   অ্যাডমিন নিজে প্যানেলে ঢুকে সার্ভিস লিস্ট কপি করে এখানে পেস্ট করেন। */
+
+const SMM_PLATFORM_WORDS = [
+  ['facebook', ['facebook', 'fb ']], ['instagram', ['instagram', 'insta', 'ig ']],
+  ['youtube', ['youtube', 'you tube', 'yt ']], ['tiktok', ['tiktok', 'tik tok']],
+  ['telegram', ['telegram', 'tg ']], ['twitter', ['twitter', ' x.com', 'x/twitter']],
+  ['linkedin', ['linkedin']], ['whatsapp', ['whatsapp', 'wa ']],
+  ['snapchat', ['snapchat', 'snap ']], ['reddit', ['reddit', 'upvote']], ['spotify', ['spotify']],
+  ['discord', ['discord']], ['pinterest', ['pinterest']], ['threads', ['threads']],
+  ['google', ['google', 'gmb', 'maps review', 'play store', 'app store']], ['twitch', ['twitch']],
+  ['clubhouse', ['clubhouse']], ['quora', ['quora']],
+  ['other', ['soundcloud', 'shazam', 'vimeo', 'dailymotion', 'audiomack', 'boomplay', 'deezer', 'tumblr', 'tiktok', 'website traffic', 'traffic', 'seo']],
+];
+const SMM_KIND_WORDS = [
+  ['follower', ['follower', 'followers', 'subscriber', 'subs', 'member', 'members', 'join']],
+  ['like', ['like', 'likes', 'reaction', 'reactions', 'favorite']],
+  ['view', ['view', 'views', 'play', 'plays', 'impression', 'impressions', 'reach']],
+  ['comment', ['comment', 'comments', 'custom comment']],
+  ['share', ['share', 'shares', 'repost', 'retweet']],
+  ['watchtime', ['watch time', 'watchtime', 'hours', 'retention']],
+  ['subscribe', ['subscriber', 'subscribe', 'subscription']],
+  ['design', ['logo', 'design', 'banner', 'thumbnail design']],
+  ['video', ['video edit', 'editing', 'reels edit']],
+  ['photo', ['photo edit', 'background remove']],
+  ['writing', ['article', 'writing', 'content writing']],
+  ['webdev', ['website', 'wordpress', 'bot', 'script', 'development']],
+  ['seo', ['seo', 'backlink', 'traffic', 'ads']],
+  ['custom', ['custom']],
+];
+
+function smmGuessPlatform(text) {
+  const t = ' ' + String(text || '').toLowerCase() + ' ';
+  for (const [k, words] of SMM_PLATFORM_WORDS) if (words.some(w => t.indexOf(w) !== -1)) return k;
+  return 'other';
+}
+function smmGuessKind(text) {
+  const t = ' ' + String(text || '').toLowerCase() + ' ';
+  for (const [k, words] of SMM_KIND_WORDS) if (words.some(w => t.indexOf(w) !== -1)) return k;
+  return 'follower';
+}
+/* "1000 followers - $2.50" / "ID 123 | Instagram Likes | 500 | 1.20" — দুই ফরম্যাটই পড়ি */
+function smmParseLine(line) {
+  const raw = String(line || '').trim();
+  if (!raw || raw.length < 3) return null;
+  if (/^(id|service|name|package|qty|price|rate)\b/i.test(raw) && !/\d/.test(raw.replace(/id/i, ''))) return null;
+  /* দাম: $ ২.৫ / 2.50 / ৳20 */
+  const prices = [...raw.matchAll(/(?:\$|৳|usd|bdt)\s?([0-9]+(?:[.,][0-9]{1,4})?)|([0-9]+(?:[.,][0-9]{1,2})?)\s?(?:\$|৳|usd|bdt)/gi)]
+    .map(m => num(String(m[1] || m[2] || '').replace(',', '.'))).filter(v => v > 0);
+  const qtys = [...raw.matchAll(/\b([0-9]{1,3}(?:[.,][0-9]{3})+|[0-9]{2,9})\b/g)]
+    .map(m => parseInt(String(m[1]).replace(/[.,]/g, ''), 10)).filter(v => v >= 10);
+  if (!prices.length) return null;
+  const price = prices[prices.length - 1];
+  const qty = qtys.length ? qtys[qtys.length - 1] : 0;
+  /* নাম: সংখ্যা/দাম বাদ দিয়ে */
+  let name = raw.replace(/(?:\$|৳|usd|bdt)\s?[0-9]+(?:[.,][0-9]{1,4})?/gi, ' ')
+    .replace(/\b[0-9]{1,3}(?:[.,][0-9]{3})+\b/g, ' ').replace(/\b[0-9]{2,9}\b/g, ' ')
+    .replace(/[|;,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!name) return null;
+  return { name: clean(name, 110), qty, price };
+}
+
+/* প্রিভিউ: কী কী সার্ভিস/প্যাকেজ পাওয়া গেল (কিছু সেভ হয় না) */
+async function smmImportPreview(body) {
+  const text = String(body.text || '').slice(0, 200000);
+  const src = clean(body.source || 'techsmm', 40);
+  const lines = text.split(/\r?\n/).map(smmParseLine).filter(Boolean);
+  if (!lines.length) return { error: 'কোনো সার্ভিস/প্যাকেজ পাওয়া গেল না — সার্ভিস লিস্ট কপি করে পেস্ট করুন', rows: [] };
+  /* একই নামের লাইনগুলো এক সার্ভিসের প্যাকেজ */
+  const byName = {};
+  lines.forEach(l => {
+    const k = normTitle(l.name);
+    if (!byName[k]) byName[k] = { name: l.name, platform: smmGuessPlatform(l.name), kind: smmGuessKind(l.name), packages: [] };
+    const noQty = SMM_NO_QTY.indexOf(byName[k].kind) !== -1;
+    if (l.qty > 0) byName[k].packages.push({ qty: noQty ? 1 : l.qty, price: l.price });
+    else if (!byName[k].packages.length) byName[k].packages.push({ qty: noQty ? 1 : 1000, price: l.price });
+  });
+  const rows = Object.keys(byName).map(k => {
+    const r = byName[k];
+    const pk = r.packages.sort((a, b) => a.qty - b.qty);
+    return {
+      name: r.name, platform: r.platform, platformLabel: r.platform, kind: r.kind, kindLabel: SMM_KINDS[r.kind] || r.kind,
+      packages: pk.slice(0, 12), minQty: pk[0] ? pk[0].qty : 1000, maxQty: pk.length ? pk[pk.length - 1].qty : 10000,
+      startPrice: pk[0] ? pk[0].price : 0, dup: false,
+    };
+  }).slice(0, 300);
+  /* আগের সাথে মিলছে কি না */
+  const exist = listOf(await db.get('smm_services').catch(() => null));
+  const existKeys = new Set(exist.map(e => normTitle(e.name)));
+  rows.forEach(r => { r.dup = existKeys.has(normTitle(r.name)); });
+  return {
+    ok: true, source: src, total: rows.length, lines: lines.length,
+    dupCount: rows.filter(r => r.dup).length,
+    rows: rows.slice(0, 120),
+    note: rows.length > 120 ? 'প্রথম ১২০টি দেখানো হচ্ছে — সেভ করলে সবগুলো (' + rows.length + ') যাবে' : '',
+  };
+}
+
+/* সেভ: বাছা সার্ভিসগুলো SMM ট্যাবে যোগ (মার্কআপ % সহ দাম) */
+async function smmImportSave(uid, body) {
+  const text = String(body.text || '').slice(0, 200000);
+  const margin = Math.max(0, Math.min(500, num(body.margin || 0)));     /* নিজের লাভ % */
+  const rate = num(body.rate || 110) || 110;                            /* $1 = কত টাকা (খরচ অনুমান) */
+  const want = Array.isArray(body.names) && body.names.length ? body.names.map(n => normTitle(n)) : null;
+  const skipDup = body.skipDup !== false;
+  const lines = text.split(/\r?\n/).map(smmParseLine).filter(Boolean);
+  if (!lines.length) return { error: 'ডেটা পাওয়া গেল না' };
+
+  const byName = {};
+  lines.forEach(l => {
+    const k = normTitle(l.name);
+    if (!byName[k]) byName[k] = { name: l.name, platform: smmGuessPlatform(l.name), kind: smmGuessKind(l.name), packages: [] };
+    const noQty2 = SMM_NO_QTY.indexOf(byName[k].kind) !== -1;
+    if (l.qty > 0) byName[k].packages.push({ qty: noQty2 ? 1 : l.qty, price: l.price });
+    else if (!byName[k].packages.length) byName[k].packages.push({ qty: noQty2 ? 1 : 1000, price: l.price });
+  });
+  const exist = listOf(await db.get('smm_services').catch(() => null));
+  const existKeys = new Set(exist.map(e => normTitle(e.name)));
+  let added = 0, skipped = 0; const addedIds = [];
+  for (const k of Object.keys(byName)) {
+    const r = byName[k];
+    if (want && want.indexOf(k) === -1) continue;
+    if (skipDup && existKeys.has(k)) { skipped++; continue; }
+    const pk = r.packages.sort((a, b) => a.qty - b.qty)
+      .map(p => ({ qty: p.qty, price: Math.max(1, Math.round(markupPrice(p.price, margin, rate))) }))
+      .slice(0, 12);
+    if (!pk.length) { skipped++; continue; }
+    const rec = {
+      name: r.name, platform: r.platform, kind: r.kind,
+      description: r.name + (body.source ? ' — ' + body.source : ''),
+      packages: pk, minQty: pk[0].qty, maxQty: pk[pk.length - 1].qty,
+      deliveryTime: clean(body.deliveryTime, 40) || '০–২৪ ঘণ্টা',
+      warrantyLabel: clean(body.warranty, 40) || '',
+      startCount: 0, isPublic: true, askTarget: true, status: 'active',
+      importedFrom: clean(body.source || 'techsmm', 40), importedAt: now(),
+      costMultiplier: 1 + margin / 100, costRate: rate,
+      createdAt: now(), updatedAt: now(),
+    };
+    const id = await db.push('smm_services', rec);
+    addedIds.push(id); added++; existKeys.add(k);
+  }
+  if (body.adminCatalogRefresh !== false) await db.update('config/smmEnabled', true).catch(() => {});
+  await audit(uid, 'smmImportSave', { added, skipped, margin, rate, source: body.source || 'techsmm' });
+  return { ok: true, added, skipped, ids: addedIds.slice(0, 60), margin, rate };
+}
+/* প্যানেলের দাম ($) → নিজের দাম (৳): (দাম × ডলার রেট) × (১ + লাভ%) */
+function markupPrice(p, margin, rate) {
+  const usd = num(p) * (num(rate) || 110);
+  return usd * (1 + (num(margin) || 0) / 100);
+}
+
+/* ═════════ ৩০) 🙋 কাস্টম রিকোয়েস্ট — ইউজার চাইলে যা দরকার, বিস্তারিত দিয়ে অ্যাডমিনের কাছে ═════════ */
+
+const REQ_KINDS = {
+  digital: 'ডিজিটাল গুডস', product: 'প্রোডাক্ট', service: 'সার্ভিস', smm: 'SMM সার্ভিস',
+  script: 'স্ক্রিপ্ট / সফটওয়্যার', subscription: 'সাবস্ক্রিপশন', design: 'ডিজাইন / ভিডিও', other: 'অন্যান্য',
+};
+const REQ_STATUS = {
+  pending: 'নতুন (অ্যাডমিন দেখেননি)', seen: 'অ্যাডমিন দেখেছেন', quoted: 'দাম/প্রস্তাব দেওয়া হয়েছে',
+  working: 'কাজ চলছে', done: 'সম্পন্ন', rejected: 'সম্ভব নয়',
+};
+/* অ্যাডমিনের সাজেশন/রিপ্লাই দেখানোর আগে state (যাতে ভেতরের নোট ফাঁস না হয়) */
+function reqPublic(r) {
+  return {
+    id: r._key, kind: r.kind, kindLabel: REQ_KINDS[r.kind] || r.kind,
+    title: r.title, siteUrl: r.siteUrl || '', brand: r.brand || '',
+    photo: r.photo || '', details: r.details || '', configs: r.configs || '',
+    comment: r.comment || '', budget: num(r.budget || 0), qty: parseInt(r.qty || 1, 10) || 1,
+    contact: r.contact || '',
+    status: r.status || 'pending', statusLabel: REQ_STATUS[r.status] || r.status,
+    createdAt: r.createdAt || 0, updatedAt: r.updatedAt || 0,
+    adminReply: r.adminReply || '', adminPrice: num(r.adminPrice || 0), adminEta: r.adminEta || '',
+    offerLink: r.offerLink || '', offerProductId: r.offerProductId || '',
+  };
+}
+
+/* ইউজার: নতুন রিকোয়েস্ট জমা */
+async function reqCreate(uid, body) {
+  const kind = REQ_KINDS[body.kind] ? String(body.kind) : 'other';
+  const title = clean(body.title, 140);
+  if (!title) return { error: 'যা চাইছেন তার নাম/টাইটেল লিখুন' };
+  const details = clean(body.details, 2000);
+  if (!details || details.length < 10) return { error: 'অন্তত ১০ অক্ষরে বিস্তারিত লিখুন — কী দরকার, কেমন হবে' };
+
+  /* এই ২৪ ঘণ্টায় একই নামে দুবার নয় */
+  const mine = listOf(await db.get('custom_requests').catch(() => null)).filter(r => String(r.userId) === String(uid));
+  const dup = mine.find(r => normTitle(r.title) === normTitle(title) && now() - (r.createdAt || 0) < 86400000);
+  if (dup) return { error: 'একই নামে একটি রিকোয়েস্ট ২৪ ঘণ্টার ভেতর আগেই জমা দিয়েছেন (#' + String(dup._key).slice(-6) + ')', duplicate: true };
+
+  /* ছবি নিজের স্টোরেজে — base64 হলে আপলোড */
+  let photo = clean(body.photo, 800);
+  if (/^data:image\//.test(String(body.photo || ''))) {
+    const up = await adminUploadImage({ data: body.photo });
+    if (up && up.url) photo = up.url;
+  }
+  const rec = {
+    userId: uid, userName: '', kind, title, siteUrl: clean(body.siteUrl, 400), brand: clean(body.brand, 120),
+    photo, details, configs: clean(body.configs, 1200), comment: clean(body.comment, 800),
+    budget: money(body.budget || 0), qty: Math.min(999, Math.max(1, parseInt(body.qty || 1, 10) || 1)),
+    contact: clean(body.contact, 120), status: 'pending',
+    adminReply: '', adminPrice: 0, adminEta: '', adminNote: '',
+    createdAt: now(), updatedAt: now(),
+  };
+  const id = await db.push('custom_requests', rec);
+  await audit(uid, 'reqCreate', { id, kind });
+  /* অ্যাডমিনকে জানানো */
+  try {
+    const cfg = await cfgGet();
+    const chat = cfg.adminChatId || (String(process.env.ADMIN_TG_IDS || '').split(',')[0] || '').trim();
+    const u = await getUser(uid);
+    rec.userName = (u && (u.firstName || u.username)) || '';
+    if (chat) {
+      await L.tgApi('sendMessage', {
+        chat_id: String(chat), parse_mode: 'HTML',
+        text: '🙋 <b>নতুন কাস্টম রিকোয়েস্ট</b>\n\n' +
+          '👤 ' + (rec.userName || uid) + '\n🗂 ধরন: <b>' + (REQ_KINDS[kind] || kind) + '</b>\n' +
+          '📌 ' + clean(title, 90) + '\n' + (rec.budget ? '💰 বাজেট: ৳' + rec.budget + '\n' : '') +
+          '\nঅ্যাডমিন প্যানেল → 🙋 রিকোয়েস্ট থেকে উত্তর দিন।',
+      }).catch(() => {});
+    }
+  } catch (e) {}
+  return { ok: true, id, status: 'pending' };
+}
+
+/* ইউজার: নিজের রিকোয়েস্টের তালিকা + বিস্তারিত */
+async function reqMine(uid, body) {
+  const all = listOf(await db.get('custom_requests').catch(() => null))
+    .filter(r => String(r.userId) === String(uid))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const one = clean(body.id, 60);
+  if (one) {
+    const r = all.find(x => x._key === one);
+    if (!r) return { error: 'রিকোয়েস্ট পাওয়া যায়নি' };
+    return { ok: true, request: reqPublic(r) };
+  }
+  return {
+    ok: true, requests: all.slice(0, 40).map(reqPublic),
+    kinds: REQ_KINDS, statuses: REQ_STATUS,
+    counts: { pending: all.filter(r => r.status === 'pending').length, quoted: all.filter(r => r.status === 'quoted').length },
+  };
+}
+
+/* ইউজার: নিজের রিকোয়েস্ট বাতিল (উত্তর পাওয়ার আগে) */
+async function reqCancel(uid, body) {
+  const id = clean(body.id, 60);
+  const r = await db.get('custom_requests/' + id).catch(() => null);
+  if (!r) return { error: 'রিকোয়েস্ট পাওয়া যায়নি' };
+  if (String(r.userId) !== String(uid)) return { error: 'এটি আপনার রিকোয়েস্ট নয়' };
+  if (['done', 'working'].indexOf(String(r.status)) !== -1) return { error: 'কাজ শুরু হয়ে গেছে — বাতিল করতে অ্যাডমিনকে লিখুন' };
+  await db.update('custom_requests/' + id, { status: 'rejected', cancelByUser: true, updatedAt: now() });
+  await audit(uid, 'reqCancel', { id });
+  return { ok: true, id, status: 'rejected' };
+}
+
+/* অ্যাডমিন: সব রিকোয়েস্ট */
+async function adminReqList(body) {
+  const all = listOf(await db.get('custom_requests').catch(() => null))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const st = clean(body.status, 20);
+  const q = clean(body.q, 60).toLowerCase();
+  let rows = all;
+  if (st) rows = rows.filter(r => String(r.status || 'pending') === st);
+  if (q) rows = rows.filter(r => (String(r.title) + ' ' + String(r.details) + ' ' + String(r.userName)).toLowerCase().indexOf(q) !== -1);
+  const counts = {};
+  Object.keys(REQ_STATUS).forEach(k => counts[k] = all.filter(r => String(r.status || 'pending') === k).length);
+  return {
+    ok: true, kinds: REQ_KINDS, statuses: REQ_STATUS, counts,
+    requests: rows.slice(0, 80).map(r => Object.assign(reqPublic(r), {
+      userId: r.userId, userName: r.userName || '', adminNote: r.adminNote || '',
+    })),
+  };
+}
+
+/* অ্যাডমিন: এক রিকোয়েস্টের পূর্ণ বিবরণ */
+async function adminReqGet(body) {
+  const id = clean(body.id, 60);
+  const r = await db.get('custom_requests/' + id).catch(() => null);
+  if (!r) return { error: 'রিকোয়েস্ট পাওয়া যায়নি' };
+  const u = await getUser(r.userId).catch(() => null);
+  const outRow = Object.assign(reqPublic(Object.assign({ _key: id }, r)), {
+    userId: r.userId, userName: r.userName || (u && (u.firstName || u.username)) || String(r.userId || ''),
+    userTg: (u && u.telegramId) || '', adminNote: r.adminNote || '',
+    messages: Array.isArray(r.messages) ? r.messages.slice(-20) : [],
+  });
+  if (r.status === 'pending') await db.update('custom_requests/' + id, { status: 'seen', updatedAt: now() }).catch(() => {});
+  return { ok: true, request: outRow, kinds: REQ_KINDS, statuses: REQ_STATUS };
+}
+
+/* অ্যাডমিন: উত্তর/দাম/সময়/স্ট্যাটাস + ইউজারকে টেলিগ্রামে জানানো */
+async function adminReqReply(uid, body) {
+  const id = clean(body.id, 60);
+  const r = await db.get('custom_requests/' + id).catch(() => null);
+  if (!r) return { error: 'রিকোয়েস্ট পাওয়া যায়নি' };
+  const patch = { updatedAt: now(), repliedBy: uid };
+  if (body.adminReply !== undefined) patch.adminReply = clean(body.adminReply, 1500);
+  if (body.adminPrice !== undefined) patch.adminPrice = money(body.adminPrice || 0);
+  if (body.adminEta !== undefined) patch.adminEta = clean(body.adminEta, 60);
+  if (body.adminNote !== undefined) patch.adminNote = clean(body.adminNote, 400);
+  if (body.offerLink !== undefined) patch.offerLink = clean(body.offerLink, 500);
+  if (body.offerProductId !== undefined) patch.offerProductId = clean(body.offerProductId, 80);
+  const st = clean(body.status, 20);
+  if (st && REQ_STATUS[st]) patch.status = st;
+  else if (String(patch.adminReply || '').length > 0 && (!r.status || r.status === 'pending' || r.status === 'seen')) patch.status = 'quoted';
+  await db.update('custom_requests/' + id, patch);
+
+  /* ইউজারকে বটে জানানো */
+  let notified = false;
+  try {
+    const u = await getUser(r.userId);
+    if (u && u.telegramId) {
+      const lines = ['🙋 <b>আপনার রিকোয়েস্টের উত্তর এসেছে</b>', '', '📌 ' + clean(r.title, 90)];
+      if (patch.adminReply) lines.push('', '💬 ' + patch.adminReply);
+      if (patch.adminPrice) lines.push('💰 দাম: <b>৳' + patch.adminPrice + '</b>');
+      if (patch.adminEta) lines.push('⏱ সময়: ' + patch.adminEta);
+      lines.push('', 'অবস্থা: <b>' + (REQ_STATUS[patch.status || r.status] || '') + '</b>');
+      if (patch.offerLink || patch.offerProductId) lines.push('', '🔗 অফার লিংক শপে দেওয়া হয়েছে।');
+      const rr = await L.tgApi('sendMessage', {
+        chat_id: String(u.telegramId), parse_mode: 'HTML', text: lines.join('\n'),
+        reply_markup: { inline_keyboard: [[{ text: '🙋 আমার রিকোয়েস্ট দেখুন', web_app: { url: miniappUrlOf(await cfgGet()) } }]] },
+      }).catch(() => null);
+      notified = !!(rr && rr.ok);
+    }
+  } catch (e) {}
+  await audit(uid, 'adminReqReply', { id, status: patch.status, notified });
+  return { ok: true, id, status: patch.status || r.status, notified };
+}
+
 /* ═════════ ২৯) 📝 পোস্ট রিভিউ ও অ্যাপ্রুভাল সেন্টার ═════════
    ইমপোর্ট/অটো-সংগ্রহ করা পোস্ট = ড্রাফট। কিছুই নিজে থেকে পাবলিশ হয় না।
    অ্যাডমিন এখানে পূর্ণ পোস্ট দেখে (ছবি + বিবরণ + ডুপ্লিকেট + চ্যানেল-প্রিভিউ)
@@ -2748,6 +3107,43 @@ async function draftReview(uid, body) {
   if (p.status !== 'draft') return { error: 'এটি ড্রাফট নয় (আগেই পাবলিশ হয়েছে)', published: true };
   const products = listOf(await db.get('products').catch(() => null));
   const row = draftRow(Object.assign({ _key: id }, p), products);
+  /* 🆕 সোর্স সাইটে পোস্টটি ঠিক কেমন ছিল — লাইভ আনা (না পারলে ড্রাফটের ডেটা দিয়েই) */
+  row.sourceView = {
+    kind: p.sourceUrl ? 'site' : 'unknown',
+    url: p.sourceUrl || '', host: p.sourceHost || '', label: p.sourceLabel || '',
+    title: p.sourceTitle || p.title || '',
+    description: p.sourceDescription || p.description || '',
+    price: num(p.sourcePrice) || num(p.regularPrice) || 0,
+    image: p.sourceImage || p.thumbnail || '',
+    currency: p.sourceCurrency || '', fetchedAt: 0, live: false, note: '',
+  };
+  if (p.sourceUrl) {
+    try {
+      const live = await fetchPostPreview(p.sourceUrl);
+      if (!live.error && live.title) {
+        row.sourceView.title = live.title || row.sourceView.title;
+        row.sourceView.description = stripTags(live.description || '').slice(0, 900) || row.sourceView.description;
+        row.sourceView.image = live.image || row.sourceView.image;
+        row.sourceView.price = num(live.priceGuess) || row.sourceView.price;
+        row.sourceView.fetchedAt = now(); row.sourceView.live = true;
+        if (live.image && p.imageOwned !== true) {
+          const up = await fetchAndStoreImage(live.image, 'imported');
+          if (up && up.url) {
+            await db.update('products/' + id, { thumbnail: up.url, thumb: up.url, imageOwned: true, sourceImage: live.image }).catch(() => {});
+            p.thumbnail = up.url; p.thumb = up.url; p.imageOwned = true;
+            row.thumb = up.url; row.imageOwned = true;
+          }
+        }
+      } else {
+        row.sourceView.note = 'সোর্স সাইট এখন পড়া গেল না — সংরক্ষিত তথ্য দেখানো হচ্ছে';
+      }
+    } catch (e) { row.sourceView.note = 'সোর্স সাইট পড়া যায়নি'; }
+  } else {
+    row.sourceView.note = 'এই পোস্ট কোনো সোর্স সাইট থেকে আসেনি (নিজে তৈরি)';
+  }
+  row.sourceCategory = p.sourceCategory || p.sourceCat || '';
+  row.suggestedCategory = row.sourceCategory || p.category || 'all';
+  row.rv = { publishMode: p.publishMode === 'tg' ? 'tg' : 'both' };
   /* চ্যানেল পোস্টের প্রিভিউ — ঠিক যেভাবে যাবে */
   let preview = '';
   try {
@@ -2767,19 +3163,40 @@ async function draftApprove(uid, body) {
   const p = await db.get('products/' + id).catch(() => null);
   if (!p) return { error: 'পোস্ট পাওয়া যায়নি' };
   if (p.status !== 'draft') return { error: 'এটি ড্রাফট নয়' };
-  const price = money(body.price !== undefined ? body.price : (p.discountPrice || p.regularPrice));
-  if (!price || price <= 0) return { error: 'দাম দিন (০ টাকার পোস্ট পাবলিশ হবে না)' };
+  const price = money(body.price !== undefined && body.price !== '' ? body.price : (p.discountPrice || p.regularPrice));
+  if (!price || price <= 0) return { error: 'দাম দিন — ০ টাকার পোস্ট পাবলিশ করা যাবে না', needPrice: true };
   const cfg = await cfgGet();
   if (!typeEnabled(cfg, body.serviceType || p.serviceType)) return { error: 'এই ধরন বন্ধ/নিষিদ্ধ — আগে ক্যাটালগ থেকে চালু করুন', typeBlocked: true };
 
+  /* 🗂 ক্যাটাগরি: অ্যাডমিন যা বাছবেন → না দিলে সোর্সের ক্যাটাগরি → না থাকলে 'সব' */
+  const cats = Array.isArray(cfg.categories) ? cfg.categories.map(c => String(c.id || c.name || '')) : [];
+  const chooseCat = clean(body.category, 60) || String(p.sourceCategory || p.category || '');
+  /* 🆕 সোর্সের ক্যাটাগরি স্টোরে না থাকলে নতুন ক্যাটাগরি বানিয়ে নিই (অ্যাডমিনের বাছা ক্যাটাগরি অবশ্যই বৈধ হতে হবে) */
+  if (chooseCat && chooseCat !== 'all' && cats.length && cats.indexOf(chooseCat) === -1) {
+    if (clean(body.category, 60) && clean(body.category, 60) !== String(p.sourceCategory || '')) {
+      return { error: 'এই ক্যাটাগরিটি স্টোরে নেই — তালিকা থেকে বাছুন', badCategory: true };
+    }
+    try {
+      const cur = Array.isArray(cfg.categories) ? cfg.categories.slice() : [];
+      if (!cur.some(c => String(c.id || c.name) === chooseCat)) {
+        cur.push({ id: chooseCat, name: chooseCat, tag: 'নতুন' });
+        await db.update('config', { categories: cur });
+      }
+    } catch (e) {}
+  }
+  const mode = ['site', 'tg', 'both'].indexOf(String(body.publishMode)) !== -1 ? String(body.publishMode) : (p.publishMode === 'tg' ? 'tg' : 'both');
+
   const patch = {
+    title: clean(body.title, 140) || p.title || '',
+    description: body.description !== undefined ? safeHtml(body.description) : (p.description || ''),
     regularPrice: money(body.regularPrice || price),
-    discountPrice: money(body.discountPrice !== undefined ? body.discountPrice : (num(p.discountPrice) ? num(p.discountPrice) : 0)),
+    discountPrice: money(body.discountPrice !== undefined && body.discountPrice !== '' ? body.discountPrice : (num(p.discountPrice) ? num(p.discountPrice) : 0)),
     deliveryLink: body.deliveryLink !== undefined ? clean(body.deliveryLink, 800) : String(p.deliveryLink || ''),
-    category: clean(body.category, 60) || p.category || 'all',
+    category: chooseCat || 'all',
     serviceType: svcType(body.serviceType || p.serviceType),
     reviewNote: clean(body.note, 300),
-    status: 'active',
+    publishMode: mode,
+    status: mode === 'tg' ? 'tgOnly' : 'active',   /* tg-only হলে সাইটে দেখা যাবে না, চ্যানেলেই যাবে */
     publishedAt: now(), publishedBy: uid, updatedAt: now(),
   };
   patch.deliveryType = patch.deliveryLink ? 'auto' : 'manual';
@@ -2791,7 +3208,7 @@ async function draftApprove(uid, body) {
 
   /* 🆕 অনুমোদনের সাথে সাথেই চ্যানেলে "নতুন প্রোডাক্ট" পোস্ট (চাইলে) */
   let posted = false, postErr = '';
-  if (body.postToChannel === true) {
+  if (mode !== 'site' && (body.postToChannel === true || mode === 'tg' || mode === 'both')) {
     try {
       const AP = require('./autopost');
       const fresh = Object.assign({}, p, patch);
@@ -2805,7 +3222,7 @@ async function draftApprove(uid, body) {
       } else { postErr = 'চ্যানেল সেট নেই'; }
     } catch (e) { postErr = String(e.message || e); }
   }
-  return { ok: true, id, price, status: 'active', postedToChannel: posted, postError: postErr || undefined };
+  return { ok: true, id, price, status: patch.status, publishMode: mode, postedToChannel: posted, postError: postErr || undefined };
 }
 
 /* একসাথে অনেক ড্রাফট: approve (দাম সহ) / hold / reject */
@@ -2866,7 +3283,8 @@ async function draftBulk(uid, body) {
    ② ম্যানুয়াল (কোনো লিংক নেই) → "প্রসেসিং-এ" কিউতে জমা, অ্যাডমিন ধাপে ধাপে আপডেট
    অ্যাডমিনের ফুল কন্ট্রোল: সার্ভিস/প্যাকেজ/দাম/স্টার্ট-কাউন্ট/পার-অর্ডার সীমা/পাবলিক অন-অফ,
    nid স্ট্যাটাস, প্রুফ ছবি, রিফান্ড, রিমার্ক, ইউজারকে সব ধাপে নোটিফিকেশন। */
-const SMM_PLATFORMS = ['facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'twitter', 'linkedin', 'whatsapp', 'other'];
+const SMM_PLATFORMS = ['facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'twitter', 'linkedin', 'whatsapp',
+  'snapchat', 'reddit', 'spotify', 'discord', 'pinterest', 'threads', 'google', 'twitch', 'clubhouse', 'quora', 'other'];
 const SMM_TARGET_FIELDS = {
   facebook: [{ k: 'profileUrl', l: 'পেজ / প্রোফাইল লিংক', p: 'https://facebook.com/your-page' },
              { k: 'postUrl', l: 'পোস্ট লিংক (লাইক/কমেন্ট হলে)', p: 'https://facebook.com/p/123' }],
@@ -2883,6 +3301,16 @@ const SMM_TARGET_FIELDS = {
   linkedin: [{ k: 'profileUrl', l: 'প্রোফাইল / পেজ লিংক', p: 'https://linkedin.com/in/user' },
              { k: 'postUrl', l: 'পোস্ট লিংক', p: 'https://linkedin.com/posts/xyz' }],
   whatsapp: [{ k: 'channelUrl', l: 'গ্রুপ / চ্যানেল লিংক', p: '' }],
+  snapchat: [{ k: 'profileUrl', l: 'প্রোফাইল লিংক', p: 'https://snapchat.com/add/username' }],
+  reddit: [{ k: 'profileUrl', l: 'প্রোফাইল / সাব-রেডিট লিংক', p: 'https://reddit.com/r/your' }],
+  spotify: [{ k: 'profileUrl', l: 'প্রোফাইল / ট্র্যাক লিংক', p: 'https://open.spotify.com/...' }],
+  discord: [{ k: 'channelUrl', l: 'সার্ভার ইনভাইট লিংক', p: 'https://discord.gg/...' }],
+  pinterest: [{ k: 'profileUrl', l: 'প্রোফাইল / পিন লিংক', p: '' }],
+  threads: [{ k: 'profileUrl', l: 'প্রোফাইল লিংক', p: 'https://threads.net/@user' }],
+  google: [{ k: 'profileUrl', l: 'ম্যাপ / রিভিউ লিংক', p: '' }],
+  twitch: [{ k: 'channelUrl', l: 'চ্যানেল লিংক', p: '' }],
+  clubhouse: [{ k: 'profileUrl', l: 'প্রোফাইল লিংক', p: '' }],
+  quora: [{ k: 'profileUrl', l: 'প্রশ্ন / প্রোফাইল লিংক', p: '' }],
   other: [{ k: 'profileUrl', l: 'লিংক', p: '' }],
 };
 const SMM_KINDS = {
@@ -3720,7 +4148,7 @@ async function boostSales(uid, body) {
 
 /* ───────────────────── ROUTER ───────────────────── */
 /* এরর-এর সাথে দরকারি ফ্ল্যাগগুলোও ক্লায়েন্টে পাঠাই (স্টক শেষ / মেইনটেন্যান্স / ব্যান) */
-const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate', 'typeDisabled', 'typeBlocked', 'depositOff', 'sellerOff'];
+const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate', 'typeDisabled', 'typeBlocked', 'depositOff', 'sellerOff', 'badCategory', 'needPrice', 'tgOnly', 'notPublished', 'published'];
 const out = (res, x) => {
   if (x && x.error) {
     const extra = {};
@@ -3815,6 +4243,9 @@ module.exports = async (req, res) => {
       case 'adminSmmUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmUpdate(uid, body)); }
       case 'adminSmmDelete': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmDelete(uid, body)); }
       case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
+      /* 📥 SMM প্যাকেজ ইমপোর্ট (techsmm স্টাইল) */
+      case 'smmImportPreview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmImportPreview(body)); }
+      case 'smmImportSave': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmImportSave(uid, body)); }
       case 'adminCatalog': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCatalog()); }
       case 'adminCatalogSet': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminCatalogSet(uid, body)); }
       /* 📝 পোস্ট রিভিউ ও অ্যাপ্রুভাল */
@@ -3822,6 +4253,15 @@ module.exports = async (req, res) => {
       case 'draftReview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftReview(uid, body)); }
       case 'draftApprove': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftApprove(uid, body)); }
       case 'draftBulk': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await draftBulk(uid, body)); }
+      /* 🙋 কাস্টম রিকোয়েস্ট — ইউজার + অ্যাডমিন */
+      case 'reqCreate': return out(res, await reqCreate(uid, body));
+      case 'reqMine': return out(res, await reqMine(uid, body));
+      case 'reqCancel': return out(res, await reqCancel(uid, body));
+      case 'adminReqList': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminReqList(body)); }
+      case 'adminReqGet': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminReqGet(body)); }
+      case 'adminReqReply': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminReqReply(uid, body)); }
+      /* 🖼 নিজের সাইটে ছবি (রিকোয়েস্টের ছবি) */
+      case 'uploadImage': return out(res, await adminUploadImage(body));
       /* 🆕 একাধিক সোর্স সাইট + অটো সংগ্রহ */
       case 'adminSources': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSources(uid, body)); }
       case 'autoCollect': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await autoCollect(body)); }
