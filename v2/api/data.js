@@ -260,6 +260,9 @@ async function publicStore() {
       reviewTwoStep: p.reviewTwoStep === true,
       inStock: p.stockTracked === true ? (parseInt(p.stock || 0, 10) > 0) : true,
       deliveryNoteShort: clean(p.deliveryNoteShort, 120),
+      seedSource: p.seedSource || '',
+      catalogCategory: p.catalogCategory || '',
+      catalogKey: p.catalogKey || '',
     })),
     liveFeed: listOf(feed).slice(-15).reverse().map(f => ({ kind: f.kind || '', text: f.text || '', at: f.at || 0 })),
   };
@@ -3000,6 +3003,108 @@ async function smmCatalogPricing(uid, body) {
   return { ok: true, rate: num(cfg.smmRate || 110), margin: num(cfg.smmMargin || 0) };
 }
 
+/* ═════════ 🛍 স্টোর ক্যাটালগ — স্ক্রিপ্ট / সাবস্ক্রিপশন / ভিসিসি / এআই / গিফট কার্ড …
+   প্রতিটি ক্যাটাগরিতে প্যাকেজ, বাংলাদেশের বাজারদর (২০২৬) অনুযায়ী যাচাই করা দাম, নিজস্ব ভেক্টর ছবি।
+   অ্যাডমিন এক চাপে সব ক্যাটাগরির সব প্যাকেজ লাইভ করতে পারে (ডুপ্লিকেট কখনো হয় না)। */
+let _storeCat = null;
+function storeCatalogSync() {
+  if (_storeCat) return _storeCat;
+  try { _storeCat = require('./store-catalog.json'); } catch (e) { _storeCat = null; }
+  return _storeCat;
+}
+function storeCatMeta() {
+  const c = storeCatalogSync() || { categories: [], totals: {} };
+  return {
+    ok: true, updated: c.updated || '', currency: c.currency || 'BDT', currencySymbol: c.currencySymbol || '৳',
+    note: c.note || '', totals: c.totals || {},
+    categories: (c.categories || []).map(x => ({
+      id: x.id, name: x.name, bn: x.bn, icon: x.icon, color: x.color, serviceType: x.serviceType,
+      note: x.note || '', noteEn: x.noteEn || x.note || '', productCount: (x.products || []).length,
+      packageCount: (x.products || []).reduce((a, p) => a + (p.packages || []).length, 0),
+      products: (x.products || []).map(p => ({
+        key: p.key, title: p.title, description: p.description, art: '/art/' + p.art + '.svg',
+        titleEn: p.titleEn || p.title, descriptionEn: p.descriptionEn || p.description,
+        titleBn: p.titleBn || p.title, descriptionBn: p.descriptionBn || p.description,
+        serviceType: p.serviceType || x.serviceType, rating: p.adminRating || 0, sold: p.soldCount || 0,
+        packages: (p.packages || []).map(k => ({ label: k.label, price: num(k.price), regularPrice: num(k.regularPrice || k.price) })),
+      })),
+    })),
+  };
+}
+/* অ্যাডমিন: বাছা ক্যাটাগরির সব প্যাকেজ প্রোডাক্ট হিসেবে লাইভ করা */
+async function adminStoreCatalogFull(uid) {
+  const isA = await L.isAdmin(uid).catch(() => false);
+  if (!isA) return { error: 'অ্যাডমিন অনুমতি নেই', ok: false };
+  const meta = storeCatMeta();
+  const all = listOf(await db.get('products').catch(() => null)).filter(p => p.seedKey);
+  const byCat = {};
+  all.forEach(p => { const k = String(p.catalogCategory || ''); byCat[k] = byCat[k] || { total: 0, live: 0 }; byCat[k].total++; if (p.status === 'active') byCat[k].live++; });
+  meta.categories = meta.categories.map(c => Object.assign({}, c, { live: (byCat[c.id] || {}).live || 0, seeded: (byCat[c.id] || {}).total || 0 }));
+  meta.liveTotal = all.filter(p => p.status === 'active').length;
+  meta.seededTotal = all.length;
+  return meta;
+}
+
+async function storeCatalogSeed(uid, body) {
+  const isA = await L.isAdmin(uid).catch(() => false);
+  if (!isA) return { error: 'শুধু অ্যাডমিন — স্টোর ক্যাটালগ লাইভ করতে পারবেন না', ok: false };
+  const meta = storeCatMeta();
+  const want = Array.isArray(body.categories) && body.categories.length ? body.categories.map(String) : null;
+  const cats = meta.categories.filter(c => !want || want.indexOf(c.id) !== -1);
+  if (!cats.length) return { error: 'কোনো ক্যাটাগরি বাছা হয়নি' };
+
+  const cfg = await cfgGet();
+  /* ক্যাটাগরি-চিপ নিশ্চিত করি (স্টোরে যাতে ক্যাটাগরি ধরে দেখা যায়) */
+  const curCats = Array.isArray(cfg.categories) ? cfg.categories.slice() : Object.values(cfg.categories || {});
+  const haveCat = new Set(curCats.map(c => String(c && c.id)));
+  const addCats = [];
+  cats.forEach(c => { if (!haveCat.has(c.id)) { addCats.push({ id: c.id, name: c.bn || c.name, tag: '' }); haveCat.add(c.id); } });
+  if (addCats.length) await db.set('config/categories', curCats.concat(addCats)).catch(() => {});
+
+  const exist = listOf(await db.get('products').catch(() => null));
+  const have = new Set(exist.map(p => String(p.seedKey || '')));
+  const c = storeCatalogSync();
+  let added = 0, skipped = 0;
+  for (const cat of cats) {
+    const src = (c.categories || []).find(x => x.id === cat.id) || {};
+    for (const prod of (src.products || [])) {
+      for (const pack of (prod.packages || [])) {
+        const seedKey = 'storecat:' + prod.key + '|' + String(pack.label);
+        if (have.has(seedKey)) { skipped++; continue; }
+        const price = num(pack.price), reg = num(pack.regularPrice || pack.price);
+        await db.push('products', {
+          title: String(prod.title + ' — ' + pack.label).slice(0, 120),
+          description: safeHtml('<p>' + (prod.description || '') + '</p><p><b>প্যাকেজ:</b> ' + pack.label + '</p>'
+            + (src.note ? '<p style="color:#9CA3AF">' + src.note + '</p>' : '')),
+          regularPrice: reg > price ? reg : money(Math.round(price * 1.35)),
+          discountPrice: price, price: price,
+          thumbnail: '/art/' + (prod.art || cat.id) + '.svg',
+          category: cat.id,
+          stock: 0, deliveryLink: '', deliveryType: 'manual', manualDelivery: true,
+          deliveryNote: 'পেমেন্ট যাচাইয়ের পর অ্যাডমিন ডাউনলোড লিংক/অ্যাকাউন্ট পাঠিয়ে দেবেন (সাধারণত ১০ মিনিট – ৬ ঘণ্টা)।',
+          deliveryNoteShort: '১০ মিনিট – ৬ ঘণ্টায় ডেলিভারি',
+          serviceType: prod.serviceType || cat.serviceType || 'other',
+          planLabel: String(pack.label).slice(0, 40),
+          stockTracked: false, reviewTwoStep: false,
+          badges: ['professional', 'verified'], promoBadge: price <= 500 ? 'bestdeal' : '',
+          adminRating: num(prod.rating || 4.7), adminRatingCount: Math.max(3, parseInt(prod.sold || 0, 10) || 0),
+          soldCount: parseInt(prod.sold || 0, 10) || 0,
+          seedKey: seedKey, seedSource: 'store-catalog', catalogCategory: cat.id,
+          catalogKey: 'storecat:' + prod.key,
+          status: body.status === 'draft' ? 'draft' : 'active',
+          updatedAt: now(), createdAt: now(), sellerId: uid,
+        });
+        have.add(seedKey); added++;
+      }
+    }
+  }
+  await audit(uid, 'storeCatalogSeed', { added, skipped, cats: cats.length });
+  const all = listOf(await db.get('products').catch(() => null));
+  const live = all.filter(p => p.seedKey && p.status === 'active').length;
+  return { ok: true, added, skipped, categories: cats.length, live: live,
+    total: all.filter(p => p.seedKey).length, percent: added + skipped ? Math.round(live * 100 / (added + skipped)) : 100 };
+}
+
 /* ═════════ ৩৩) 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ড — কাজের ব্রিফ (টেমপ্লেট, ফিচার, ডেলিভারি ফরম্যাট) ═════════
    এই ধরনের প্রোডাক্টে অর্ডারের সময় ইউজারের কাছ থেকে বাড়তি তথ্য নেওয়া লাগে:
    কী বানাতে হবে, কোন কোন ফিচার, টোকেন/হোস্ট কোথায়, ডেলিভারি কীভাবে চাই (ফাইল/সোর্স/লাইভ হোস্ট)।
@@ -4753,6 +4858,7 @@ module.exports = async (req, res) => {
   if (action === 'leaderboard') { try { return L.ok(res, await leaderboard()); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'inlineSearch') { try { return L.ok(res, { results: await inlineSearch((req.query && req.query.q) || body.q) }); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'branding') { try { return L.ok(res, await publicBranding()); } catch (e) { return L.fail(res, e.message, 500); } }
+  if (action === 'storeCatalogMeta') { try { return out(res, storeCatMeta()); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'ping') return L.ok(res, { now: now(), v: 'v2.1' });
   if (action === 'reviewsFor') { try { return L.ok(res, await reviewsFor(body)); } catch (e) { return L.fail(res, e.message, 500); } }
   if (action === 'couponPreview') { try { return out(res, await couponCheck(clean(body.uid, 100) || 'guest', body)); } catch (e) { return L.fail(res, e.message, 500); } }
@@ -4763,6 +4869,8 @@ module.exports = async (req, res) => {
     const isAdminUser = await L.isAdmin(uid, null);
 
     switch (action) {
+      case 'adminStoreCatalogFull': return out(res, await adminStoreCatalogFull(uid));
+      case 'adminStoreSeed': return out(res, await storeCatalogSeed(uid, body));
       case 'me': return out(res, await me(uid));
       case 'myAdminInfo': return out(res, await myAdminInfo(uid));
       case 'supportThreadTest': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return L.ok(res, await supportThreadTest(uid)); }

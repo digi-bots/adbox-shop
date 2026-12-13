@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 224" width="320" height="224">
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#34D399"/></linearGradient>
+<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B1220" stop-opacity="0"/><stop offset="1" stop-color="#0B1220" stop-opacity="0.9"/></linearGradient>
+</defs>
+<rect width="320" height="224" fill="#0B1220"/>
+<rect width="320" height="224" fill="url(#g)" opacity="0.30"/>
+<circle cx="286" cy="34" r="70" fill="#34D399" opacity="0.20"/>
+<circle cx="28" cy="212" r="74" fill="#34D399" opacity="0.18"/>
+<g fill="none" stroke="#34D399" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" transform="translate(96,20) scale(0.66) translate(-160,-160)"><path d="M128 192l20-4 46-46a13 13 0 0 0-18-18l-46 46z"/><path d="M128 192l-4 20 20-4"/></g>
+<circle cx="268" cy="52" r="34" fill="#0B1220" opacity="0.9"/>
+<circle cx="268" cy="52" r="34" fill="none" stroke="#34D399" stroke-width="2.5" opacity="0.95"/>
+<text x="268" y="52" font-family="Segoe UI,Arial,sans-serif" font-size="26" font-weight="800" fill="#34D399" text-anchor="middle" dominant-baseline="central">PW</text>
+<rect x="0" y="140" width="320" height="84" fill="url(#v)"/>
+<text x="16" y="188" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="800" fill="#F1F5F9">PRODUCT DESCRIPTION</text>
+<text x="16" y="210" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="600" fill="#34D399" opacity="0.95">Content Writing</text>
+</svg>

@@ -1,0 +1,3220 @@
+{
+ "source": "AdBox Store Catalogue",
+ "updated": "2026-12",
+ "currency": "BDT",
+ "currencySymbol": "৳",
+ "note": "দাম বাংলাদেশের বাজারদর (২০২৬) অনুযায়ী যাচাই করা — বিস্তারিত ROUND-26-GUIDE.md-এ",
+ "categories": [
+  {
+   "id": "script",
+   "name": "Scripts",
+   "bn": "স্ক্রিপ্ট",
+   "icon": "fa-code",
+   "color": "#38BDF8",
+   "serviceType": "script",
+   "note": "সব স্ক্রিপ্টের সোর্স কোড + ডকুমেন্টেশন দেওয়া হয়, লাইসেন্স কী সহ।",
+   "products": [
+    {
+     "key": "sc-fbpost",
+     "title": "Facebook Auto Post Script",
+     "description": "Schedule posts, photos and captions — set once and it runs itself.",
+     "category": "script",
+     "serviceType": "script",
+     "art": "p-sc-fbpost",
+     "packages": [
+      {
+       "label": "১ মাস লাইসেন্স",
+       "price": 990,
+       "regularPrice": 1336
+      },
+      {
+       "label": "৬ মাস + ইনস্টল",
+       "price": 3900,
+       "regularPrice": 5265
+      },
+      {
+       "label": "১ বছর + সাপোর্ট",
+       "price": 6900,
+       "regularPrice": 9315
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 143,
+     "note": "",
+     "titleEn": "Facebook Auto Post Script",
+     "descriptionEn": "Schedule posts, photos and captions — set once and it runs itself.",
+     "titleBn": "Facebook Auto Post Script",
+     "descriptionBn": "Facebook auto post — शेड्यুল ছবি ক্যাপশন"
+    },
+    {
+     "key": "sc-tgshop",
+     "title": "Telegram Shop Bot Script",
+     "description": "Shop bot with mini-app + admin panel — deploy on your own server.",
+     "category": "script",
+     "serviceType": "script",
+     "art": "p-sc-tgshop",
+     "packages": [
+      {
+       "label": "সোর্স কোড + ডকুমেন্টেশন",
+       "price": 1500,
+       "regularPrice": 2025
+      },
+      {
+       "label": "ইনস্টল + কনফিগ",
+       "price": 2900,
+       "regularPrice": 3915
+      },
+      {
+       "label": "ফুল সেটআপ (হোস্টিংসহ)",
+       "price": 4500,
+       "regularPrice": 6075
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Telegram Shop Bot Script",
+     "descriptionEn": "Shop bot with mini-app + admin panel — deploy on your own server.",
+     "titleBn": "Telegram Shop Bot Script",
+     "descriptionBn": "টেলিগ্রাম শপ বট — মিনি-অ্যাপ + অ্যাডমিন প্যানেল"
+    },
+    {
+     "key": "sc-wabulk",
+     "title": "WhatsApp Bulk Sender",
+     "description": "Auto messages from a contact list, group broadcast and a report sheet.",
+     "category": "script",
+     "serviceType": "script",
+     "art": "p-sc-wabulk",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 750,
+       "regularPrice": 1013
+      },
+      {
+       "label": "১ বছর লাইসেন্স",
+       "price": 3500,
+       "regularPrice": 4725
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 51,
+     "note": "",
+     "titleEn": "WhatsApp Bulk Sender",
+     "descriptionEn": "Auto messages from a contact list, group broadcast and a report sheet.",
+     "titleBn": "WhatsApp Bulk Sender",
+     "descriptionBn": "হোয়াটসঅ্যাপ বাল্ক সেন্ডার — গ্রুপ ব্রডকাস্ট রিপোর্ট"
+    },
+    {
+     "key": "sc-igdm",
+     "title": "Instagram Auto DM Bot",
+     "description": "Auto DM from comments and story replies — built for funnels.",
+     "category": "script",
+     "serviceType": "script",
+     "art": "p-sc-igdm",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1200,
+       "regularPrice": 1620
+      },
+      {
+       "label": "৩ মাস",
+       "price": 2900,
+       "regularPrice": 3915
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 38,
+     "note": "",
+     "titleEn": "Instagram Auto DM Bot",
+     "descriptionEn": "Auto DM from comments and story replies — built for funnels.",
+     "titleBn": "Instagram Auto DM Bot",
+     "descriptionBn": "ইনস্টাগ্রাম অটো DM — কমেন্ট/স্টোরি রিপ্লাই"
+    },
+    {
+     "key": "sc-ytup",
+     "title": "YouTube Auto Uploader",
+     "description": "Schedule one video to many channels at once.",
+     "category": "script",
+     "serviceType": "script",
+     "art": "p-sc-ytup",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 850,
+       "regularPrice": 1148
+      },
+      {
+       "label": "৬ মাস",
+       "price": 4200,
+       "regularPrice": 5670
+      }
+     ],
+     "adminRating": 4.4,
+     "soldCount": 22,
+     "note": "",
+     "titleEn": "YouTube Auto Uploader",
+     "descriptionEn": "Schedule one video to many channels at once.",
+     "titleBn": "YouTube Auto Uploader",
+     "descriptionBn": "ইউটিউব অটো আপলোডার — এক ভিডিও একাধিক চ্যানেলে"
+    }
+   ],
+   "noteEn": "Every script ships with source code, documentation and a licence key."
+  },
+  {
+   "id": "subscription",
+   "name": "Subscriptions",
+   "bn": "সাবস্ক্রিপশন",
+   "icon": "fa-repeat",
+   "color": "#F472B6",
+   "serviceType": "subscription",
+   "note": "সাবস্ক্রিপশন নিজের/শেয়ার অ্যাকাউন্টে — ওয়ারেন্টি সহ, সমস্যা হলে রিপ্লেস।",
+   "products": [
+    {
+     "key": "sb-netflix",
+     "title": "Netflix Premium 4K",
+     "description": "Your own profile, 4K UHD, nobody outside can see it.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-netflix",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 350,
+       "regularPrice": 550
+      },
+      {
+       "label": "৩ মাস",
+       "price": 950,
+       "regularPrice": 1400
+      },
+      {
+       "label": "৬ মাস",
+       "price": 1800,
+       "regularPrice": 2600
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 412,
+     "note": "",
+     "titleEn": "Netflix Premium 4K",
+     "descriptionEn": "Your own profile, 4K UHD, nobody outside can see it.",
+     "titleBn": "Netflix Premium 4K",
+     "descriptionBn": "নিজের প্রোফাইল, ৪K UHD, বাইরের কেউ দেখবে না"
+    },
+    {
+     "key": "sb-spotify",
+     "title": "Spotify Premium",
+     "description": "Ad-free music, offline download, 320kbps.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-spotify",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 180,
+       "regularPrice": 250
+      },
+      {
+       "label": "৩ মাস",
+       "price": 480,
+       "regularPrice": 700
+      },
+      {
+       "label": "১ বছর",
+       "price": 1550,
+       "regularPrice": 2200
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 233,
+     "note": "",
+     "titleEn": "Spotify Premium",
+     "descriptionEn": "Ad-free music, offline download, 320kbps.",
+     "titleBn": "Spotify Premium",
+     "descriptionBn": "অ্যাড-ফ্রি মিউজিক, অফলাইন ডাউনলোড, ৩২০kbps"
+    },
+    {
+     "key": "sb-ytpremium",
+     "title": "YouTube Premium",
+     "description": "Ad-free video, background play, YouTube Music included.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-ytpremium",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 250,
+       "regularPrice": 380
+      },
+      {
+       "label": "৩ মাস",
+       "price": 700,
+       "regularPrice": 950
+      },
+      {
+       "label": "৬ মাস",
+       "price": 1250,
+       "regularPrice": 1800
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 187,
+     "note": "",
+     "titleEn": "YouTube Premium",
+     "descriptionEn": "Ad-free video, background play, YouTube Music included.",
+     "titleBn": "YouTube Premium",
+     "descriptionBn": "বিজ্ঞাপন ছাড়া ভিডিও, ব্যাকগ্রাউন্ড প্লে + মিউজিক"
+    },
+    {
+     "key": "sb-canva",
+     "title": "Canva Pro",
+     "description": "All templates, background remover, 1TB storage.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-canva",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 130,
+       "regularPrice": 250
+      },
+      {
+       "label": "১ বছর (নিজের ইমেইল)",
+       "price": 399,
+       "regularPrice": 700
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 320,
+     "note": "",
+     "titleEn": "Canva Pro",
+     "descriptionEn": "All templates, background remover, 1TB storage.",
+     "titleBn": "Canva Pro",
+     "descriptionBn": "সব টেমপ্লেট, ব্যাকগ্রাউন্ড রিমুভার, ১TB স্টোরেজ"
+    },
+    {
+     "key": "sb-grammarly",
+     "title": "Grammarly Premium",
+     "description": "Grammar, tone and plagiarism check — made for freelancers.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-grammarly",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 380,
+       "regularPrice": 500
+      },
+      {
+       "label": "৩ মাস",
+       "price": 1050,
+       "regularPrice": 1400
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Grammarly Premium",
+     "descriptionEn": "Grammar, tone and plagiarism check — made for freelancers.",
+     "titleBn": "Grammarly Premium",
+     "descriptionBn": "গ্রামার/টোন/প্লেজিয়ারিজম চেক — ফ্রিল্যান্সারদের জন্য"
+    },
+    {
+     "key": "sb-capcut",
+     "title": "CapCut Pro",
+     "description": "Watermark-free export, every effect and template unlocked.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-capcut",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 499,
+       "regularPrice": 650
+      },
+      {
+       "label": "৩ মাস",
+       "price": 1290,
+       "regularPrice": 1800
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 154,
+     "note": "",
+     "titleEn": "CapCut Pro",
+     "descriptionEn": "Watermark-free export, every effect and template unlocked.",
+     "titleBn": "CapCut Pro",
+     "descriptionBn": "ওয়াটারমার্ক ছাড়া এক্সপোর্ট, সব ইফেক্ট"
+    },
+    {
+     "key": "sb-office365",
+     "title": "Microsoft 365 Personal (1 year)",
+     "description": "Word, Excel, PowerPoint, Outlook + 1TB OneDrive.",
+     "category": "subscription",
+     "serviceType": "subscription",
+     "art": "p-sb-office365",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 1800,
+       "regularPrice": 6500
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 74,
+     "note": "",
+     "titleEn": "Microsoft 365 Personal (1 year)",
+     "descriptionEn": "Word, Excel, PowerPoint, Outlook + 1TB OneDrive.",
+     "titleBn": "Microsoft 365 Personal (1 year)",
+     "descriptionBn": "ওয়ার্ড, এক্সেল, পাওয়ারপয়েন্ট + ১TB ওয়ানড্রাইভ"
+    }
+   ],
+   "noteEn": "On your own or a shared account — with warranty and replacement."
+  },
+  {
+   "id": "vcc",
+   "name": "Virtual Cards",
+   "bn": "ভিসিসি / কার্ড",
+   "icon": "fa-credit-card",
+   "color": "#22D3EE",
+   "serviceType": "vcc",
+   "note": "কার্ডের ব্যালেন্স কার্ডে লেখা থাকে; ব্যবহারের নিয়ম গাইডে দেওয়া।",
+   "products": [
+    {
+     "key": "vc-5",
+     "title": "Virtual Credit Card $5",
+     "description": "Verified VCC that works for online payment and verification.",
+     "category": "vcc",
+     "serviceType": "vcc",
+     "art": "p-vc-5",
+     "packages": [
+      {
+       "label": "$5 কার্ড",
+       "price": 650,
+       "regularPrice": 800
+      },
+      {
+       "label": "$5 × ৩টি",
+       "price": 1850,
+       "regularPrice": 2400
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 210,
+     "note": "",
+     "titleEn": "Virtual Credit Card $5",
+     "descriptionEn": "Verified VCC that works for online payment and verification.",
+     "titleBn": "Virtual Credit Card $5",
+     "descriptionBn": "ভেরিফাইড VCC — অনলাইন পেমেন্ট ও ভেরিফিকেশনে চলে"
+    },
+    {
+     "key": "vc-10",
+     "title": "Virtual Credit Card $10",
+     "description": "Higher limit, works for subscription payments.",
+     "category": "vcc",
+     "serviceType": "vcc",
+     "art": "p-vc-10",
+     "packages": [
+      {
+       "label": "$10 কার্ড",
+       "price": 1250,
+       "regularPrice": 1500
+      },
+      {
+       "label": "$10 × ৩টি",
+       "price": 3600,
+       "regularPrice": 4500
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 168,
+     "note": "",
+     "titleEn": "Virtual Credit Card $10",
+     "descriptionEn": "Higher limit, works for subscription payments.",
+     "titleBn": "Virtual Credit Card $10",
+     "descriptionBn": "বড় লিমিট, সাবস্ক্রিপশন পেমেন্টে কাজ করে"
+    },
+    {
+     "key": "vc-25",
+     "title": "Virtual Credit Card $25",
+     "description": "Good fit for ads and Facebook billing.",
+     "category": "vcc",
+     "serviceType": "vcc",
+     "art": "p-vc-25",
+     "packages": [
+      {
+       "label": "$25 কার্ড",
+       "price": 2900,
+       "regularPrice": 3400
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 61,
+     "note": "",
+     "titleEn": "Virtual Credit Card $25",
+     "descriptionEn": "Good fit for ads and Facebook billing.",
+     "titleBn": "Virtual Credit Card $25",
+     "descriptionBn": "অ্যাডস/ফেসবুক বিলিংয়ের জন্য উপযুক্ত"
+    },
+    {
+     "key": "vc-100",
+     "title": "Virtual Credit Card $100",
+     "description": "High-limit VCC with a step-by-step guide.",
+     "category": "vcc",
+     "serviceType": "vcc",
+     "art": "p-vc-100",
+     "packages": [
+      {
+       "label": "$100 কার্ড",
+       "price": 11000,
+       "regularPrice": 13000
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 19,
+     "note": "",
+     "titleEn": "Virtual Credit Card $100",
+     "descriptionEn": "High-limit VCC with a step-by-step guide.",
+     "titleBn": "Virtual Credit Card $100",
+     "descriptionBn": "হাই লিমিট ভিসিসি — স্টেপ-বাই-স্টেপ গাইড সহ"
+    }
+   ],
+   "noteEn": "Card balance is written on the card; usage rules are in the guide."
+  },
+  {
+   "id": "giftcard",
+   "name": "Gift Cards",
+   "bn": "গিফট কার্ড",
+   "icon": "fa-gift",
+   "color": "#FBBF24",
+   "serviceType": "giftcard",
+   "note": "কোড কেনার সাথে সাথে অর্ডার পেজে — একবারই ব্যবহারযোগ্য।",
+   "products": [
+    {
+     "key": "gc-steam5",
+     "title": "Steam Wallet $5",
+     "description": "US region Steam wallet code — instant delivery.",
+     "category": "giftcard",
+     "serviceType": "giftcard",
+     "art": "p-gc-steam5",
+     "packages": [
+      {
+       "label": "$5",
+       "price": 699,
+       "regularPrice": 760
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 322,
+     "note": "",
+     "titleEn": "Steam Wallet $5",
+     "descriptionEn": "US region Steam wallet code — instant delivery.",
+     "titleBn": "Steam Wallet $5",
+     "descriptionBn": "US রিজিওন স্টিম ওয়ালেট কোড — ইনস্ট্যান্ট"
+    },
+    {
+     "key": "gc-steam10",
+     "title": "Steam Wallet $10",
+     "description": "For games, DLC and in-game items.",
+     "category": "giftcard",
+     "serviceType": "giftcard",
+     "art": "p-gc-steam10",
+     "packages": [
+      {
+       "label": "$10",
+       "price": 1395,
+       "regularPrice": 1480
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 285,
+     "note": "",
+     "titleEn": "Steam Wallet $10",
+     "descriptionEn": "For games, DLC and in-game items.",
+     "titleBn": "Steam Wallet $10",
+     "descriptionBn": "গেম, DLC, ইন-গেম আইটেম কেনার জন্য"
+    },
+    {
+     "key": "gc-steam20",
+     "title": "Steam Wallet $20",
+     "description": "Best option for bigger game purchases.",
+     "category": "giftcard",
+     "serviceType": "giftcard",
+     "art": "p-gc-steam20",
+     "packages": [
+      {
+       "label": "$20",
+       "price": 2800,
+       "regularPrice": 2960
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 140,
+     "note": "",
+     "titleEn": "Steam Wallet $20",
+     "descriptionEn": "Best option for bigger game purchases.",
+     "titleBn": "Steam Wallet $20",
+     "descriptionBn": "বড় গেম কেনার সেরা অপশন"
+    },
+    {
+     "key": "gc-gplay",
+     "title": "Google Play Gift Card $10",
+     "description": "Apps, games and in-app purchases.",
+     "category": "giftcard",
+     "serviceType": "giftcard",
+     "art": "p-gc-gplay",
+     "packages": [
+      {
+       "label": "$10",
+       "price": 1300,
+       "regularPrice": 1400
+      },
+      {
+       "label": "$25",
+       "price": 3150,
+       "regularPrice": 3400
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 176,
+     "note": "",
+     "titleEn": "Google Play Gift Card $10",
+     "descriptionEn": "Apps, games and in-app purchases.",
+     "titleBn": "Google Play Gift Card $10",
+     "descriptionBn": "অ্যাপ, গেম, ইন-অ্যাপ পারচেজ"
+    },
+    {
+     "key": "gc-apple",
+     "title": "Apple / iTunes Gift Card $10",
+     "description": "App Store, iCloud and Apple Music.",
+     "category": "giftcard",
+     "serviceType": "giftcard",
+     "art": "p-gc-apple",
+     "packages": [
+      {
+       "label": "$10",
+       "price": 2100,
+       "regularPrice": 2250
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 98,
+     "note": "",
+     "titleEn": "Apple / iTunes Gift Card $10",
+     "descriptionEn": "App Store, iCloud and Apple Music.",
+     "titleBn": "Apple / iTunes Gift Card $10",
+     "descriptionBn": "অ্যাপ স্টোর, আইক্লাউড, অ্যাপল মিউজিক"
+    },
+    {
+     "key": "gc-xbox",
+     "title": "Xbox Gift Card $10",
+     "description": "Buy games and Game Pass.",
+     "category": "giftcard",
+     "serviceType": "giftcard",
+     "art": "p-gc-xbox",
+     "packages": [
+      {
+       "label": "$10",
+       "price": 1150,
+       "regularPrice": 1250
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 54,
+     "note": "",
+     "titleEn": "Xbox Gift Card $10",
+     "descriptionEn": "Buy games and Game Pass.",
+     "titleBn": "Xbox Gift Card $10",
+     "descriptionBn": "গেম ও গেম পাস কেনার জন্য"
+    }
+   ],
+   "noteEn": "Code lands on your order page instantly — single use only."
+  },
+  {
+   "id": "aitool",
+   "name": "AI Tools",
+   "bn": "এআই টুল",
+   "icon": "fa-robot",
+   "color": "#A78BFA",
+   "serviceType": "aitool",
+   "note": "সব প্ল্যান নিজের অ্যাকাউন্টে বা প্রাইভেট শেয়ারে — ওয়ারেন্টি সহ।",
+   "products": [
+    {
+     "key": "ai-gptplus",
+     "title": "ChatGPT Plus",
+     "description": "Top reasoning model, higher limits, images and deep research.",
+     "category": "aitool",
+     "serviceType": "aitool",
+     "art": "p-ai-gptplus",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 2500,
+       "regularPrice": 2900
+      },
+      {
+       "label": "৩ মাস",
+       "price": 6900,
+       "regularPrice": 7800
+      },
+      {
+       "label": "১ বছর",
+       "price": 24000,
+       "regularPrice": 26500
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 508,
+     "note": "",
+     "titleEn": "ChatGPT Plus",
+     "descriptionEn": "Top reasoning model, higher limits, images and deep research.",
+     "titleBn": "ChatGPT Plus",
+     "descriptionBn": "সেরা রিজনিং মডেল, বেশি লিমিট, ইমেজ, ডিপ রিসার্চ"
+    },
+    {
+     "key": "ai-gptgo",
+     "title": "ChatGPT Go",
+     "description": "A light plan for daily work — more messages at a lower price.",
+     "category": "aitool",
+     "serviceType": "aitool",
+     "art": "p-ai-gptgo",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 900,
+       "regularPrice": 1100
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 212,
+     "note": "",
+     "titleEn": "ChatGPT Go",
+     "descriptionEn": "A light plan for daily work — more messages at a lower price.",
+     "titleBn": "ChatGPT Go",
+     "descriptionBn": "দৈনিক কাজের হালকা প্ল্যান — কম দামে বেশি মেসেজ"
+    },
+    {
+     "key": "ai-gemini",
+     "title": "Google AI Pro (Gemini)",
+     "description": "Gemini + 2TB storage + AI inside Docs.",
+     "category": "aitool",
+     "serviceType": "aitool",
+     "art": "p-ai-gemini",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 2400,
+       "regularPrice": 2800
+      },
+      {
+       "label": "১২ মাস",
+       "price": 1800,
+       "regularPrice": 2200
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Google AI Pro (Gemini)",
+     "descriptionEn": "Gemini + 2TB storage + AI inside Docs.",
+     "titleBn": "Google AI Pro (Gemini)",
+     "descriptionBn": "জেমিনি + ২TB স্টোরেজ + ডকুমেন্টসে AI"
+    },
+    {
+     "key": "ai-claude",
+     "title": "Claude Pro",
+     "description": "Best for long-form writing and code.",
+     "category": "aitool",
+     "serviceType": "aitool",
+     "art": "p-ai-claude",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 2600,
+       "regularPrice": 3000
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 74,
+     "note": "",
+     "titleEn": "Claude Pro",
+     "descriptionEn": "Best for long-form writing and code.",
+     "titleBn": "Claude Pro",
+     "descriptionBn": "লম্বা লেখা ও কোডের জন্য সেরা"
+    },
+    {
+     "key": "ai-perplexity",
+     "title": "Perplexity Pro",
+     "description": "Research answers with real sources.",
+     "category": "aitool",
+     "serviceType": "aitool",
+     "art": "p-ai-perplexity",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1200,
+       "regularPrice": 1600
+      },
+      {
+       "label": "১ বছর",
+       "price": 3500,
+       "regularPrice": 4200
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 63,
+     "note": "",
+     "titleEn": "Perplexity Pro",
+     "descriptionEn": "Research answers with real sources.",
+     "titleBn": "Perplexity Pro",
+     "descriptionBn": "রিসার্চ ও সোর্সসহ উত্তর"
+    },
+    {
+     "key": "ai-midjourney",
+     "title": "Midjourney Basic",
+     "description": "AI image generation with commercial use.",
+     "category": "aitool",
+     "serviceType": "aitool",
+     "art": "p-ai-midjourney",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 3200,
+       "regularPrice": 3600
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 41,
+     "note": "",
+     "titleEn": "Midjourney Basic",
+     "descriptionEn": "AI image generation with commercial use.",
+     "titleBn": "Midjourney Basic",
+     "descriptionBn": "AI ইমেজ জেনারেশন, কমার্শিয়াল ব্যবহার"
+    }
+   ],
+   "noteEn": "Plans on your own account or private share — warranty included."
+  },
+  {
+   "id": "aiapp",
+   "name": "AI Apps",
+   "bn": "এআই অ্যাপ",
+   "icon": "fa-mobile-screen",
+   "color": "#818CF8",
+   "serviceType": "aiapp",
+   "note": "কাস্টম ডেভেলপমেন্ট — ব্রিফ দিলে অ্যাডমিন নিজে বানিয়ে দেন।",
+   "products": [
+    {
+     "key": "ap-chatbot",
+     "title": "Custom AI Chatbot (website)",
+     "description": "A bot trained on your own data — embedded in your site.",
+     "category": "aitool",
+     "serviceType": "aiapp",
+     "art": "p-ap-chatbot",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1500,
+       "regularPrice": 2025
+      },
+      {
+       "label": "৬ মাস",
+       "price": 7500,
+       "regularPrice": 10125
+      },
+      {
+       "label": "১ বছর",
+       "price": 12000,
+       "regularPrice": 16200
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 33,
+     "note": "",
+     "titleEn": "Custom AI Chatbot (website)",
+     "descriptionEn": "A bot trained on your own data — embedded in your site.",
+     "titleBn": "Custom AI Chatbot (website)",
+     "descriptionBn": "নিজের ডেটায় ট্রেইন করা চ্যাটবট — নিজের সাইটে বসবে"
+    },
+    {
+     "key": "ap-image",
+     "title": "AI Image Generator App",
+     "description": "Prompt to image — in your own branding.",
+     "category": "aitool",
+     "serviceType": "aiapp",
+     "art": "p-ap-image",
+     "packages": [
+      {
+       "label": "লাইট",
+       "price": 2500,
+       "regularPrice": 3375
+      },
+      {
+       "label": "প্রো + API",
+       "price": 5500,
+       "regularPrice": 7425
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 21,
+     "note": "",
+     "titleEn": "AI Image Generator App",
+     "descriptionEn": "Prompt to image — in your own branding.",
+     "titleBn": "AI Image Generator App",
+     "descriptionBn": "প্রম্পট থেকে ছবি — নিজের ব্র্যান্ডিংয়ে"
+    },
+    {
+     "key": "ap-voice",
+     "title": "AI Voice Cloning",
+     "description": "Bangla/English voiceover in your own voice.",
+     "category": "aitool",
+     "serviceType": "aiapp",
+     "art": "p-ap-voice",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1800,
+       "regularPrice": 2430
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 17,
+     "note": "",
+     "titleEn": "AI Voice Cloning",
+     "descriptionEn": "Bangla/English voiceover in your own voice.",
+     "titleBn": "AI Voice Cloning",
+     "descriptionBn": "নিজের ভয়েসে বাংলা/ইংরেজি ভয়েসওভার"
+    },
+    {
+     "key": "ap-resume",
+     "title": "AI Resume Builder",
+     "description": "Turns your CV into an ATS-ready resume.",
+     "category": "aitool",
+     "serviceType": "aiapp",
+     "art": "p-ap-resume",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 990,
+       "regularPrice": 1336
+      }
+     ],
+     "adminRating": 4.4,
+     "soldCount": 12,
+     "note": "",
+     "titleEn": "AI Resume Builder",
+     "descriptionEn": "Turns your CV into an ATS-ready resume.",
+     "titleBn": "AI Resume Builder",
+     "descriptionBn": "CV থেকে ATS-রেডি রেজুমে"
+    }
+   ],
+   "noteEn": "Custom development — brief us and the admin builds it for you."
+  },
+  {
+   "id": "cv",
+   "name": "CV / Resume",
+   "bn": "সিভি / ই-সিভি",
+   "icon": "fa-file-lines",
+   "color": "#34D399",
+   "serviceType": "cv",
+   "note": "১০০% নিজের তথ্য দিয়ে বানানো — কোনো টেমপ্লেট কপি নয়।",
+   "products": [
+    {
+     "key": "cv-ats",
+     "title": "ATS-Friendly CV",
+     "description": "A professional CV that passes ATS scans (2 revisions).",
+     "category": "script",
+     "serviceType": "cv",
+     "art": "p-cv-ats",
+     "packages": [
+      {
+       "label": "১ পেজ",
+       "price": 350,
+       "regularPrice": 500
+      },
+      {
+       "label": "২ পেজ",
+       "price": 550,
+       "regularPrice": 750
+      },
+      {
+       "label": "CV + কভার লেটার",
+       "price": 750,
+       "regularPrice": 1000
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 264,
+     "note": "",
+     "titleEn": "ATS-Friendly CV",
+     "descriptionEn": "A professional CV that passes ATS scans (2 revisions).",
+     "titleBn": "ATS-Friendly CV",
+     "descriptionBn": "ATS স্ক্যানে পাস করা প্রফেশনাল সিভি (২ রিভিশন)"
+    },
+    {
+     "key": "cv-linkedin",
+     "title": "LinkedIn Profile Optimisation",
+     "description": "Headline, summary and skills that recruiters actually notice.",
+     "category": "script",
+     "serviceType": "cv",
+     "art": "p-cv-linkedin",
+     "packages": [
+      {
+       "label": "বেসিক",
+       "price": 600,
+       "regularPrice": 810
+      },
+      {
+       "label": "বেসিক + CV",
+       "price": 850,
+       "regularPrice": 1148
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 118,
+     "note": "",
+     "titleEn": "LinkedIn Profile Optimisation",
+     "descriptionEn": "Headline, summary and skills that recruiters actually notice.",
+     "titleBn": "LinkedIn Profile Optimisation",
+     "descriptionBn": "হেডলাইন, সামারি, স্কিল — রিক্রুটারের নজরে"
+    },
+    {
+     "key": "cv-portfolio",
+     "title": "Portfolio CV (design)",
+     "description": "Design-heavy portfolio CV, PDF + Word.",
+     "category": "script",
+     "serviceType": "cv",
+     "art": "p-cv-portfolio",
+     "packages": [
+      {
+       "label": "১ ডিজাইন",
+       "price": 800,
+       "regularPrice": 1080
+      },
+      {
+       "label": "২ রিভিশনসহ",
+       "price": 1100,
+       "regularPrice": 1485
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Portfolio CV (design)",
+     "descriptionEn": "Design-heavy portfolio CV, PDF + Word.",
+     "titleBn": "Portfolio CV (design)",
+     "descriptionBn": "ডিজাইন-হেভি পোর্টফোলিও সিভি, PDF + Word"
+    },
+    {
+     "key": "cv-cover",
+     "title": "Custom Cover Letter",
+     "description": "A cover letter written for one specific company.",
+     "category": "script",
+     "serviceType": "cv",
+     "art": "p-cv-cover",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 250,
+       "regularPrice": 338
+      },
+      {
+       "label": "৩টি",
+       "price": 650,
+       "regularPrice": 878
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 88,
+     "note": "",
+     "titleEn": "Custom Cover Letter",
+     "descriptionEn": "A cover letter written for one specific company.",
+     "titleBn": "Custom Cover Letter",
+     "descriptionBn": "নির্দিষ্ট কোম্পানির জন্য কভার লেটার"
+    }
+   ],
+   "noteEn": "Built from 100% your own information — no template copies."
+  },
+  {
+   "id": "course",
+   "name": "Courses",
+   "bn": "কোর্স",
+   "icon": "fa-graduation-cap",
+   "color": "#F87171",
+   "serviceType": "course",
+   "note": "কোর্সের ভিডিও নিজের অ্যাকাউন্টে — লাইফটাইম অ্যাক্সেস।",
+   "products": [
+    {
+     "key": "co-video",
+     "title": "Video Editing Course (Bangla)",
+     "description": "Premiere Pro + CapCut, 24 lessons, lifetime access.",
+     "category": "all",
+     "serviceType": "course",
+     "art": "p-co-video",
+     "packages": [
+      {
+       "label": "রেকর্ডেড কোর্স",
+       "price": 1500,
+       "regularPrice": 2500
+      },
+      {
+       "label": "কোর্স + ১:১ সেশন",
+       "price": 3500,
+       "regularPrice": 5000
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 156,
+     "note": "",
+     "titleEn": "Video Editing Course (Bangla)",
+     "descriptionEn": "Premiere Pro + CapCut, 24 lessons, lifetime access.",
+     "titleBn": "Video Editing Course (Bangla)",
+     "descriptionBn": "প্রিমিয়ার প্রো + ক্যাপকাট — ২৪ লেসন, লাইফটাইম"
+    },
+    {
+     "key": "co-freelance",
+     "title": "Freelancing Starter Course",
+     "description": "Marketplaces, portfolio and client handling.",
+     "category": "all",
+     "serviceType": "course",
+     "art": "p-co-freelance",
+     "packages": [
+      {
+       "label": "রেকর্ডেড",
+       "price": 2000,
+       "regularPrice": 3000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 132,
+     "note": "",
+     "titleEn": "Freelancing Starter Course",
+     "descriptionEn": "Marketplaces, portfolio and client handling.",
+     "titleBn": "Freelancing Starter Course",
+     "descriptionBn": "মার্কেটপ্লেস, পোর্টফোলিও, ক্লায়েন্ট হ্যান্ডলিং"
+    },
+    {
+     "key": "co-dm",
+     "title": "Digital Marketing Course",
+     "description": "Facebook ads, funnels and analytics.",
+     "category": "all",
+     "serviceType": "course",
+     "art": "p-co-dm",
+     "packages": [
+      {
+       "label": "রেকর্ডেড",
+       "price": 1800,
+       "regularPrice": 2800
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 104,
+     "note": "",
+     "titleEn": "Digital Marketing Course",
+     "descriptionEn": "Facebook ads, funnels and analytics.",
+     "titleBn": "Digital Marketing Course",
+     "descriptionBn": "ফেসবুক অ্যাডস, ফানেল, অ্যানালিটিক্স"
+    },
+    {
+     "key": "co-english",
+     "title": "Spoken English (3 months)",
+     "description": "Daily live class plus recordings.",
+     "category": "all",
+     "serviceType": "course",
+     "art": "p-co-english",
+     "packages": [
+      {
+       "label": "৩ মাস",
+       "price": 1200,
+       "regularPrice": 2000
+      },
+      {
+       "label": "৬ মাস",
+       "price": 2200,
+       "regularPrice": 3500
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Spoken English (3 months)",
+     "descriptionEn": "Daily live class plus recordings.",
+     "titleBn": "Spoken English (3 months)",
+     "descriptionBn": "প্রতিদিন লাইভ ক্লাস + রেকর্ডিং"
+    }
+   ],
+   "noteEn": "Course videos on your own account — lifetime access."
+  },
+  {
+   "id": "ebook",
+   "name": "eBooks & Templates",
+   "bn": "ইবুক / টেমপ্লেট",
+   "icon": "fa-book",
+   "color": "#FCD34D",
+   "serviceType": "ebook",
+   "note": "ডাউনলোড লিংক অর্ডারের সাথে সাথে — নিজের Google Drive-এ সেভ করে রাখুন।",
+   "products": [
+    {
+     "key": "eb-canva",
+     "title": "Canva Template Bundle (500+)",
+     "description": "Social posts, reels covers and posters — all editable.",
+     "category": "script",
+     "serviceType": "ebook",
+     "art": "p-eb-canva",
+     "packages": [
+      {
+       "label": "৫০০ টেমপ্লেট",
+       "price": 299,
+       "regularPrice": 499
+      },
+      {
+       "label": "১২০০+ টেমপ্লেট",
+       "price": 599,
+       "regularPrice": 999
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 244,
+     "note": "",
+     "titleEn": "Canva Template Bundle (500+)",
+     "descriptionEn": "Social posts, reels covers and posters — all editable.",
+     "titleBn": "Canva Template Bundle (500+)",
+     "descriptionBn": "সোশ্যাল পোস্ট, রিলস কভার, পোস্টার — এডিটেবল"
+    },
+    {
+     "key": "eb-seo",
+     "title": "SEO eBook (Bangla)",
+     "description": "From keyword research to ranking — 120 pages.",
+     "category": "script",
+     "serviceType": "ebook",
+     "art": "p-eb-seo",
+     "packages": [
+      {
+       "label": "PDF",
+       "price": 150,
+       "regularPrice": 250
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 71,
+     "note": "",
+     "titleEn": "SEO eBook (Bangla)",
+     "descriptionEn": "From keyword research to ranking — 120 pages.",
+     "titleBn": "SEO eBook (Bangla)",
+     "descriptionBn": "কীওয়ার্ড রিসার্চ থেকে র‍্যাংকিং — ১২০ পেজ"
+    },
+    {
+     "key": "eb-excel",
+     "title": "Excel / Sheets Pro Pack",
+     "description": "Accounts, inventory and client trackers with formulas.",
+     "category": "script",
+     "serviceType": "ebook",
+     "art": "p-eb-excel",
+     "packages": [
+      {
+       "label": "১০টি শিট",
+       "price": 250,
+       "regularPrice": 400
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 92,
+     "note": "",
+     "titleEn": "Excel / Sheets Pro Pack",
+     "descriptionEn": "Accounts, inventory and client trackers with formulas.",
+     "titleBn": "Excel / Sheets Pro Pack",
+     "descriptionBn": "হিসাব, ইনভেন্টরি, ক্লায়েন্ট ট্র্যাকার — অটো ফর্মুলা"
+    },
+    {
+     "key": "eb-digital",
+     "title": "Digital Product Idea Pack",
+     "description": "100+ products that actually sell in Bangladesh + suppliers.",
+     "category": "script",
+     "serviceType": "ebook",
+     "art": "p-eb-digital",
+     "packages": [
+      {
+       "label": "PDF + শিট",
+       "price": 199,
+       "regularPrice": 350
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 128,
+     "note": "",
+     "titleEn": "Digital Product Idea Pack",
+     "descriptionEn": "100+ products that actually sell in Bangladesh + suppliers.",
+     "titleBn": "Digital Product Idea Pack",
+     "descriptionBn": "বাংলাদেশে বিক্রি হয় এমন ১০০+ প্রোডাক্ট + সাপ্লায়ার"
+    }
+   ],
+   "noteEn": "Download link with the order — save it to your own Google Drive."
+  },
+  {
+   "id": "account",
+   "name": "Accounts",
+   "bn": "অ্যাকাউন্ট",
+   "icon": "fa-user-shield",
+   "color": "#60A5FA",
+   "serviceType": "account",
+   "note": "অ্যাকাউন্ট বিক্রি নিয়ম-সাপেক্ষ — কেনার আগে শর্তাবলী পড়ে নিন।",
+   "products": [
+    {
+     "key": "ac-gmail",
+     "title": "Aged Gmail (2+ years)",
+     "description": "Phone verified, with recovery options.",
+     "category": "script",
+     "serviceType": "account",
+     "art": "p-ac-gmail",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 150,
+       "regularPrice": 250
+      },
+      {
+       "label": "৫টি",
+       "price": 650,
+       "regularPrice": 1000
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 188,
+     "note": "",
+     "titleEn": "Aged Gmail (2+ years)",
+     "descriptionEn": "Phone verified, with recovery options.",
+     "titleBn": "Aged Gmail (2+ years)",
+     "descriptionBn": "ফোন-ভেরিফাইড, রিকভারি সহ"
+    },
+    {
+     "key": "ac-binance",
+     "title": "Binance Verified Account",
+     "description": "KYC completed, with limits.",
+     "category": "script",
+     "serviceType": "account",
+     "art": "p-ac-binance",
+     "packages": [
+      {
+       "label": "বেসিক",
+       "price": 2500,
+       "regularPrice": 3200
+      },
+      {
+       "label": "হাই লিমিট",
+       "price": 6500,
+       "regularPrice": 8000
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 44,
+     "note": "",
+     "titleEn": "Binance Verified Account",
+     "descriptionEn": "KYC completed, with limits.",
+     "titleBn": "Binance Verified Account",
+     "descriptionBn": "KYC সম্পন্ন, লিমিট সহ"
+    },
+    {
+     "key": "ac-telegram",
+     "title": "Aged Telegram Account",
+     "description": "2+ years old, with 2FA enabled.",
+     "category": "script",
+     "serviceType": "account",
+     "art": "p-ac-telegram",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 300,
+       "regularPrice": 450
+      },
+      {
+       "label": "৩টি",
+       "price": 800,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 76,
+     "note": "",
+     "titleEn": "Aged Telegram Account",
+     "descriptionEn": "2+ years old, with 2FA enabled.",
+     "titleBn": "Aged Telegram Account",
+     "descriptionBn": "২+ বছরের অ্যাকাউন্ট, 2FA সহ"
+    },
+    {
+     "key": "ac-tiktok",
+     "title": "TikTok Creator Account",
+     "description": "Verified email, ready for posting.",
+     "category": "script",
+     "serviceType": "account",
+     "art": "p-ac-tiktok",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 800,
+       "regularPrice": 1000
+      }
+     ],
+     "adminRating": 4.4,
+     "soldCount": 29,
+     "note": "",
+     "titleEn": "TikTok Creator Account",
+     "descriptionEn": "Verified email, ready for posting.",
+     "titleBn": "TikTok Creator Account",
+     "descriptionBn": "ভেরিফাইড ইমেইল, পোস্টিং-রেডি"
+    }
+   ],
+   "noteEn": "Account sales are condition-based — read the terms before buying."
+  },
+  {
+   "id": "game",
+   "name": "Game Top-Up",
+   "bn": "গেম টপ-আপ",
+   "icon": "fa-gamepad",
+   "color": "#FB923C",
+   "serviceType": "game",
+   "note": "টপ-আপ সাধারণত ১–৫ মিনিটে; Player ID ভুল হলে ফেরত হয় না।",
+   "products": [
+    {
+     "key": "gm-ff",
+     "title": "Free Fire Diamonds (BD server)",
+     "description": "Just give your Player ID — no password needed.",
+     "category": "all",
+     "serviceType": "game",
+     "art": "p-gm-ff",
+     "packages": [
+      {
+       "label": "25 💎",
+       "price": 23,
+       "regularPrice": 31
+      },
+      {
+       "label": "115 💎",
+       "price": 83,
+       "regularPrice": 112
+      },
+      {
+       "label": "610 💎",
+       "price": 414,
+       "regularPrice": 559
+      },
+      {
+       "label": "1240 💎",
+       "price": 825,
+       "regularPrice": 1114
+      },
+      {
+       "label": "2530 💎",
+       "price": 1655,
+       "regularPrice": 2234
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 612,
+     "note": "",
+     "titleEn": "Free Fire Diamonds (BD server)",
+     "descriptionEn": "Just give your Player ID — no password needed.",
+     "titleBn": "Free Fire Diamonds (BD server)",
+     "descriptionBn": "শুধু Player ID দিন — পাসওয়ার্ড লাগবে না"
+    },
+    {
+     "key": "gm-pubg",
+     "title": "PUBG Mobile UC",
+     "description": "Global UC top-up with Player ID.",
+     "category": "all",
+     "serviceType": "game",
+     "art": "p-gm-pubg",
+     "packages": [
+      {
+       "label": "60 UC",
+       "price": 140,
+       "regularPrice": 189
+      },
+      {
+       "label": "660 UC",
+       "price": 1390,
+       "regularPrice": 1877
+      },
+      {
+       "label": "1800 UC",
+       "price": 3450,
+       "regularPrice": 4658
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 402,
+     "note": "",
+     "titleEn": "PUBG Mobile UC",
+     "descriptionEn": "Global UC top-up with Player ID.",
+     "titleBn": "PUBG Mobile UC",
+     "descriptionBn": "গ্লোবাল UC টপ-আপ, Player ID দিয়ে"
+    },
+    {
+     "key": "gm-ml",
+     "title": "Mobile Legends Diamonds",
+     "description": "MLBB diamonds — instant.",
+     "category": "all",
+     "serviceType": "game",
+     "art": "p-gm-ml",
+     "packages": [
+      {
+       "label": "86 💎",
+       "price": 180,
+       "regularPrice": 243
+      },
+      {
+       "label": "275 💎",
+       "price": 550,
+       "regularPrice": 742
+      },
+      {
+       "label": "706 💎",
+       "price": 1350,
+       "regularPrice": 1823
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 168,
+     "note": "",
+     "titleEn": "Mobile Legends Diamonds",
+     "descriptionEn": "MLBB diamonds — instant.",
+     "titleBn": "Mobile Legends Diamonds",
+     "descriptionBn": "MLBB ডায়মন্ড — ইনস্ট্যান্ট"
+    },
+    {
+     "key": "gm-codm",
+     "title": "Call of Duty Mobile CP",
+     "description": "CODM CP top-up.",
+     "category": "all",
+     "serviceType": "game",
+     "art": "p-gm-codm",
+     "packages": [
+      {
+       "label": "400 CP",
+       "price": 500,
+       "regularPrice": 675
+      },
+      {
+       "label": "2000 CP",
+       "price": 2350,
+       "regularPrice": 3172
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 92,
+     "note": "",
+     "titleEn": "Call of Duty Mobile CP",
+     "descriptionEn": "CODM CP top-up.",
+     "titleBn": "Call of Duty Mobile CP",
+     "descriptionBn": "CODM CP টপ-আপ"
+    }
+   ],
+   "noteEn": "Top-ups usually take 1–5 minutes; wrong Player ID cannot be refunded."
+  },
+  {
+   "id": "license",
+   "name": "License Keys",
+   "bn": "লাইসেন্স কী",
+   "icon": "fa-key",
+   "color": "#C084FC",
+   "serviceType": "license",
+   "note": "কী অ্যাক্টিভ না হলে ২৪ ঘণ্টার মধ্যে রিপ্লেস — ওয়ারেন্টি সহ।",
+   "products": [
+    {
+     "key": "lc-win11",
+     "title": "Windows 11 Pro Key",
+     "description": "Retail/online activation, lifetime.",
+     "category": "script",
+     "serviceType": "license",
+     "art": "p-lc-win11",
+     "packages": [
+      {
+       "label": "অনলাইন/১ পিসি",
+       "price": 499,
+       "regularPrice": 699
+      },
+      {
+       "label": "রিটেইল (অ্যাকাউন্ট বাইন্ড)",
+       "price": 699,
+       "regularPrice": 999
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 348,
+     "note": "",
+     "titleEn": "Windows 11 Pro Key",
+     "descriptionEn": "Retail/online activation, lifetime.",
+     "titleBn": "Windows 11 Pro Key",
+     "descriptionBn": "রিটেইল/অনলাইন অ্যাক্টিভেশন, লাইফটাইম"
+    },
+    {
+     "key": "lc-office",
+     "title": "Microsoft Office 2021 Pro Plus",
+     "description": "Lifetime licence — Word, Excel, PowerPoint.",
+     "category": "script",
+     "serviceType": "license",
+     "art": "p-lc-office",
+     "packages": [
+      {
+       "label": "১ পিসি",
+       "price": 650,
+       "regularPrice": 900
+      },
+      {
+       "label": "নন-সিঙ্ক লাইফটাইম",
+       "price": 999,
+       "regularPrice": 1400
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 276,
+     "note": "",
+     "titleEn": "Microsoft Office 2021 Pro Plus",
+     "descriptionEn": "Lifetime licence — Word, Excel, PowerPoint.",
+     "titleBn": "Microsoft Office 2021 Pro Plus",
+     "descriptionBn": "লাইফটাইম লাইসেন্স — ওয়ার্ড, এক্সেল, পাওয়ারপয়েন্ট"
+    },
+    {
+     "key": "lc-idm",
+     "title": "IDM Lifetime (Global Key)",
+     "description": "Internet Download Manager — lifetime.",
+     "category": "script",
+     "serviceType": "license",
+     "art": "p-lc-idm",
+     "packages": [
+      {
+       "label": "১ পিসি",
+       "price": 2150,
+       "regularPrice": 2699
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 164,
+     "note": "",
+     "titleEn": "IDM Lifetime (Global Key)",
+     "descriptionEn": "Internet Download Manager — lifetime.",
+     "titleBn": "IDM Lifetime (Global Key)",
+     "descriptionBn": "ইন্টারনেট ডাউনলোড ম্যানেজার — লাইফটাইম"
+    },
+    {
+     "key": "lc-office24",
+     "title": "Microsoft Office 2024 LTSC",
+     "description": "Latest Office, lifetime activation.",
+     "category": "script",
+     "serviceType": "license",
+     "art": "p-lc-office24",
+     "packages": [
+      {
+       "label": "১ পিসি",
+       "price": 799,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 118,
+     "note": "",
+     "titleEn": "Microsoft Office 2024 LTSC",
+     "descriptionEn": "Latest Office, lifetime activation.",
+     "titleBn": "Microsoft Office 2024 LTSC",
+     "descriptionBn": "সর্বশেষ অফিস, লাইফটাইম অ্যাক্টিভেশন"
+    },
+    {
+     "key": "lc-winrar",
+     "title": "WinRAR Licence",
+     "description": "Lifetime, one PC.",
+     "category": "script",
+     "serviceType": "license",
+     "art": "p-lc-winrar",
+     "packages": [
+      {
+       "label": "১ পিসি",
+       "price": 450,
+       "regularPrice": 600
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 42,
+     "note": "",
+     "titleEn": "WinRAR Licence",
+     "descriptionEn": "Lifetime, one PC.",
+     "titleBn": "WinRAR Licence",
+     "descriptionBn": "আজীবন, ১ পিসি"
+    }
+   ],
+   "noteEn": "Replaced within 24 hours if a key does not activate — warranty included."
+  },
+  {
+   "id": "vpn",
+   "name": "VPN & Security",
+   "bn": "VPN / সিকিউরিটি",
+   "icon": "fa-shield-halved",
+   "color": "#2DD4BF",
+   "serviceType": "vpn",
+   "note": "নিজের অ্যাকাউন্টে অ্যাক্টিভ করে দেওয়া হয় — গাইড সহ।",
+   "products": [
+    {
+     "key": "vn-nord",
+     "title": "NordVPN",
+     "description": "Fast servers, 6 devices.",
+     "category": "subscription",
+     "serviceType": "vpn",
+     "art": "p-vn-nord",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 350,
+       "regularPrice": 500
+      },
+      {
+       "label": "১ বছর",
+       "price": 2600,
+       "regularPrice": 3500
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 132,
+     "note": "",
+     "titleEn": "NordVPN",
+     "descriptionEn": "Fast servers, 6 devices.",
+     "titleBn": "NordVPN",
+     "descriptionBn": "দ্রুত সার্ভার, ৬ ডিভাইস"
+    },
+    {
+     "key": "vn-express",
+     "title": "ExpressVPN",
+     "description": "Streaming friendly, 5 devices.",
+     "category": "subscription",
+     "serviceType": "vpn",
+     "art": "p-vn-express",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 450,
+       "regularPrice": 650
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 88,
+     "note": "",
+     "titleEn": "ExpressVPN",
+     "descriptionEn": "Streaming friendly, 5 devices.",
+     "titleBn": "ExpressVPN",
+     "descriptionBn": "স্ট্রিমিং-ফ্রেন্ডলি, ৫ ডিভাইস"
+    },
+    {
+     "key": "vn-surf",
+     "title": "Surfshark",
+     "description": "Unlimited devices.",
+     "category": "subscription",
+     "serviceType": "vpn",
+     "art": "p-vn-surf",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 1900,
+       "regularPrice": 2600
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 64,
+     "note": "",
+     "titleEn": "Surfshark",
+     "descriptionEn": "Unlimited devices.",
+     "titleBn": "Surfshark",
+     "descriptionBn": "আনলিমিটেড ডিভাইস"
+    },
+    {
+     "key": "vn-wind",
+     "title": "Windscribe Pro",
+     "description": "Budget-friendly VPN.",
+     "category": "subscription",
+     "serviceType": "vpn",
+     "art": "p-vn-wind",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 900,
+       "regularPrice": 1300
+      }
+     ],
+     "adminRating": 4.4,
+     "soldCount": 38,
+     "note": "",
+     "titleEn": "Windscribe Pro",
+     "descriptionEn": "Budget-friendly VPN.",
+     "titleBn": "Windscribe Pro",
+     "descriptionBn": "বাজেট-ফ্রেন্ডলি VPN"
+    }
+   ],
+   "noteEn": "Activated on your own account — guide included."
+  },
+  {
+   "id": "hosting",
+   "name": "Hosting & Domain",
+   "bn": "হোস্টিং / ডোমেইন",
+   "icon": "fa-server",
+   "color": "#38BDF8",
+   "serviceType": "hosting",
+   "note": "সেটআপ ও DNS কনফিগারেশন আমরা করে দিই।",
+   "products": [
+    {
+     "key": "hs-shared",
+     "title": "Shared Hosting (1 year)",
+     "description": "cPanel, 10GB SSD, free SSL — WordPress ready.",
+     "category": "all",
+     "serviceType": "hosting",
+     "art": "p-hs-shared",
+     "packages": [
+      {
+       "label": "স্টার্টার ১০GB",
+       "price": 2500,
+       "regularPrice": 3500
+      },
+      {
+       "label": "বিজনেস ৫০GB",
+       "price": 4800,
+       "regularPrice": 6500
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 86,
+     "note": "",
+     "titleEn": "Shared Hosting (1 year)",
+     "descriptionEn": "cPanel, 10GB SSD, free SSL — WordPress ready.",
+     "titleBn": "Shared Hosting (1 year)",
+     "descriptionBn": "cPanel, ১০GB SSD, ফ্রি SSL — ওয়ার্ডপ্রেস চলবে"
+    },
+    {
+     "key": "hs-domain",
+     "title": ".com Domain (1 year)",
+     "description": "Registered in your own name with DNS control.",
+     "category": "all",
+     "serviceType": "hosting",
+     "art": "p-hs-domain",
+     "packages": [
+      {
+       "label": ".com",
+       "price": 1200,
+       "regularPrice": 1500
+      },
+      {
+       "label": ".xyz",
+       "price": 250,
+       "regularPrice": 500
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 154,
+     "note": "",
+     "titleEn": ".com Domain (1 year)",
+     "descriptionEn": "Registered in your own name with DNS control.",
+     "titleBn": ".com Domain (1 year)",
+     "descriptionBn": "নিজের নামে রেজিস্ট্রেশন, DNS কন্ট্রোল সহ"
+    },
+    {
+     "key": "hs-vps",
+     "title": "VPS (1 month)",
+     "description": "2 vCPU, 4GB RAM, root access.",
+     "category": "all",
+     "serviceType": "hosting",
+     "art": "p-hs-vps",
+     "packages": [
+      {
+       "label": "২/৪ বেসিক",
+       "price": 1500,
+       "regularPrice": 2000
+      },
+      {
+       "label": "৪/৮ প্রো",
+       "price": 2800,
+       "regularPrice": 3500
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 47,
+     "note": "",
+     "titleEn": "VPS (1 month)",
+     "descriptionEn": "2 vCPU, 4GB RAM, root access.",
+     "titleBn": "VPS (1 month)",
+     "descriptionBn": "২ vCPU, ৪GB RAM, রুট অ্যাক্সেস"
+    },
+    {
+     "key": "hs-ssl",
+     "title": "SSL Certificate (1 year)",
+     "description": "Installed on your domain for you.",
+     "category": "all",
+     "serviceType": "hosting",
+     "art": "p-hs-ssl",
+     "packages": [
+      {
+       "label": "ডোমেইন SSL",
+       "price": 800,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 39,
+     "note": "",
+     "titleEn": "SSL Certificate (1 year)",
+     "descriptionEn": "Installed on your domain for you.",
+     "titleBn": "SSL Certificate (1 year)",
+     "descriptionBn": "ডোমেইনে ইনস্টল করে দেওয়া হবে"
+    }
+   ],
+   "noteEn": "We handle the setup and DNS configuration."
+  },
+  {
+   "id": "design",
+   "name": "Design",
+   "bn": "ডিজাইন সার্ভিস",
+   "icon": "fa-palette",
+   "color": "#F472B6",
+   "serviceType": "design",
+   "note": "কাজ জমা → আপনি অনুমোদন দিলে তবেই ফাইনাল ফাইল।",
+   "products": [
+    {
+     "key": "ds-logo",
+     "title": "Logo Design",
+     "description": "3 concepts, 2 revisions, every format (AI/PNG/SVG).",
+     "category": "design",
+     "serviceType": "design",
+     "art": "p-ds-logo",
+     "packages": [
+      {
+       "label": "বেসিক",
+       "price": 1500,
+       "regularPrice": 2500
+      },
+      {
+       "label": "প্রিমিয়াম + ব্র্যান্ড গাইড",
+       "price": 3500,
+       "regularPrice": 5000
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 208,
+     "note": "",
+     "titleEn": "Logo Design",
+     "descriptionEn": "3 concepts, 2 revisions, every format (AI/PNG/SVG).",
+     "titleBn": "Logo Design",
+     "descriptionBn": "৩টি ধারণা, ২ রিভিশন, সব ফরম্যাট"
+    },
+    {
+     "key": "ds-banner",
+     "title": "Banner / Cover Design",
+     "description": "Facebook covers and YouTube art.",
+     "category": "design",
+     "serviceType": "design",
+     "art": "p-ds-banner",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 500,
+       "regularPrice": 800
+      },
+      {
+       "label": "৩টি",
+       "price": 1200,
+       "regularPrice": 1800
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 176,
+     "note": "",
+     "titleEn": "Banner / Cover Design",
+     "descriptionEn": "Facebook covers and YouTube art.",
+     "titleBn": "Banner / Cover Design",
+     "descriptionBn": "ফেসবুক কভার, ইউটিউব আর্ট"
+    },
+    {
+     "key": "ds-thumb",
+     "title": "YouTube Thumbnail",
+     "description": "Thumbnails designed to raise CTR.",
+     "category": "design",
+     "serviceType": "design",
+     "art": "p-ds-thumb",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 250,
+       "regularPrice": 400
+      },
+      {
+       "label": "৫টি",
+       "price": 1000,
+       "regularPrice": 1500
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 264,
+     "note": "",
+     "titleEn": "YouTube Thumbnail",
+     "descriptionEn": "Thumbnails designed to raise CTR.",
+     "titleBn": "YouTube Thumbnail",
+     "descriptionBn": "CTR বাড়ানোর জন্য ডিজাইন করা থাম্বনেইল"
+    },
+    {
+     "key": "ds-kit",
+     "title": "Social Media Kit",
+     "description": "10 post + story templates in your brand.",
+     "category": "design",
+     "serviceType": "design",
+     "art": "p-ds-kit",
+     "packages": [
+      {
+       "label": "১০ পোস্ট",
+       "price": 2000,
+       "regularPrice": 3000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 88,
+     "note": "",
+     "titleEn": "Social Media Kit",
+     "descriptionEn": "10 post + story templates in your brand.",
+     "titleBn": "Social Media Kit",
+     "descriptionBn": "১০টি পোস্ট + স্টোরি টেমপ্লেট, নিজের ব্র্যান্ডে"
+    },
+    {
+     "key": "ds-brand",
+     "title": "Full Branding Package",
+     "description": "Logo + colours + fonts + social kit + guide.",
+     "category": "design",
+     "serviceType": "design",
+     "art": "p-ds-brand",
+     "packages": [
+      {
+       "label": "ফুল প্যাক",
+       "price": 5000,
+       "regularPrice": 7000
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 34,
+     "note": "",
+     "titleEn": "Full Branding Package",
+     "descriptionEn": "Logo + colours + fonts + social kit + guide.",
+     "titleBn": "Full Branding Package",
+     "descriptionBn": "লোগো + কালার + ফন্ট + সোশ্যাল কিট + গাইড"
+    }
+   ],
+   "noteEn": "You approve the work before the final file is delivered."
+  },
+  {
+   "id": "video",
+   "name": "Video Editing",
+   "bn": "ভিডিও / এডিটিং",
+   "icon": "fa-clapperboard",
+   "color": "#F87171",
+   "serviceType": "video",
+   "note": "প্রথম ড্রাফট ২৪–৪৮ ঘণ্টায়, ২ রিভিশন ফ্রি।",
+   "products": [
+    {
+     "key": "vd-edit",
+     "title": "Video Editing (per video)",
+     "description": "Cut, transitions, subtitles and music.",
+     "category": "all",
+     "serviceType": "video",
+     "art": "p-vd-edit",
+     "packages": [
+      {
+       "label": "৫ মিনিট পর্যন্ত",
+       "price": 1200,
+       "regularPrice": 1620
+      },
+      {
+       "label": "১০ মিনিট",
+       "price": 2000,
+       "regularPrice": 2700
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 142,
+     "note": "",
+     "titleEn": "Video Editing (per video)",
+     "descriptionEn": "Cut, transitions, subtitles and music.",
+     "titleBn": "Video Editing (per video)",
+     "descriptionBn": "কাট, ট্রানজিশন, সাবটাইটেল, মিউজিক"
+    },
+    {
+     "key": "vd-reels",
+     "title": "Reels / Shorts Editing",
+     "description": "Vertical video with trendy effects.",
+     "category": "all",
+     "serviceType": "video",
+     "art": "p-vd-reels",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 600,
+       "regularPrice": 810
+      },
+      {
+       "label": "৫টি",
+       "price": 2600,
+       "regularPrice": 3510
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 196,
+     "note": "",
+     "titleEn": "Reels / Shorts Editing",
+     "descriptionEn": "Vertical video with trendy effects.",
+     "titleBn": "Reels / Shorts Editing",
+     "descriptionBn": "ভার্টিকাল ভিডিও, ট্রেন্ডি ইফেক্ট"
+    },
+    {
+     "key": "vd-intro",
+     "title": "Intro / Outro",
+     "description": "Animated intro for your channel.",
+     "category": "all",
+     "serviceType": "video",
+     "art": "p-vd-intro",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 800,
+       "regularPrice": 1080
+      },
+      {
+       "label": "৩টি",
+       "price": 2100,
+       "regularPrice": 2835
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 74,
+     "note": "",
+     "titleEn": "Intro / Outro",
+     "descriptionEn": "Animated intro for your channel.",
+     "titleBn": "Intro / Outro",
+     "descriptionBn": "চ্যানেলের জন্য অ্যানিমেটেড ইন্ট্রো"
+    },
+    {
+     "key": "vd-motion",
+     "title": "Motion Graphics",
+     "description": "Explainer and logo animation.",
+     "category": "all",
+     "serviceType": "video",
+     "art": "p-vd-motion",
+     "packages": [
+      {
+       "label": "১৫ সেকেন্ড",
+       "price": 2500,
+       "regularPrice": 3375
+      },
+      {
+       "label": "৩০ সেকেন্ড",
+       "price": 4200,
+       "regularPrice": 5670
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 41,
+     "note": "",
+     "titleEn": "Motion Graphics",
+     "descriptionEn": "Explainer and logo animation.",
+     "titleBn": "Motion Graphics",
+     "descriptionBn": "এক্সপ্লেইনার/লোগো অ্যানিমেশন"
+    }
+   ],
+   "noteEn": "First draft in 24–48 hours, 2 free revisions."
+  },
+  {
+   "id": "photo",
+   "name": "Photo Editing",
+   "bn": "ফটো এডিট",
+   "icon": "fa-image",
+   "color": "#FCD34D",
+   "serviceType": "photo",
+   "note": "প্রতি কাজে জমা → অনুমোদন → ডেলিভারি (দুই ধাপের রিভিউ)।",
+   "products": [
+    {
+     "key": "ph-retouch",
+     "title": "Photo Retouch",
+     "description": "Skin and colour correction with a pro finish.",
+     "category": "all",
+     "serviceType": "photo",
+     "art": "p-ph-retouch",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 300,
+       "regularPrice": 500
+      },
+      {
+       "label": "৫টি",
+       "price": 1200,
+       "regularPrice": 1800
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 132,
+     "note": "",
+     "titleEn": "Photo Retouch",
+     "descriptionEn": "Skin and colour correction with a pro finish.",
+     "titleBn": "Photo Retouch",
+     "descriptionBn": "স্কিন/কালার কারেকশন, প্রফেশনাল লুক"
+    },
+    {
+     "key": "ph-bg",
+     "title": "Background Removal",
+     "description": "Transparent PNG within 24 hours.",
+     "category": "all",
+     "serviceType": "photo",
+     "art": "p-ph-bg",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 100,
+       "regularPrice": 150
+      },
+      {
+       "label": "১০টি",
+       "price": 800,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 264,
+     "note": "",
+     "titleEn": "Background Removal",
+     "descriptionEn": "Transparent PNG within 24 hours.",
+     "titleBn": "Background Removal",
+     "descriptionBn": "ট্রান্সপারেন্ট PNG, ২৪ ঘণ্টায়"
+    },
+    {
+     "key": "ph-product",
+     "title": "Product Photo Editing",
+     "description": "White background + shadow for e-commerce.",
+     "category": "all",
+     "serviceType": "photo",
+     "art": "p-ph-product",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 500,
+       "regularPrice": 700
+      },
+      {
+       "label": "৫টি",
+       "price": 2200,
+       "regularPrice": 3000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Product Photo Editing",
+     "descriptionEn": "White background + shadow for e-commerce.",
+     "titleBn": "Product Photo Editing",
+     "descriptionBn": "ই-কমার্সের জন্য সাদা ব্যাকগ্রাউন্ড + শ্যাডো"
+    },
+    {
+     "key": "ph-passport",
+     "title": "Passport Size Photo",
+     "description": "Official size, print ready.",
+     "category": "all",
+     "serviceType": "photo",
+     "art": "p-ph-passport",
+     "packages": [
+      {
+       "label": "১ সেট",
+       "price": 150,
+       "regularPrice": 250
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 58,
+     "note": "",
+     "titleEn": "Passport Size Photo",
+     "descriptionEn": "Official size, print ready.",
+     "titleBn": "Passport Size Photo",
+     "descriptionBn": "সরকারি নিয়মে সাইজ, প্রিন্ট-রেডি"
+    }
+   ],
+   "noteEn": "Deliver → approve → final file (two-step review)."
+  },
+  {
+   "id": "writing",
+   "name": "Content Writing",
+   "bn": "লেখা / কনটেন্ট",
+   "icon": "fa-pen-nib",
+   "color": "#A3E635",
+   "serviceType": "writing",
+   "note": "কনটেন্ট ১০০% নতুন লেখা — কোনো কপি-পেস্ট নয়।",
+   "products": [
+    {
+     "key": "wr-blog",
+     "title": "Blog Article (1000 words)",
+     "description": "SEO friendly and plagiarism free.",
+     "category": "all",
+     "serviceType": "writing",
+     "art": "p-wr-blog",
+     "packages": [
+      {
+       "label": "১০০০ শব্দ",
+       "price": 800,
+       "regularPrice": 1200
+      },
+      {
+       "label": "২০০০ শব্দ",
+       "price": 1500,
+       "regularPrice": 2200
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 118,
+     "note": "",
+     "titleEn": "Blog Article (1000 words)",
+     "descriptionEn": "SEO friendly and plagiarism free.",
+     "titleBn": "Blog Article (1000 words)",
+     "descriptionBn": "SEO-ফ্রেন্ডলি, প্লেজিয়ারিজম-মুক্ত"
+    },
+    {
+     "key": "wr-product",
+     "title": "Product Description",
+     "description": "Attractive copy for e-commerce listings.",
+     "category": "all",
+     "serviceType": "writing",
+     "art": "p-wr-product",
+     "packages": [
+      {
+       "label": "৫টি",
+       "price": 300,
+       "regularPrice": 500
+      },
+      {
+       "label": "২০টি",
+       "price": 1000,
+       "regularPrice": 1500
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 88,
+     "note": "",
+     "titleEn": "Product Description",
+     "descriptionEn": "Attractive copy for e-commerce listings.",
+     "titleBn": "Product Description",
+     "descriptionBn": "ই-কমার্স লিস্টিংয়ের আকর্ষণীয় বিবরণ"
+    },
+    {
+     "key": "wr-script",
+     "title": "Video Script",
+     "description": "Hooks included, for YouTube and reels.",
+     "category": "all",
+     "serviceType": "writing",
+     "art": "p-wr-script",
+     "packages": [
+      {
+       "label": "১টি",
+       "price": 1000,
+       "regularPrice": 1500
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 64,
+     "note": "",
+     "titleEn": "Video Script",
+     "descriptionEn": "Hooks included, for YouTube and reels.",
+     "titleBn": "Video Script",
+     "descriptionBn": "ইউটিউব/রিলসের জন্য হুকসহ স্ক্রিপ্ট"
+    },
+    {
+     "key": "wr-translate",
+     "title": "Translation (Bangla ↔ English)",
+     "description": "Manual translation with proofreading.",
+     "category": "all",
+     "serviceType": "writing",
+     "art": "p-wr-translate",
+     "packages": [
+      {
+       "label": "৫০০ শব্দ",
+       "price": 500,
+       "regularPrice": 800
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 52,
+     "note": "",
+     "titleEn": "Translation (Bangla ↔ English)",
+     "descriptionEn": "Manual translation with proofreading.",
+     "titleBn": "Translation (Bangla ↔ English)",
+     "descriptionBn": "ম্যানুয়াল অনুবাদ, প্রুফ-রিড সহ"
+    }
+   ],
+   "noteEn": "100% original writing — never copy-paste."
+  },
+  {
+   "id": "social",
+   "name": "Social Services",
+   "bn": "সোশ্যাল সার্ভিস",
+   "icon": "fa-chart-line",
+   "color": "#22D3EE",
+   "serviceType": "social",
+   "note": "SMM ক্যাটালগ থেকেও সরাসরি প্যাকেজ নিতে পারবেন (আরও সস্তা)।",
+   "products": [
+    {
+     "key": "so-fb",
+     "title": "Facebook Page Boost",
+     "description": "Real reach to a targeted audience.",
+     "category": "all",
+     "serviceType": "social",
+     "art": "p-so-fb",
+     "packages": [
+      {
+       "label": "৭ দিন",
+       "price": 1000,
+       "regularPrice": 1500
+      },
+      {
+       "label": "৩০ দিন",
+       "price": 3500,
+       "regularPrice": 5000
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Facebook Page Boost",
+     "descriptionEn": "Real reach to a targeted audience.",
+     "titleBn": "Facebook Page Boost",
+     "descriptionBn": "রিয়েল রিচ, টার্গেটেড অডিয়েন্স"
+    },
+    {
+     "key": "so-ig",
+     "title": "Instagram Growth (1 month)",
+     "description": "Followers plus engagement management.",
+     "category": "all",
+     "serviceType": "social",
+     "art": "p-so-ig",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1500,
+       "regularPrice": 2200
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 74,
+     "note": "",
+     "titleEn": "Instagram Growth (1 month)",
+     "descriptionEn": "Followers plus engagement management.",
+     "titleBn": "Instagram Growth (1 month)",
+     "descriptionBn": "ফলোয়ার + এনগেজমেন্ট ম্যানেজমেন্ট"
+    },
+    {
+     "key": "so-tt",
+     "title": "TikTok Promotion",
+     "description": "Video promotion and view boost.",
+     "category": "all",
+     "serviceType": "social",
+     "art": "p-so-tt",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1200,
+       "regularPrice": 1800
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 58,
+     "note": "",
+     "titleEn": "TikTok Promotion",
+     "descriptionEn": "Video promotion and view boost.",
+     "titleBn": "TikTok Promotion",
+     "descriptionBn": "ভিডিও প্রমোশন ও ভিউ বুস্ট"
+    },
+    {
+     "key": "so-yt",
+     "title": "YouTube Promotion",
+     "description": "Subscriber and view promotion.",
+     "category": "all",
+     "serviceType": "social",
+     "art": "p-so-yt",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 2000,
+       "regularPrice": 2800
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 47,
+     "note": "",
+     "titleEn": "YouTube Promotion",
+     "descriptionEn": "Subscriber and view promotion.",
+     "titleBn": "YouTube Promotion",
+     "descriptionBn": "সাবস্ক্রাইবার ও ভিউ প্রচার"
+    }
+   ],
+   "noteEn": "You can also order cheaper packages directly from the SMM catalogue."
+  },
+  {
+   "id": "panel",
+   "name": "SMM Panel",
+   "bn": "প্যানেল / টুল এক্সেস",
+   "icon": "fa-sliders",
+   "color": "#818CF8",
+   "serviceType": "panel",
+   "note": "প্যানেলের ব্যালেন্স আলাদা — এখানে শুধু অ্যাক্সেস।",
+   "products": [
+    {
+     "key": "pn-smm",
+     "title": "SMM Panel Access (1 month)",
+     "description": "Panel access and API for every service.",
+     "category": "all",
+     "serviceType": "panel",
+     "art": "p-pn-smm",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 2500,
+       "regularPrice": 3500
+      },
+      {
+       "label": "৩ মাস",
+       "price": 6750,
+       "regularPrice": 9000
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 38,
+     "note": "",
+     "titleEn": "SMM Panel Access (1 month)",
+     "descriptionEn": "Panel access and API for every service.",
+     "titleBn": "SMM Panel Access (1 month)",
+     "descriptionBn": "সব সার্ভিসের প্যানেল অ্যাক্সেস + API"
+    },
+    {
+     "key": "pn-reseller",
+     "title": "Reseller Panel",
+     "description": "A system to resell under your own brand.",
+     "category": "all",
+     "serviceType": "panel",
+     "art": "p-pn-reseller",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 5000,
+       "regularPrice": 7000
+      }
+     ],
+     "adminRating": 4.4,
+     "soldCount": 21,
+     "note": "",
+     "titleEn": "Reseller Panel",
+     "descriptionEn": "A system to resell under your own brand.",
+     "titleBn": "Reseller Panel",
+     "descriptionBn": "নিজের ব্র্যান্ডে রিসেল করার সিস্টেম"
+    }
+   ],
+   "noteEn": "Panel balance is separate — this is access only."
+  },
+  {
+   "id": "topup",
+   "name": "Mobile Top-up",
+   "bn": "মোবাইল রিচার্জ",
+   "icon": "fa-mobile-screen-button",
+   "color": "#34D399",
+   "serviceType": "topup",
+   "note": "নম্বর ভুল দিলে টাকা ফেরত হয় না — ভালো করে মিলিয়ে দিন।",
+   "products": [
+    {
+     "key": "tp-gp",
+     "title": "Grameenphone Recharge",
+     "description": "Any prepaid number.",
+     "category": "all",
+     "serviceType": "topup",
+     "art": "p-tp-gp",
+     "packages": [
+      {
+       "label": "৳50",
+       "price": 52,
+       "regularPrice": 70
+      },
+      {
+       "label": "৳100",
+       "price": 102,
+       "regularPrice": 138
+      },
+      {
+       "label": "৳200",
+       "price": 202,
+       "regularPrice": 273
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 412,
+     "note": "",
+     "titleEn": "Grameenphone Recharge",
+     "descriptionEn": "Any prepaid number.",
+     "titleBn": "Grameenphone Recharge",
+     "descriptionBn": "যেকোনো প্রিপেইড নম্বরে"
+    },
+    {
+     "key": "tp-robi",
+     "title": "Robi Recharge",
+     "description": "Robi and Airtel numbers.",
+     "category": "all",
+     "serviceType": "topup",
+     "art": "p-tp-robi",
+     "packages": [
+      {
+       "label": "৳50",
+       "price": 51,
+       "regularPrice": 69
+      },
+      {
+       "label": "৳100",
+       "price": 101,
+       "regularPrice": 136
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 268,
+     "note": "",
+     "titleEn": "Robi Recharge",
+     "descriptionEn": "Robi and Airtel numbers.",
+     "titleBn": "Robi Recharge",
+     "descriptionBn": "রবি/এয়ারটেল নম্বরে"
+    },
+    {
+     "key": "tp-blink",
+     "title": "Banglalink Recharge",
+     "description": "Banglalink numbers.",
+     "category": "all",
+     "serviceType": "topup",
+     "art": "p-tp-blink",
+     "packages": [
+      {
+       "label": "৳50",
+       "price": 53,
+       "regularPrice": 72
+      },
+      {
+       "label": "৳100",
+       "price": 104,
+       "regularPrice": 140
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 154,
+     "note": "",
+     "titleEn": "Banglalink Recharge",
+     "descriptionEn": "Banglalink numbers.",
+     "titleBn": "Banglalink Recharge",
+     "descriptionBn": "বাংলালিংক নম্বরে"
+    }
+   ],
+   "noteEn": "Wrong number cannot be refunded — please double-check."
+  },
+  {
+   "id": "software",
+   "name": "Software",
+   "bn": "সফটওয়্যার",
+   "icon": "fa-compact-disc",
+   "color": "#60A5FA",
+   "serviceType": "software",
+   "note": "সব সফটওয়্যার অ্যাক্টিভেশন সহ — ইনস্টল গাইড দেওয়া হয়।",
+   "products": [
+    {
+     "key": "sw-adobe",
+     "title": "Adobe Creative Cloud (1 month)",
+     "description": "Photoshop, Illustrator, Premiere — every app.",
+     "category": "subscription",
+     "serviceType": "software",
+     "art": "p-sw-adobe",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 1500,
+       "regularPrice": 2000
+      },
+      {
+       "label": "৩ মাস",
+       "price": 4200,
+       "regularPrice": 5500
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 88,
+     "note": "",
+     "titleEn": "Adobe Creative Cloud (1 month)",
+     "descriptionEn": "Photoshop, Illustrator, Premiere — every app.",
+     "titleBn": "Adobe Creative Cloud (1 month)",
+     "descriptionBn": "ফটোশপ, ইলাস্ট্রেটর, প্রিমিয়ার — সব অ্যাপ"
+    },
+    {
+     "key": "sw-photoshop",
+     "title": "Photoshop (1 month)",
+     "description": "Photoshop only, on your own account.",
+     "category": "subscription",
+     "serviceType": "software",
+     "art": "p-sw-photoshop",
+     "packages": [
+      {
+       "label": "১ মাস",
+       "price": 900,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 74,
+     "note": "",
+     "titleEn": "Photoshop (1 month)",
+     "descriptionEn": "Photoshop only, on your own account.",
+     "titleBn": "Photoshop (1 month)",
+     "descriptionBn": "শুধু ফটোশপ, নিজের অ্যাকাউন্টে"
+    },
+    {
+     "key": "sw-autocad",
+     "title": "AutoCAD (1 year)",
+     "description": "Student or professional licence.",
+     "category": "subscription",
+     "serviceType": "software",
+     "art": "p-sw-autocad",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 2500,
+       "regularPrice": 3200
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 32,
+     "note": "",
+     "titleEn": "AutoCAD (1 year)",
+     "descriptionEn": "Student or professional licence.",
+     "titleBn": "AutoCAD (1 year)",
+     "descriptionBn": "স্টুডেন্ট/প্রফেশনাল লাইসেন্স"
+    },
+    {
+     "key": "sw-antivirus",
+     "title": "Antivirus (1 year)",
+     "description": "3 PCs with real-time protection.",
+     "category": "subscription",
+     "serviceType": "software",
+     "art": "p-sw-antivirus",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 800,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 46,
+     "note": "",
+     "titleEn": "Antivirus (1 year)",
+     "descriptionEn": "3 PCs with real-time protection.",
+     "titleBn": "Antivirus (1 year)",
+     "descriptionBn": "৩ পিসি, রিয়েল-টাইম প্রোটেকশন"
+    }
+   ],
+   "noteEn": "Every software comes with activation plus an install guide."
+  },
+  {
+   "id": "plugin",
+   "name": "WP Plugins",
+   "bn": "প্লাগইন / এক্সটেনশন",
+   "icon": "fa-puzzle-piece",
+   "color": "#F0ABFC",
+   "serviceType": "plugin",
+   "note": "সেটআপ করে দেওয়া হবে চাইলে (ফ্রি ইনস্টলেশন)।",
+   "products": [
+    {
+     "key": "pl-seo",
+     "title": "WordPress SEO Plugin Premium",
+     "description": "Licence key plus updates.",
+     "category": "script",
+     "serviceType": "plugin",
+     "art": "p-pl-seo",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 700,
+       "regularPrice": 1000
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 54,
+     "note": "",
+     "titleEn": "WordPress SEO Plugin Premium",
+     "descriptionEn": "Licence key plus updates.",
+     "titleBn": "WordPress SEO Plugin Premium",
+     "descriptionBn": "লাইসেন্স কী + আপডেট"
+    },
+    {
+     "key": "pl-elementor",
+     "title": "Elementor Pro (1 year)",
+     "description": "Unlimited sites with template kit.",
+     "category": "script",
+     "serviceType": "plugin",
+     "art": "p-pl-elementor",
+     "packages": [
+      {
+       "label": "১ বছর",
+       "price": 900,
+       "regularPrice": 1300
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 62,
+     "note": "",
+     "titleEn": "Elementor Pro (1 year)",
+     "descriptionEn": "Unlimited sites with template kit.",
+     "titleBn": "Elementor Pro (1 year)",
+     "descriptionBn": "আনলিমিটেড সাইট, টেমপ্লেট কিট সহ"
+    },
+    {
+     "key": "pl-woo",
+     "title": "WooCommerce Add-on Pack",
+     "description": "10 premium add-ons.",
+     "category": "script",
+     "serviceType": "plugin",
+     "art": "p-pl-woo",
+     "packages": [
+      {
+       "label": "প্যাক",
+       "price": 600,
+       "regularPrice": 900
+      }
+     ],
+     "adminRating": 4.5,
+     "soldCount": 28,
+     "note": "",
+     "titleEn": "WooCommerce Add-on Pack",
+     "descriptionEn": "10 premium add-ons.",
+     "titleBn": "WooCommerce Add-on Pack",
+     "descriptionBn": "১০টি প্রিমিয়াম অ্যাডঅন"
+    }
+   ],
+   "noteEn": "We install it for you free of charge if you want."
+  },
+  {
+   "id": "support",
+   "name": "Setup & Support",
+   "bn": "সেটআপ সাপোর্ট",
+   "icon": "fa-screwdriver-wrench",
+   "color": "#38BDF8",
+   "serviceType": "support",
+   "note": "রিমোট সাপোর্ট — টিমভিউয়ার/AnyDesk দিয়ে।",
+   "products": [
+    {
+     "key": "sp-bot",
+     "title": "Telegram Bot Setup",
+     "description": "Token, hosting and webhook — all done for you.",
+     "category": "all",
+     "serviceType": "support",
+     "art": "p-sp-bot",
+     "packages": [
+      {
+       "label": "১ বট",
+       "price": 1000,
+       "regularPrice": 1500
+      },
+      {
+       "label": "৩ বট",
+       "price": 2600,
+       "regularPrice": 3500
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 96,
+     "note": "",
+     "titleEn": "Telegram Bot Setup",
+     "descriptionEn": "Token, hosting and webhook — all done for you.",
+     "titleBn": "Telegram Bot Setup",
+     "descriptionBn": "টোকেন → হোস্টিং → ওয়েবহুক — সব করে দেওয়া হবে"
+    },
+    {
+     "key": "sp-server",
+     "title": "Server / VPS Setup",
+     "description": "Node/PHP, SSL and domain configuration.",
+     "category": "all",
+     "serviceType": "support",
+     "art": "p-sp-server",
+     "packages": [
+      {
+       "label": "বেসিক",
+       "price": 1500,
+       "regularPrice": 2000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 44,
+     "note": "",
+     "titleEn": "Server / VPS Setup",
+     "descriptionEn": "Node/PHP, SSL and domain configuration.",
+     "titleBn": "Server / VPS Setup",
+     "descriptionBn": "Node/PHP, SSL, ডোমেইন কনফিগ"
+    },
+    {
+     "key": "sp-migrate",
+     "title": "Site Migration",
+     "description": "From the old host to the new one with no downtime.",
+     "category": "all",
+     "serviceType": "support",
+     "art": "p-sp-migrate",
+     "packages": [
+      {
+       "label": "১ সাইট",
+       "price": 800,
+       "regularPrice": 1200
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 38,
+     "note": "",
+     "titleEn": "Site Migration",
+     "descriptionEn": "From the old host to the new one with no downtime.",
+     "titleBn": "Site Migration",
+     "descriptionBn": "পুরনো হোস্ট থেকে নতুন জায়গায় — ডাউনটাইম ছাড়া"
+    },
+    {
+     "key": "sp-fix",
+     "title": "Bug Fix (1 hour)",
+     "description": "We fix any script or bot problem.",
+     "category": "all",
+     "serviceType": "support",
+     "art": "p-sp-fix",
+     "packages": [
+      {
+       "label": "১ ঘণ্টা",
+       "price": 500,
+       "regularPrice": 800
+      },
+      {
+       "label": "৩ ঘণ্টা",
+       "price": 1300,
+       "regularPrice": 2000
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 72,
+     "note": "",
+     "titleEn": "Bug Fix (1 hour)",
+     "descriptionEn": "We fix any script or bot problem.",
+     "titleBn": "Bug Fix (1 hour)",
+     "descriptionBn": "যেকোনো স্ক্রিপ্ট/বটের সমস্যা ঠিক করা"
+    }
+   ],
+   "noteEn": "Remote support over TeamViewer / AnyDesk."
+  },
+  {
+   "id": "tgbot",
+   "name": "Telegram Bots",
+   "bn": "টেলিগ্রাম বট বানানো",
+   "icon": "fa-robot",
+   "color": "#38BDF8",
+   "serviceType": "tgbot",
+   "note": "ব্রিফ দিলে ৩–৭ দিনে ডেলিভারি — ধাপে ধাপে আপডেট পাবেন।",
+   "products": [
+    {
+     "key": "tb-shop",
+     "title": "Custom Telegram Shop Bot",
+     "description": "Products, wallet and admin panel — every feature.",
+     "category": "tgbot",
+     "serviceType": "tgbot",
+     "art": "p-tb-shop",
+     "packages": [
+      {
+       "label": "বেসিক বট",
+       "price": 4200,
+       "regularPrice": 6000
+      },
+      {
+       "label": "ফুল ফিচার",
+       "price": 8500,
+       "regularPrice": 12000
+      }
+     ],
+     "adminRating": 4.9,
+     "soldCount": 62,
+     "note": "",
+     "titleEn": "Custom Telegram Shop Bot",
+     "descriptionEn": "Products, wallet and admin panel — every feature.",
+     "titleBn": "Custom Telegram Shop Bot",
+     "descriptionBn": "প্রোডাক্ট, ওয়ালেট, অ্যাডমিন প্যানেল — সব ফিচার"
+    },
+    {
+     "key": "tb-sender",
+     "title": "Bulk Sender Bot",
+     "description": "Send from a list with speed-limit control.",
+     "category": "tgbot",
+     "serviceType": "tgbot",
+     "art": "p-tb-sender",
+     "packages": [
+      {
+       "label": "১ বট",
+       "price": 2500,
+       "regularPrice": 3500
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 41,
+     "note": "",
+     "titleEn": "Bulk Sender Bot",
+     "descriptionEn": "Send from a list with speed-limit control.",
+     "titleBn": "Bulk Sender Bot",
+     "descriptionBn": "লিস্ট থেকে মেসেজ, স্পিড-লিমিট কন্ট্রোল"
+    },
+    {
+     "key": "tb-support",
+     "title": "Support Ticket Bot",
+     "description": "User to admin ticket system.",
+     "category": "tgbot",
+     "serviceType": "tgbot",
+     "art": "p-tb-support",
+     "packages": [
+      {
+       "label": "১ বট",
+       "price": 3000,
+       "regularPrice": 4200
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 28,
+     "note": "",
+     "titleEn": "Support Ticket Bot",
+     "descriptionEn": "User to admin ticket system.",
+     "titleBn": "Support Ticket Bot",
+     "descriptionBn": "ইউজার → অ্যাডমিন টিকেট সিস্টেম"
+    }
+   ],
+   "noteEn": "Brief us and get delivery in 3–7 days with step-by-step updates."
+  },
+  {
+   "id": "tgapp",
+   "name": "Telegram Mini Apps",
+   "bn": "টেলিগ্রাম মিনি-অ্যাপ",
+   "icon": "fa-window-restore",
+   "color": "#A78BFA",
+   "serviceType": "tgapp",
+   "note": "সোর্স কোড আপনার — নিজের সার্ভারে হোস্ট করতে পারবেন।",
+   "products": [
+    {
+     "key": "ta-shop",
+     "title": "Telegram Shop Mini App",
+     "description": "A mini-app like this store — bot, wallet and admin.",
+     "category": "tgbot",
+     "serviceType": "tgapp",
+     "art": "p-ta-shop",
+     "packages": [
+      {
+       "label": "বেসিক",
+       "price": 7000,
+       "regularPrice": 9500
+      },
+      {
+       "label": "কাস্টম ডিজাইন",
+       "price": 12000,
+       "regularPrice": 16000
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 24,
+     "note": "",
+     "titleEn": "Telegram Shop Mini App",
+     "descriptionEn": "A mini-app like this store — bot, wallet and admin.",
+     "titleBn": "Telegram Shop Mini App",
+     "descriptionBn": "এই স্টোরের মতো মিনি-অ্যাপ — বট + ওয়ালেট + অ্যাডমিন"
+    },
+    {
+     "key": "ta-web",
+     "title": "Web App + Bot Combo",
+     "description": "Mini-app and website together.",
+     "category": "tgbot",
+     "serviceType": "tgapp",
+     "art": "p-ta-web",
+     "packages": [
+      {
+       "label": "কম্বো",
+       "price": 9000,
+       "regularPrice": 12000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 16,
+     "note": "",
+     "titleEn": "Web App + Bot Combo",
+     "descriptionEn": "Mini-app and website together.",
+     "titleBn": "Web App + Bot Combo",
+     "descriptionBn": "মিনি-অ্যাপ + ওয়েবসাইট একসাথে"
+    }
+   ],
+   "noteEn": "Source code is yours — host it on your own server."
+  },
+  {
+   "id": "bothost",
+   "name": "Bot Hosting",
+   "bn": "বট হোস্টিং সার্ভিস",
+   "icon": "fa-cloud",
+   "color": "#2DD4BF",
+   "serviceType": "bothost",
+   "note": "নিজের সার্ভারে রাখতে চাইলে VPS ক্যাটাগরি দেখুন।",
+   "products": [
+    {
+     "key": "bh-month",
+     "title": "Bot Hosting (1 month)",
+     "description": "24/7 uptime, auto restart, log access.",
+     "category": "tgbot",
+     "serviceType": "bothost",
+     "art": "p-bh-month",
+     "packages": [
+      {
+       "label": "১ বট",
+       "price": 600,
+       "regularPrice": 900
+      },
+      {
+       "label": "৩ বট",
+       "price": 1500,
+       "regularPrice": 2200
+      },
+      {
+       "label": "১ বছর",
+       "price": 6000,
+       "regularPrice": 8000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 88,
+     "note": "",
+     "titleEn": "Bot Hosting (1 month)",
+     "descriptionEn": "24/7 uptime, auto restart, log access.",
+     "titleBn": "Bot Hosting (1 month)",
+     "descriptionBn": "২৪/৭ আপটাইম, অটো রিস্টার্ট, লগ অ্যাক্সেস"
+    },
+    {
+     "key": "bh-vps",
+     "title": "Bot VPS (your control)",
+     "description": "Root-access VPS with free backup and monitoring.",
+     "category": "tgbot",
+     "serviceType": "bothost",
+     "art": "p-bh-vps",
+     "packages": [
+      {
+       "label": "১ মাস · ১GB",
+       "price": 450,
+       "regularPrice": 650
+      },
+      {
+       "label": "১ মাস · ২GB",
+       "price": 800,
+       "regularPrice": 1100
+      },
+      {
+       "label": "৩ মাস · ২GB",
+       "price": 2200,
+       "regularPrice": 2800
+      }
+     ],
+     "adminRating": 4.8,
+     "soldCount": 64,
+     "note": "",
+     "titleEn": "Bot VPS (your control)",
+     "descriptionEn": "Root-access VPS with free backup and monitoring.",
+     "titleBn": "Bot VPS (your control)",
+     "descriptionBn": "রুট অ্যাক্সেসসহ VPS — ফ্রি ব্যাকআপ ও মনিটরিং"
+    },
+    {
+     "key": "bh-migrate",
+     "title": "Bot Migration",
+     "description": "Code, database and domain moved with no downtime.",
+     "category": "tgbot",
+     "serviceType": "bothost",
+     "art": "p-bh-migrate",
+     "packages": [
+      {
+       "label": "১ বট",
+       "price": 800,
+       "regularPrice": 1200
+      },
+      {
+       "label": "৩ বট",
+       "price": 1800,
+       "regularPrice": 2600
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 41,
+     "note": "",
+     "titleEn": "Bot Migration",
+     "descriptionEn": "Code, database and domain moved with no downtime.",
+     "titleBn": "Bot Migration",
+     "descriptionBn": "কোড, ডেটাবেস ও ডোমেইন সহ সিফট — ডাউনটাইম ছাড়া"
+    }
+   ],
+   "noteEn": "For your own server instead, see the VPS category."
+  },
+  {
+   "id": "tgtemplate",
+   "name": "Bot Templates",
+   "bn": "বট টেমপ্লেট / সোর্স",
+   "icon": "fa-file-code",
+   "color": "#FBBF24",
+   "serviceType": "tgtemplate",
+   "note": "লাইসেন্স: একবার কিনে একাধিক প্রজেক্টে নয় — শর্তাবলী দেখুন।",
+   "products": [
+    {
+     "key": "tt-shop",
+     "title": "Shop Bot Template",
+     "description": "Source code plus setup guide — run it under your brand.",
+     "category": "tgbot",
+     "serviceType": "tgtemplate",
+     "art": "p-tt-shop",
+     "packages": [
+      {
+       "label": "সোর্স কোড",
+       "price": 1500,
+       "regularPrice": 2500
+      },
+      {
+       "label": "কোড + ইনস্টল",
+       "price": 3000,
+       "regularPrice": 4000
+      }
+     ],
+     "adminRating": 4.7,
+     "soldCount": 58,
+     "note": "",
+     "titleEn": "Shop Bot Template",
+     "descriptionEn": "Source code plus setup guide — run it under your brand.",
+     "titleBn": "Shop Bot Template",
+     "descriptionBn": "সোর্স কোড + সেটআপ গাইড — নিজের ব্র্যান্ডে চালান"
+    },
+    {
+     "key": "tt-admin",
+     "title": "Admin Panel Template",
+     "description": "Dashboard, orders and user management.",
+     "category": "tgbot",
+     "serviceType": "tgtemplate",
+     "art": "p-tt-admin",
+     "packages": [
+      {
+       "label": "সোর্স কোড",
+       "price": 2000,
+       "regularPrice": 3000
+      }
+     ],
+     "adminRating": 4.6,
+     "soldCount": 34,
+     "note": "",
+     "titleEn": "Admin Panel Template",
+     "descriptionEn": "Dashboard, orders and user management.",
+     "titleBn": "Admin Panel Template",
+     "descriptionBn": "ড্যাশবোর্ড, অর্ডার, ইউজার ম্যানেজমেন্ট"
+    }
+   ],
+   "noteEn": "One licence per project — see the terms for details."
+  }
+ ],
+ "totals": {
+  "categories": 28,
+  "products": 112,
+  "packages": 193,
+  "art": 29
+ }
+}

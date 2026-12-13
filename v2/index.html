@@ -331,6 +331,67 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
     .pc-rating{display:inline-flex;align-items:center;gap:3px;font-size:.62rem;font-weight:700;
       background:rgba(0,0,0,.55);border:1px solid rgba(251,191,36,.45);color:#FCD34D;border-radius:6px;padding:1px 5px}
     .pc-rating .cnt{color:#D1D5DB;font-weight:600;font-size:.56rem}
+
+/* ═════ 🛍 স্টোর ক্যাটালগ — ক্যাটাগরি গ্রিড (amma-safe inline styles নয়, ক্লাস) ═════ */
+.storecat-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 9px;scrollbar-width:none}
+.storecat-chips::-webkit-scrollbar{display:none}
+.storecat-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;
+  padding:7px 11px;border-radius:20px;border:1px solid rgba(148,163,184,.22);background:rgba(255,255,255,.04);
+  color:#CBD5E1;cursor:pointer;transition:all .18s}
+.storecat-chip:hover{border-color:rgba(56,189,248,.5);color:#E2E8F0}
+.storecat-chip.active{background:linear-gradient(135deg,rgba(14,165,233,.28),rgba(99,102,241,.28));
+  border-color:rgba(56,189,248,.75);color:#fff;box-shadow:0 0 0 1px rgba(56,189,248,.25) inset}
+.storecat-block{margin-bottom:14px;border:1px solid rgba(148,163,184,.14);border-radius:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));padding:10px}
+.storecat-head{display:flex;align-items:center;gap:9px;margin-bottom:9px;padding:0 2px}
+.storecat-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-size:.85rem;
+  color:#fff;background:color-mix(in srgb,var(--sc) 26%,transparent);border:1px solid color-mix(in srgb,var(--sc) 55%,transparent)}
+.storecat-head h3{margin:0;font-size:.86rem;font-weight:800;color:#E2E8F0}
+.storecat-sub{font-size:.66rem;color:#7C8AA0}
+.storecat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.storecat-prod{display:flex;flex-direction:column;border:1px solid rgba(148,163,184,.14);border-radius:12px;
+  overflow:hidden;background:rgba(2,6,23,.42);cursor:pointer;transition:transform .16s,border-color .16s}
+.storecat-prod:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--sc) 60%,transparent)}
+.storecat-art{aspect-ratio:320/224;overflow:hidden;background:#0B1220}
+.storecat-art img{width:100%;height:100%;object-fit:contain;display:block}
+.storecat-prod-info{padding:7px 8px 8px}
+.storecat-prod-info h4{margin:0 0 4px;font-size:.72rem;font-weight:700;color:#E2E8F0;line-height:1.35;
+  min-height:2.15em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.storecat-prod-meta{display:flex;gap:6px;flex-wrap:wrap;font-size:.6rem;color:#7C8AA0;margin-bottom:4px}
+.storecat-from{font-size:.66rem;color:#9CA3AF}
+.storecat-from b{color:#34D399;font-size:.82rem}
+/* মোডাল */
+.storecat-modal{position:fixed;inset:0;background:rgba(2,6,23,.82);backdrop-filter:blur(3px);z-index:9999;
+  display:none;align-items:center;justify-content:center;padding:12px}
+.storecat-modal.show{display:flex}
+.storecat-modal-box{width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:16px;
+  border:1px solid rgba(148,163,184,.22);background:#0B1220;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.storecat-modal-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;
+  border-bottom:1px solid rgba(148,163,184,.12)}
+.storecat-modal-chip{font-size:.7rem;font-weight:700;color:#93C5FD;display:flex;gap:6px;align-items:center}
+.storecat-x{background:rgba(255,255,255,.06);border:1px solid rgba(148,163,184,.2);color:#CBD5E1;
+  width:28px;height:28px;border-radius:8px;cursor:pointer}
+.storecat-modal-body{display:flex;gap:10px;padding:12px}
+.storecat-modal-art{flex:0 0 40%;max-width:40%;border-radius:12px;overflow:hidden;background:#0B1220;align-self:flex-start}
+.storecat-modal-art img{width:100%;display:block}
+.storecat-modal-side{flex:1;min-width:0}
+.storecat-modal-side h3{margin:0 0 3px;font-size:.95rem;font-weight:800;color:#F1F5F9}
+.scm-packs{display:flex;flex-direction:column;gap:6px}
+.scm-pack{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;
+  border:1px solid rgba(148,163,184,.18);background:rgba(255,255,255,.03);cursor:pointer;transition:all .16s}
+.scm-pack:hover{border-color:rgba(56,189,248,.5)}
+.scm-pack.active{border-color:rgba(52,211,153,.8);background:rgba(52,211,153,.1)}
+.scm-pack-label{font-size:.74rem;font-weight:700;color:#E2E8F0}
+.scm-pack-off{font-size:.6rem;color:#FBBF24;font-weight:700}
+.scm-pack-price{font-size:.86rem;font-weight:900;color:#34D399;white-space:nowrap}
+.scm-pack-price s{display:block;font-size:.62rem;color:#64748B;font-weight:400}
+.storecat-modal-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:10px 12px;border-top:1px solid rgba(148,163,184,.12);background:rgba(255,255,255,.02)}
+@media(max-width:520px){
+  .storecat-grid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+  .storecat-modal-body{flex-direction:column}
+  .storecat-modal-art{flex:1 1 auto;max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -411,6 +472,15 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <i class="fas fa-bolt" style="color:#10B981"></i><span id="liveFeedText" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></span>
       </div>
       <div class="category-slider-container"><ul class="category-list" id="category-list"></ul></div>
+      <!-- 🛍 সাইটের নিজের সব ক্যাটাগরি (স্ক্রিপ্ট · সাবস্ক্রিপশন · ভিসিসি · এআই · গিফট কার্ড …) -->
+      <div id="storecat-section" style="margin:6px 0 14px">
+        <div class="section-header" style="margin-bottom:7px">
+          <div><h3 class="section-title" style="margin:0" id="storecat-h"><i class="fas fa-store" style="color:#38BDF8"></i> Digital Products — Every Category</h3></div>
+          <div style="font-size:.68rem;color:#9CA3AF" id="storecat-tot"></div>
+        </div>
+        <div class="storecat-chips" id="storecat-chips"></div>
+        <div id="storecat-list"></div>
+      </div>
       <div class="search-container">
         <i class="fas fa-search search-icon"></i>
         <input type="text" id="product-search" placeholder="স্ক্রিপ্ট, মিনি অ্যাপ খুঁজুন…">
@@ -1434,6 +1504,16 @@ function applyBranding(b) {
 async function loadStore() {
   const j = await api('store');
   S.store = j; S.products = j.products || []; S.cur = j.currency || '৳';
+  /* 🛍 সাইটের নিজের সব ক্যাটাগরি — প্যাকেজ + ছবি + যাচাই করা দাম */
+  try {
+    await storeCatLoad(true);
+    storeCatChips(); storeCatGrid();
+    const t = $('storecat-tot');
+    if (t && STORECAT.data && STORECAT.data.totals) {
+      const tt = STORECAT.data.totals;
+      t.innerHTML = tt.categories + ' categories · ' + tt.products + ' products · ' + tt.packages + ' packages';
+    }
+  } catch (e) {}
   applyBranding({
     storeName: j.storeName, storeTitle: j.storeTitle, storeTagline: j.storeTagline,
     storeLogo: j.storeLogo, dashboardTitle: j.dashboardTitle,
@@ -1508,6 +1588,165 @@ window.switchPage = switchPage;
 
 /* ───────── প্রোডাক্ট ───────── */
 let activeCat = 'all';
+
+/* ══════════════════ 🛍 স্টোর ক্যাটালগ — স্ক্রিপ্ট / সাবস্ক্রিপশন / ভিসিসি / এআই / গিফট কার্ড …
+   ক্যাটাগরি → প্রোডাক্ট (ছবি সহ) → প্যাকেজ (যাচাই করা ৳ দাম) — একই ডেটা দিয়ে লাইভ। ══════════════════ */
+let STORECAT = { data: null, loading: false, cat: 'all', prod: null };
+async function storeCatLoad(force) {
+  if (STORECAT.data && !force) return STORECAT.data;
+  if (STORECAT.loading) return STORECAT.data;
+  STORECAT.loading = true;
+  try {
+    STORECAT.data = await api('storeCatalogMeta');
+    /* বানান/নাম ঠিক করা (ইংরেজি মোডে সব লেবেল ইংরেজি) */
+    (STORECAT.data.categories || []).forEach(c => {
+      if (c.id === 'license') c.name = 'License Keys';
+      if (c.id === 'account') c.name = 'Accounts';
+      if (c.id === 'panel') c.name = 'SMM Panel';
+      if (c.id === 'social') c.name = 'Social Services';
+      if (c.id === 'topup') c.name = 'Mobile Top-up';
+      if (c.id === 'plugin') c.name = 'WP Plugins';
+      if (c.id === 'vpn') c.name = 'VPN & Security';
+      if (c.id === 'tgtemplate') c.name = 'Bot Templates';
+    });
+  } catch (e) { STORECAT.data = null; }
+  STORECAT.loading = false;
+  return STORECAT.data;
+}
+window.storeCatLoad = storeCatLoad;
+function storeCatFlat() {
+  const d = STORECAT.data || { categories: [] };
+  const out = [];
+  (d.categories || []).forEach(c => (c.products || []).forEach(p => out.push(Object.assign({}, p, { cat: c.id, catName: c.name, catBn: c.bn, color: c.color, note: c.note }))));
+  return out;
+}
+function storeCatCount(c) { return (c.products || []).reduce((a, p) => a + (p.packages || []).length, 0); }
+/* ENG/BAN — একই প্রোডাক্ট দুই ভাষায় */
+function scT(p) { return LANG === 'en' ? (p.titleEn || p.title) : (p.titleBn || p.title); }
+function scD(p) { return LANG === 'en' ? (p.descriptionEn || p.description) : (p.descriptionBn || p.description); }
+function scN(c) { return LANG === 'en' ? (c.noteEn || c.note || '') : (c.note || ''); }
+function scCatName(c) { return LANG === 'en' ? c.name : (c.bn || c.name); }
+function minPriceOf(p) {
+  const ps = (p.packages || []).map(k => k.price).filter(x => x > 0);
+  return ps.length ? Math.min.apply(null, ps) : 0;
+}
+
+function storeCatGrid() {
+  const box = $('storecat-list'); if (!box) return;
+  const d = STORECAT.data;
+  if (!d || !d.categories || !d.categories.length) {
+    box.innerHTML = '<div class="empty" style="grid-column:span 2"><div class="e"><i class="fas fa-box-open"></i></div>'
+      + (LANG === 'en' ? 'Loading categories…' : 'ক্যাটাগরি লোড হচ্ছে…') + '</div>';
+    storeCatLoad().then(() => storeCatGrid());
+    return;
+  }
+  const h = $('storecat-h');
+  if (h) h.innerHTML = '<i class="fas fa-store" style="color:#38BDF8"></i> ' + (LANG === 'en' ? 'Digital Products — Every Category' : 'ডিজিটাল প্রোডাক্ট — সব ক্যাটাগরি');
+  const t0 = $('storecat-tot');
+  if (t0 && d.totals) t0.innerHTML = d.totals.categories + (LANG === 'en' ? ' categories · ' : ' ক্যাটাগরি · ') + d.totals.products + (LANG === 'en' ? ' products · ' : ' প্রোডাক্ট · ') + d.totals.packages + (LANG === 'en' ? ' packages' : ' প্যাকেজ');
+  const cats = STORECAT.cat === 'all' ? d.categories : d.categories.filter(c => c.id === STORECAT.cat);
+  box.innerHTML = cats.map(c => {
+    const items = (c.products || []).map(p => {
+      const mn = minPriceOf(p);
+      const pk = (p.packages || []).length;
+      return '<div class="storecat-prod" onclick="openStoreCatProduct(\'' + esc(c.id) + '\',\'' + esc(p.key) + '\')">'
+        + '<div class="storecat-art"><img src="' + esc(p.art) + '" alt="' + esc(p.title) + '" loading="lazy"></div>'
+        + '<div class="storecat-prod-info">'
+        + '<h4>' + esc(scT(p)) + '</h4>'
+        + '<div class="storecat-prod-meta"><span><i class="fas fa-layer-group"></i> ' + pk + (LANG === 'en' ? (pk === 1 ? ' package' : ' packages') : 'টি প্যাকেজ') + '</span>'
+        + (p.sold ? '<span><i class="fas fa-fire"></i> ' + p.sold + '</span>' : '')
+        + '<span><i class="fas fa-star" style="color:#FBBF24"></i> ' + (p.rating || 4.7) + '</span></div>'
+        + '<div class="storecat-from">' + (LANG === 'en' ? 'from ' : 'শুরু ') + '<b>' + moneyPlain(mn) + '</b></div>'
+        + '</div></div>';
+    }).join('');
+    return '<div class="storecat-block" style="--sc:' + esc(c.color || '#38BDF8') + '">'
+      + '<div class="storecat-head"><span class="storecat-ico"><i class="fas ' + esc(c.icon || 'fa-box') + '"></i></span>'
+      + '<div><h3>' + esc(scCatName(c)) + '</h3>'
+      + '<div class="storecat-sub">' + (c.products || []).length + (LANG === 'en' ? ' products' : ' প্রোডাক্ট') + ' · '
+      + storeCatCount(c) + (LANG === 'en' ? ' packages' : ' প্যাকেজ') + '</div></div></div>'
+      + '<div class="storecat-grid">' + items + '</div></div>';
+  }).join('');
+}
+window.storeCatGrid = storeCatGrid;
+
+function storeCatChips() {
+  const box = $('storecat-chips'); if (!box) return;
+  const d = STORECAT.data; if (!d) return;
+  let html = '<button class="storecat-chip' + (STORECAT.cat === 'all' ? ' active' : '') + '" onclick="storeCatPick(\'all\')">'
+    + '<i class="fas fa-layer-group"></i> ' + (LANG === 'en' ? 'All' : 'সব') + ' (' + d.categories.length + ')</button>';
+  html += d.categories.map(c => '<button class="storecat-chip' + (STORECAT.cat === c.id ? ' active' : '') + '" onclick="storeCatPick(\'' + esc(c.id) + '\')">'
+    + '<i class="fas ' + esc(c.icon || 'fa-box') + '"></i> ' + esc(scCatName(c)) + '</button>').join('');
+  box.innerHTML = html;
+}
+window.storeCatChips = storeCatChips;
+function storeCatPick(id) {
+  STORECAT.cat = id;
+  storeCatChips(); storeCatGrid();
+  const box = $('storecat-list');
+  if (box) { try { box.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }
+}
+window.storeCatPick = storeCatPick;
+
+/* প্রোডাক্ট → প্যাকেজ বাছাই → অর্ডার */
+let SCPICK = { p: null, ci: 0 };
+function openStoreCatProduct(catId, key) {
+  const d = STORECAT.data; if (!d) return;
+  const c = (d.categories || []).find(x => x.id === catId); if (!c) return;
+  const p = (c.products || []).find(x => x.key === key); if (!p) return;
+  SCPICK = { p: Object.assign({}, p, { catName: c.name, catBn: c.bn, color: c.color, note: c.note, cat: c.id }), ci: 0 };
+  const live = (S.products || []).filter(x => x.catalogKey === 'storecat:' + p.key);
+  const modal = $('storecat-modal');
+  if (!modal) return;
+  $('scm-title').textContent = scT(p);
+  $('scm-cat').innerHTML = '<i class="fas ' + esc(c.icon || 'fa-box') + '"></i> ' + esc(scCatName(c));
+  $('scm-img').src = p.art;
+  $('scm-desc').textContent = scD(p);
+  $('scm-note').textContent = scN(c);
+  const pl = $('scm-packs-lbl');
+  if (pl) pl.innerHTML = '<i class="fas fa-layer-group"></i> ' + (LANG === 'en' ? 'Packages (verified BDT price)' : 'প্যাকেজ (যাচাই করা ৳ দাম)');
+  const tb = $('scm-tot-lbl'); if (tb) tb.textContent = LANG === 'en' ? 'Total' : 'মোট';
+  const ob = $('scm-order-btn'); if (ob) ob.innerHTML = '<i class="fas fa-cart-plus"></i> ' + (LANG === 'en' ? 'Order this package' : 'এই প্যাকেজ অর্ডার করুন');
+  $('scm-live').innerHTML = live.length
+    ? '<i class="fas fa-circle" style="color:#34D399;font-size:.5rem"></i> ' + (LANG === 'en' ? 'Live in store — ' + live.length + ' package(s)' : 'স্টোরে লাইভ — ' + live.length + 'টি প্যাকেজ')
+    : '<i class="fas fa-circle" style="color:#FBBF24;font-size:.5rem"></i> ' + (LANG === 'en' ? 'Not published yet' : 'এখনো লাইভ হয়নি — অ্যাডমিন এক চাপে লাইভ করতে পারেন');
+  storeCatPacks();
+  modal.classList.add('show');
+  try { document.body.style.overflow = 'hidden'; } catch (e) {}
+}
+window.openStoreCatProduct = openStoreCatProduct;
+function storeCatPacks() {
+  const box = $('scm-packs'); if (!box) return;
+  const p = SCPICK.p; if (!p) return;
+  box.innerHTML = (p.packages || []).map((k, i) => {
+    const off = k.regularPrice > k.price ? Math.round((1 - k.price / k.regularPrice) * 100) : 0;
+    return '<div class="scm-pack' + (SCPICK.ci === i ? ' active' : '') + '" onclick="storeCatPickPack(' + i + ')">'
+      + '<div><div class="scm-pack-label">' + esc(k.label) + '</div>'
+      + (off ? '<div class="scm-pack-off">' + (LANG === 'en' ? 'save ' : 'সেভ ') + off + '%</div>' : '') + '</div>'
+      + '<div class="scm-pack-price">' + moneyPlain(k.price)
+      + (k.regularPrice > k.price ? '<s>' + moneyPlain(k.regularPrice) + '</s>' : '') + '</div></div>';
+  }).join('');
+  const k = (p.packages || [])[SCPICK.ci] || {};
+  const tot = $('scm-total'); if (tot) tot.innerHTML = moneyPlain(k.price || 0);
+}
+window.storeCatPacks = storeCatPacks;
+function storeCatPickPack(i) { SCPICK.ci = i; storeCatPacks(); }
+window.storeCatPickPack = storeCatPickPack;
+function storeCatClose() {
+  const m = $('storecat-modal'); if (m) m.classList.remove('show');
+  try { document.body.style.overflow = ''; } catch (e) {}
+}
+window.storeCatClose = storeCatClose;
+async function storeCatBuy() {
+  const p = SCPICK.p; if (!p) return;
+  const k = (p.packages || [])[SCPICK.ci]; if (!k) return;
+  if (!S.user || !S.user.uid) { storeCatClose(); return toast(LANG === 'en' ? 'Please log in first' : 'আগে লগইন করুন', 'error'); }
+  const live = (S.products || []).filter(x => x.catalogKey === 'storecat:' + p.key && x.planLabel === k.label);
+  const it = live[0] || (S.products || []).filter(x => x.catalogKey === 'storecat:' + p.key)[0];
+  storeCatClose();
+  if (it) return openProductModal(it.id);
+  toast(LANG === 'en' ? 'Package not live yet — asking admin' : 'প্যাকেজটি এখনো লাইভ হয়নি — অ্যাডমিন এক চাপে লাইভ করতে পারেন', 'error');
+}
+window.storeCatBuy = storeCatBuy;
 
 function renderCategories() {
   const cats = S.store.categories || [];
@@ -6501,7 +6740,11 @@ function setLang(l) {
   const gb = document.querySelector('#gate-outside .lang-gate');
   if (gb) gb.textContent = LANG === 'en' ? 'বাং / ENG' : 'ENG / বাং';
   if (typeof toast === 'function') toast(LANG === 'en' ? 'Language: English' : 'ভাষা: বাংলা', 'success');
-  if (LANG === 'en') { i18nApply(); i18nWatch(); }
+  if (LANG === 'en') {
+    i18nApply(); i18nWatch();
+    /* 🛍 স্টোর ক্যাটালগের লেবেলও সাথে সাথেই ইংরেজি হয়ে যাবে */
+    try { STORECAT.data = null; storeCatLoad(true).then(() => { storeCatChips(); storeCatGrid(); }); } catch (e) {}
+  }
   else location.reload();
 }
 window.setLang = setLang;
@@ -6581,8 +6824,24 @@ async function smmAdmCatalog() {
     + '<div style="height:9px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden;margin-bottom:8px"><div id="sc-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#34D399,#22D3EE);transition:width .4s"></div></div>'
     + '<button class="action-btn" style="width:100%;padding:10px;font-size:.82rem;background:linear-gradient(135deg,#059669,#0EA5E9);border:none;color:#fff" onclick="smmAdmLiveAll()"><i class="fas fa-bolt"></i> সব সার্ভিস + প্যাকেজ লাইভ করুন</button>'
     + '<div id="sc-all-out" style="font-size:.72rem;color:#A7F3D0;margin-top:7px"></div>'
+    + '</div>'
+    /* 🛍 সাইটের সব ডিজিটাল ক্যাটাগরি — প্যাকেজসহ এক চাপে লাইভ */
+    + '<div class="premium-card" style="padding:10px;margin-top:9px;border-color:rgba(56,189,248,.35)">'
+    + '<h3 style="font-size:.85rem;color:#7DD3FC;margin:0 0 6px"><i class="fas fa-store"></i> '
+    + (LANG === 'en' ? 'All site categories + packages — one tap live' : 'সাইটের সব ক্যাটাগরি + প্যাকেজ এক চাপে লাইভ') + '</h3>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:8px">'
+    + (LANG === 'en'
+        ? 'Scripts · subscriptions · VCC · AI tools · AI apps · gift cards · CV · courses · eBooks · accounts · games · licences · VPN · hosting · design · video · photo · writing · social · panel · top-up · software · plugins · support · bots — every package of every product goes live as its own product, with the verified ৳ price and its own image.'
+        : 'স্ক্রিপ্ট · সাবস্ক্রিপশন · ভিসিসি · এআই টুল · এআই অ্যাপ · গিফট কার্ড · সিভি · কোর্স · ই-বুক · অ্যাকাউন্ট · গেম · লাইসেন্স · ভিপিএন · হোস্টিং · ডিজাইন · ভিডিও · ফটো · রাইটিং · সোশ্যাল · প্যানেল · টপআপ · সফটওয়্যার · প্লাগইন · সাপোর্ট · বট — প্রতিটি প্রোডাক্টের প্রতিটি প্যাকেজ আলাদা প্রোডাক্ট হিসেবে বসবে (যাচাই করা ৳ দাম ও ছবি সহ)।')
+    + '</div>'
+    + '<div id="stc-stats" style="font-size:.72rem;color:#CBD5E1;margin-bottom:7px">' + (LANG === 'en' ? 'Loading…' : 'লোড হচ্ছে…') + '</div>'
+    + '<div style="height:9px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden;margin-bottom:8px"><div id="stc-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#0EA5E9,#A78BFA);transition:width .4s"></div></div>'
+    + '<button class="action-btn" style="width:100%;padding:10px;font-size:.82rem;background:linear-gradient(135deg,#0284C7,#7C3AED);border:none;color:#fff" onclick="storeAdmLiveAll()"><i class="fas fa-bolt"></i> '
+    + (LANG === 'en' ? 'Publish every category + every package' : 'সব ক্যাটাগরি + সব প্যাকেজ লাইভ করুন') + '</button>'
+    + '<div id="stc-out" style="font-size:.72rem;color:#BAE6FD;margin-top:7px"></div>'
     + '</div>';
   smmAdmStats();
+  storeAdmStats();
 }
 window.smmAdmCatalog = smmAdmCatalog;
 
@@ -6624,6 +6883,41 @@ async function smmAdmLiveAll() {
   ASCAT.busy = false;
 }
 window.smmAdmLiveAll = smmAdmLiveAll;
+
+/* ═════ 🛍 অ্যাডমিন — সাইটের সব ডিজিটাল ক্যাটাগরি + প্যাকেজ এক চাপে লাইভ ═════ */
+async function storeAdmStats() {
+  const box = $('stc-stats'); if (!box) return null;
+  try {
+    const j = await api('adminStoreCatalogFull');
+    const totPk = (j.totals && j.totals.packages) || 0;
+    const pct = totPk ? Math.round((j.liveTotal || 0) * 100 / totPk) : 0;
+    box.innerHTML = '<b style="color:#93C5FD">' + (j.categories || []).length + '</b>' + (LANG === 'en' ? ' categories · ' : ' ক্যাটাগরি · ')
+      + '<b style="color:#A78BFA">' + totPk + '</b>' + (LANG === 'en' ? ' packages in catalogue · live ' : 'টি প্যাকেজ ক্যাটালগে · লাইভ ')
+      + '<b style="color:#34D399">' + (j.liveTotal || 0) + '</b>/' + totPk + ' (' + pct + '%)';
+    const bar = $('stc-bar');
+    if (bar) bar.style.width = Math.min(100, j.totals && j.totals.packages ? Math.round((j.liveTotal || 0) * 100 / j.totals.packages) : 0) + '%';
+    return j;
+  } catch (e) { box.textContent = '❌ ' + e.message; return null; }
+}
+window.storeAdmStats = storeAdmStats;
+
+async function storeAdmLiveAll() {
+  const out = $('stc-out'); if (!out) return;
+  if (ASCAT.busy) return toast(LANG === 'en' ? 'Please wait — working' : 'একটু অপেক্ষা করুন — চলছে', 'error');
+  ASCAT.busy = true;
+  out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + (LANG === 'en' ? 'Publishing every package of every category…' : 'সব ক্যাটাগরির সব প্যাকেজ বসানো হচ্ছে…');
+  try {
+    const j = await api('adminStoreSeed', { status: 'active' });
+    out.innerHTML = '✅ ' + (j.added || 0) + (LANG === 'en' ? ' new products are live' : 'টি নতুন প্রোডাক্ট লাইভ')
+      + (j.skipped ? ' · ' + j.skipped + (LANG === 'en' ? ' already existed' : 'টি আগেই ছিল') : '')
+      + ' · ' + (j.categories || 0) + (LANG === 'en' ? ' categories · now ' : ' ক্যাটাগরি · এখন মোট ') + (j.live || 0) + '/' + (j.total || 0) + ' (' + (j.percent || 0) + '%)';
+    toast('✅ ' + (j.added || 0) + (LANG === 'en' ? ' products are live' : 'টি প্রোডাক্ট লাইভ হয়েছে'), 'success');
+    storeAdmStats();
+    try { await loadStore(); renderProducts(S.products, 'product-list'); storeCatChips(); storeCatGrid(); } catch (e) {}
+  } catch (e) { out.innerHTML = '❌ ' + esc(e.message); toast('❌ ' + e.message, 'error'); }
+  ASCAT.busy = false;
+}
+window.storeAdmLiveAll = storeAdmLiveAll;
 
 async function smmAdmLive() {
   const out = $('sc-out'); if (!out) return;
@@ -9076,5 +9370,31 @@ try { console.info('[ADBOX] build', BUILD); } catch (e) {}
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => boot());
 else boot();
 </script>
+
+  <!-- 🛍 প্রোডাক্ট → প্যাকেজ → অর্ডার মোডাল -->
+  <div class="storecat-modal" id="storecat-modal">
+    <div class="storecat-modal-box">
+      <div class="storecat-modal-head">
+        <div id="scm-cat" class="storecat-modal-chip"></div>
+        <button class="storecat-x" onclick="storeCatClose()" aria-label="Close"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="storecat-modal-body">
+        <div class="storecat-modal-art"><img id="scm-img" src="" alt="" loading="lazy"></div>
+        <div class="storecat-modal-side">
+          <h3 id="scm-title"></h3>
+          <div id="scm-live" style="font-size:.7rem;color:#CBD5E1;margin-bottom:6px"></div>
+          <p id="scm-desc" style="font-size:.76rem;color:#9CA3AF;line-height:1.6;margin:0 0 10px"></p>
+          <div id="scm-packs-lbl" style="font-size:.7rem;color:#64748B;margin-bottom:6px"><i class="fas fa-layer-group"></i> Packages (verified ৳ price)</div>
+          <div id="scm-packs" class="scm-packs"></div>
+          <div id="scm-note" style="font-size:.68rem;color:#64748B;line-height:1.5;margin:9px 0 0"></div>
+        </div>
+      </div>
+      <div class="storecat-modal-foot">
+        <div><div id="scm-tot-lbl" style="font-size:.66rem;color:#64748B">Total</div><div id="scm-total" style="font-size:1.05rem;font-weight:900;color:#34D399"></div></div>
+        <button id="scm-order-btn" class="action-btn" style="padding:11px 18px;background:linear-gradient(135deg,#0EA5E9,#6366F1);border:none;color:#fff" onclick="storeCatBuy()"><i class="fas fa-cart-plus"></i> Order this package</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

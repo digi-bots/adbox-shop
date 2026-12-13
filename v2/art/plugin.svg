@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#F0ABFC"/><stop offset="1" stop-color="#A21CAF"/></linearGradient></defs>
+<rect width="320" height="320" rx="46" fill="#0B1220"/>
+<rect x="8" y="8" width="304" height="304" rx="40" fill="url(#g)" opacity="0.22"/>
+<circle cx="256" cy="64" r="76" fill="#F0ABFC" opacity="0.18"/>
+<circle cx="64" cy="272" r="86" fill="#A21CAF" opacity="0.16"/>
+<g fill="none" stroke="#F0ABFC" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
+<path d="M132 108v24h-20v40h20v24h56v-24h20v-40h-20v-24z"/><path d="M160 148v28"/>
+</g>
+<text x="160" y="272" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="700"
+ fill="#E5E7EB" text-anchor="middle">PLUGIN</text>
+</svg>

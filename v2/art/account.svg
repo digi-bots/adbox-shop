@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs>
+<rect width="320" height="320" rx="46" fill="#0B1220"/>
+<rect x="8" y="8" width="304" height="304" rx="40" fill="url(#g)" opacity="0.22"/>
+<circle cx="256" cy="64" r="76" fill="#60A5FA" opacity="0.18"/>
+<circle cx="64" cy="272" r="86" fill="#2563EB" opacity="0.16"/>
+<g fill="none" stroke="#60A5FA" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
+<circle cx="160" cy="132" r="30"/><path d="M104 216c0-28 25-48 56-48s56 20 56 48"/>
+</g>
+<text x="160" y="272" font-family="Segoe UI,Arial,sans-serif" font-size="27" font-weight="700"
+ fill="#E5E7EB" text-anchor="middle">ACCOUNT</text>
+</svg>
