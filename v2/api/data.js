@@ -2724,6 +2724,220 @@ function miniappUrlOf(cfg) {
   return String((cfg && (cfg.miniAppUrl || cfg.appUrl)) || '').replace(/\/+$/, '') || ('https://' + bot + '.t.me');
 }
 
+/* ═════════ ৩৪) 🗂 SMM ক্যাটালগ (techsmm থেকে কপি) — প্ল্যাটফর্ম → ক্যাটাগরি → সার্ভিস/প্যাকেজ ═════════
+   ডেটা: api/smm-catalog/index.json + b00..b17.json (৫৫২১টি সার্ভিস, ৯০৬ ক্যাটাগরি)
+   দাম: প্যানেলের $ রেট × config.smmRate (ডিফল্ট ১১০৳/$) × (১ + লাভ% config.smmMargin)
+   অ্যাডমিন চাইলে এক ক্লিকে পুরো ক্যাটালগ "লাইভ" SMM সার্ভিসে বসিয়ে দিতে পারে (smmCatalogSync)। */
+
+let _smmIdx = null;
+const _smmBuckets = {};
+function smmCatalogIndexSync() {
+  if (_smmIdx) return _smmIdx;
+  try {
+    _smmIdx = require('./smm-catalog/index.json');
+  } catch (e) { _smmIdx = null; }
+  return _smmIdx;
+}
+function smmBucketSync(i) {
+  if (_smmBuckets[i]) return _smmBuckets[i];
+  try {
+    _smmBuckets[i] = require('./smm-catalog/b' + (i < 10 ? '0' + i : String(i)) + '.json');
+  } catch (e) { _smmBuckets[i] = []; }
+  return _smmBuckets[i];
+}
+/* এক ক্যাটাগরির সার্ভিস */
+function smmCatServices(catId) {
+  const idx = smmCatalogIndexSync();
+  if (!idx) return [];
+  const cat = (idx.categories || []).find(c => String(c.id) === String(catId));
+  if (!cat) return [];
+  return smmBucketSync(cat.b).filter(x => String(x.c) === String(catId));
+}
+/* দাম ক্যালকুলেশন (টাকায়) */
+function smmPrice(rateUsd, cfg) {
+  const rate = num((cfg && cfg.smmRate) || 110) || 110;
+  const margin = num((cfg && cfg.smmMargin) || 0);
+  return Math.max(1, Math.round(num(rateUsd) * rate * (1 + margin / 100)));
+}
+function smmCatalogMeta(cfg) {
+  const idx = smmCatalogIndexSync() || { total: 0, categories: [], platforms: [] };
+  return {
+    ok: true, source: 'techsmm.com', total: idx.total || 0,
+    platformCount: (idx.platforms || []).length, categoryCount: (idx.categories || []).length,
+    rate: num((cfg && cfg.smmRate) || 110) || 110, margin: num((cfg && cfg.smmMargin) || 0),
+    platforms: idx.platforms || [],
+  };
+}
+async function smmCatalogPlatforms(uid) {
+  const cfg = await cfgGet();
+  const meta = smmCatalogMeta(cfg);
+  const idx = smmCatalogIndexSync() || { categories: [] };
+  const counts = {};
+  (idx.categories || []).forEach(c => { counts[c.p] = (counts[c.p] || 0) + c.n; });
+  return Object.assign(meta, {
+    platforms: (idx.platforms || []).map(p => ({
+      k: p.k, n: p.n, count: counts[p.k] || 0,
+      label: (SMM_PLAT_BN[p.k] || p.k),
+    })),
+  });
+}
+async function smmCatalogCats(uid, body) {
+  const cfg = await cfgGet();
+  const idx = smmCatalogIndexSync() || { categories: [] };
+  const plat = clean(body.platform, 30);
+  const q = clean(body.q, 60).toLowerCase();
+  let cats = (idx.categories || []).slice();
+  if (plat) cats = cats.filter(c => c.p === plat);
+  if (q) cats = cats.filter(c => String(c.name).toLowerCase().indexOf(q) !== -1);
+  cats.sort((a, b) => (b.n || 0) - (a.n || 0));
+  return {
+    ok: true, total: cats.length, platform: plat,
+    categories: cats.slice(0, 400).map(c => Object.assign({}, c, {
+      label: String(c.name || '').slice(0, 90),
+      startPrice: 0,
+    })),
+  };
+}
+async function smmCatalogList(uid, body) {
+  const cfg = await cfgGet();
+  const catId = clean(body.category, 40);
+  const q = clean(body.q, 60).toLowerCase();
+  const sort = ['cheap', 'fast', 'popular'].indexOf(String(body.sort)) !== -1 ? String(body.sort) : 'cheap';
+  let rows = catId ? smmCatServices(catId) : [];
+  if (!rows.length && q) {
+    /* সার্চ: সব ব্যাজ ঘেঁটে (সর্বোচ্চ ৬০) */
+    const idx = smmCatalogIndexSync() || { categories: [] };
+    const seen = {};
+    for (const c of (idx.categories || [])) {
+      if (rows.length >= 60) break;
+      if (seen[c.b]) continue;
+      seen[c.b] = 1;
+      smmBucketSync(c.b).forEach(x => {
+        if (rows.length < 60 && String(x.n).toLowerCase().indexOf(q) !== -1) rows.push(x);
+      });
+    }
+  } else if (q) {
+    rows = rows.filter(x => String(x.n).toLowerCase().indexOf(q) !== -1);
+  }
+  const out = rows.map(x => {
+    const price = smmPrice(x.r, cfg);
+    return {
+      id: String(x.e), name: x.n, platform: x.p, kind: x.k,
+      kindLabel: SMM_KINDS[x.k] || x.k,
+      rate: num(x.r), price,
+      min: x.m || 10, max: x.x || 10000,
+      deliveryTime: x.t || '', categoryId: String(x.c),
+    };
+  });
+  if (sort === 'cheap') out.sort((a, b) => a.price - b.price);
+  else if (sort === 'popular') out.sort((a, b) => (b.max || 0) - (a.max || 0));
+  else out.sort((a, b) => String(a.deliveryTime).length - String(b.deliveryTime).length);
+  const cat = ((smmCatalogIndexSync() || {}).categories || []).find(c => String(c.id) === String(catId)) || {};
+  return {
+    ok: true, category: { id: String(catId), name: cat.name || '', platform: cat.p || '' },
+    count: out.length, rate: num((cfg && cfg.smmRate) || 110), margin: num((cfg && cfg.smmMargin) || 0),
+    services: out.slice(0, 200),
+  };
+}
+/* অ্যাডমিন: বাছা ক্যাটাগরি (বা সব) লাইভ SMM সার্ভিসে বসানো */
+async function smmCatalogSync(uid, body) {
+  const cfg = await cfgGet();
+  const catIds = Array.isArray(body.categories) ? body.categories.map(String) : [];
+  const plat = clean(body.platform, 30);
+  const limit = Math.min(2000, Math.max(1, parseInt(body.limit || 500, 10) || 500));
+  const idx = smmCatalogIndexSync();
+  if (!idx) return { error: 'ক্যাটালগ ফাইল পাওয়া যায়নি (api/smm-catalog)' };
+
+  let picked = [];
+  if (catIds.length) {
+    catIds.forEach(cid => { picked = picked.concat(smmCatServices(cid).slice(0, 40)); });
+  } else {
+    const cats = (idx.categories || []).filter(c => !plat || c.p === plat).slice(0, 400);
+    for (const c of cats) {
+      if (picked.length >= limit) break;
+      picked = picked.concat(smmBucketSync(c.b).filter(x => String(x.c) === String(c.id)).slice(0, 6));
+    }
+  }
+  picked = picked.slice(0, limit);
+  if (!picked.length) return { error: 'কোনো সার্ভিস বাছা হয়নি' };
+
+  const exist = listOf(await db.get('smm_services').catch(() => null));
+  const existKeys = new Set(exist.map(e => String(e.catalogId || '') + '|' + normTitle(e.name)));
+  let added = 0, skipped = 0;
+  for (const x of picked) {
+    const k = String(x.e) + '|' + normTitle(x.n);
+    if (existKeys.has(k)) { skipped++; continue; }
+    const price = smmPrice(x.r, cfg);
+    const packages = [{ qty: Math.max(1, x.m || 100), price }, { qty: Math.max(x.m || 100, x.x || 1000), price: Math.max(price, Math.round(price * ((x.x || 1000) / Math.max(1, x.m || 100)) * 0.9)) }];
+    if (packages[1].qty <= packages[0].qty) packages.pop();
+    await db.push('smm_services', {
+      name: String(x.n).slice(0, 120), platform: x.p, kind: x.k,
+      description: String(x.n).slice(0, 200), packages,
+      minQty: packages[0].qty, maxQty: packages[packages.length - 1].qty,
+      deliveryTime: x.t || '০–২৪ ঘণ্টা', warrantyLabel: '', startCount: 0,
+      isPublic: true, askTarget: true, status: 'active',
+      catalogId: x.e, catalogCat: x.c, rateUsd: num(x.r),
+      costMultiplier: 1 + num((cfg && cfg.smmMargin) || 0) / 100, costRate: num((cfg && cfg.smmRate) || 110),
+      importedFrom: 'techsmm', createdAt: now(), updatedAt: now(),
+    });
+    existKeys.add(k); added++;
+  }
+  await audit(uid, 'smmCatalogSync', { added, skipped, platform: plat || 'all', cats: catIds.length });
+  return { ok: true, added, skipped, total: picked.length };
+}
+/* ক্যাটালগের সার্ভিস থেকে সরাসরি অর্ডার (সার্ভিসটা প্রথমে নিজের SMM তালিকায় বসে, তারপর সাধারণ smmOrder) */
+async function smmOrderFromCatalog(uid, body) {
+  const cfg = await cfgGet();
+  if (cfg.smmEnabled === false) return { error: 'SMM সার্ভিস এখন বন্ধ আছে' };
+  const extId = clean(body.extId, 40);
+  if (!extId) return { error: 'সার্ভিস আইডি নেই' };
+  const idx = smmCatalogIndexSync();
+  if (!idx) return { error: 'ক্যাটালগ পাওয়া যায়নি' };
+  let found = null, catName = '';
+  for (const c of (idx.categories || [])) {
+    const hit = smmBucketSync(c.b).find(x => String(x.e) === extId);
+    if (hit) { found = hit; catName = c.name; break; }
+  }
+  if (!found) return { error: 'সার্ভিসটি পাওয়া যায়নি' };
+
+  /* আগেই বসানো আছে কি না */
+  const exist = listOf(await db.get('smm_services').catch(() => null));
+  let svc = exist.find(e => String(e.catalogId) === extId);
+  if (!svc) {
+    const price = smmPrice(found.r, cfg);
+    const minQ = Math.max(1, found.m || 100);
+    const id = await db.push('smm_services', {
+      name: String(found.n).slice(0, 120), platform: found.p, kind: found.k,
+      description: String(found.n).slice(0, 200),
+      packages: [{ qty: minQ, price }], minQty: minQ, maxQty: found.x || minQ * 10,
+      pricePerUnit: Math.max(0.01, Math.round((price / minQ) * 10000) / 10000),
+      deliveryTime: found.t || '০–২৪ ঘণ্টা', isPublic: true, askTarget: true, status: 'active',
+      catalogId: extId, catalogCat: found.c, rateUsd: num(found.r),
+      importedFrom: 'techsmm', createdAt: now(), updatedAt: now(),
+    });
+    svc = await db.get('smm_services/' + id);
+    svc._key = id;
+  }
+  const target = (body.target && typeof body.target === 'object') ? body.target : {};
+  const qty = parseInt(body.qty || svc.minQty || 1000, 10) || 0;
+  const r = await smmOrder(uid, {
+    serviceId: svc._key, qty, target, note: body.note || '',
+    paymentType: 'wallet', catalog: true, catName,
+  });
+  return Object.assign({ ok: true, catalogId: extId, serviceId: svc._key, categoryName: catName }, r || {});
+}
+
+/* অ্যাডমিন: ডলার রেট ও লাভ% */
+async function smmCatalogPricing(uid, body) {
+  const patch = {};
+  if (body.rate !== undefined) patch.smmRate = Math.max(1, Math.min(1000, num(body.rate) || 110));
+  if (body.margin !== undefined) patch.smmMargin = Math.max(0, Math.min(500, num(body.margin) || 0));
+  if (Object.keys(patch).length) await db.update('config', patch);
+  await audit(uid, 'smmCatalogPricing', patch);
+  const cfg = await cfgGet();
+  return { ok: true, rate: num(cfg.smmRate || 110), margin: num(cfg.smmMargin || 0) };
+}
+
 /* ═════════ ৩৩) 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ড — কাজের ব্রিফ (টেমপ্লেট, ফিচার, ডেলিভারি ফরম্যাট) ═════════
    এই ধরনের প্রোডাক্টে অর্ডারের সময় ইউজারের কাছ থেকে বাড়তি তথ্য নেওয়া লাগে:
    কী বানাতে হবে, কোন কোন ফিচার, টোকেন/হোস্ট কোথায়, ডেলিভারি কীভাবে চাই (ফাইল/সোর্স/লাইভ হোস্ট)।
@@ -3559,6 +3773,12 @@ async function draftBulk(uid, body) {
    ② ম্যানুয়াল (কোনো লিংক নেই) → "প্রসেসিং-এ" কিউতে জমা, অ্যাডমিন ধাপে ধাপে আপডেট
    অ্যাডমিনের ফুল কন্ট্রোল: সার্ভিস/প্যাকেজ/দাম/স্টার্ট-কাউন্ট/পার-অর্ডার সীমা/পাবলিক অন-অফ,
    nid স্ট্যাটাস, প্রুফ ছবি, রিফান্ড, রিমার্ক, ইউজারকে সব ধাপে নোটিফিকেশন। */
+const SMM_PLAT_BN = {
+  instagram: 'ইনস্টাগ্রাম', facebook: 'ফেসবুক', tiktok: 'টিকটক', youtube: 'ইউটিউব', telegram: 'টেলিগ্রাম',
+  twitter: 'X (টুইটার)', linkedin: 'লিঙ্কডইন', whatsapp: 'হোয়াটসঅ্যাপ', spotify: 'স্পটিফাই',
+  soundcloud: 'সাউন্ডক্লাউড', google: 'গুগল / রিভিউ', discord: 'ডিসকর্ড', reddit: 'রেডিট',
+  pinterest: 'পিন্টারেস্ট', twitch: 'টুইচ', snapchat: 'স্ন্যাপচ্যাট', threads: 'থ্রেডস', other: 'অন্যান্য',
+};
 const SMM_PLATFORMS = ['facebook', 'instagram', 'youtube', 'tiktok', 'telegram', 'twitter', 'linkedin', 'whatsapp',
   'snapchat', 'reddit', 'spotify', 'discord', 'pinterest', 'threads', 'google', 'twitch', 'clubhouse', 'quora', 'other'];
 const SMM_TARGET_FIELDS = {
@@ -4519,6 +4739,13 @@ module.exports = async (req, res) => {
       case 'adminSmmUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmUpdate(uid, body)); }
       case 'adminSmmDelete': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmDelete(uid, body)); }
       case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
+      /* 🗂 SMM ক্যাটালগ (techsmm ডেটা) */
+      case 'smmCatalogPlatforms': return out(res, await smmCatalogPlatforms(uid));
+      case 'smmCatalogCats': return out(res, await smmCatalogCats(uid, body));
+      case 'smmCatalogList': return out(res, await smmCatalogList(uid, body));
+      case 'smmOrderCatalog': return out(res, await smmOrderFromCatalog(uid, body));
+      case 'adminSmmCatalogSync': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmCatalogSync(uid, body)); }
+      case 'adminSmmPricing': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmCatalogPricing(uid, body)); }
       /* 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ড */
       case 'tgBuilderOptions': return out(res, Object.assign({ ok: true }, tgBuilderOptions()));
       case 'adminTgBriefs': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminTgBriefs(body)); }
