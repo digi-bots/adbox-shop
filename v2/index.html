@@ -591,6 +591,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <button class="adm-nav" data-at="users" onclick="admTab('users',this)"><i class="fas fa-users"></i> ইউজার</button>
         <button class="adm-nav" data-at="products" onclick="admTab('products',this)"><i class="fas fa-box"></i> প্রোডাক্ট</button>
         <button class="adm-nav" data-at="badges" onclick="admTab('badges',this)"><i class="fas fa-medal"></i> ব্যাজ ও রেটিং</button>
+        <button class="adm-nav" data-at="tgbuild" onclick="admTab('tgbuild',this)"><i class="fas fa-robot"></i> বট বিল্ড</button>
         <button class="adm-nav" data-at="submissions" onclick="admTab('submissions',this)"><i class="fas fa-store"></i> সেলার</button>
         <button class="adm-nav" data-at="smm" onclick="admTab('smm',this)"><i class="fas fa-bullhorn"></i> SMM</button>
         <button class="adm-nav" data-at="catalog" onclick="admTab('catalog',this)"><i class="fas fa-sliders"></i> ক্যাটালগ</button>
@@ -622,6 +623,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
           <button class="tab-btn" data-at="users" onclick="admTab('users',this)">ইউজার</button>
           <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
           <button class="tab-btn" data-at="badges" onclick="admTab('badges',this)">ব্যাজ</button>
+          <button class="tab-btn" data-at="tgbuild" onclick="admTab('tgbuild',this)">বট বিল্ড</button>
           <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
           <button class="tab-btn" data-at="smm" onclick="admTab('smm',this)">SMM</button>
           <button class="tab-btn" data-at="catalog" onclick="admTab('catalog',this)">ক্যাটালগ</button>
@@ -643,7 +645,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div id="admBody">
       <div id="a-dash"></div><div id="a-orders" class="hide"></div><div id="a-deposits" class="hide"></div>
       <div id="a-withdrawals" class="hide"></div><div id="a-users" class="hide"></div>
-      <div id="a-products" class="hide"></div><div id="a-badges" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div><div id="a-catalog" class="hide"></div><div id="a-requests" class="hide"></div>
+      <div id="a-products" class="hide"></div><div id="a-badges" class="hide"></div><div id="a-tgbuild" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div><div id="a-catalog" class="hide"></div><div id="a-requests" class="hide"></div>
       <div id="a-settings" class="hide"></div><div id="a-broadcast" class="hide"></div>
       <div id="a-tickets" class="hide"></div><div id="a-payouts" class="hide"></div>
       <div id="a-earnings" class="hide"></div><div id="a-schedule" class="hide"></div>
@@ -692,6 +694,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <div id="modal-svc-meta" style="display:none;gap:5px;flex-wrap:wrap;margin:2px 0 10px"></div>
         <h4 style="font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px"><i class="fas fa-align-left text-primary"></i> বিবরণ</h4>
         <div id="modal-product-desc" class="desc-box">—</div>
+        <div id="modal-tg-builder"></div>
         <div id="modal-seller-card" style="margin-top:12px"></div>
         <h4 style="font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:14px 0 7px"><i class="fas fa-star text-warning"></i> রিভিউ <span id="modal-review-summary" style="font-size:.72rem"></span></h4>
         <div id="modal-reviews-list"></div>
@@ -1332,6 +1335,7 @@ async function boot(retry) {
     setupNav();
     $('loader-text').textContent = 'প্রস্তুত';
     renderCategories();
+    try { tgEnsureCategoryChip(); } catch (e) {}
     renderProducts(S.products, 'product-list');
     renderTopSelling();
     renderWishlist();
@@ -1542,6 +1546,11 @@ const SVC = {
   software:   { t: 'সফটওয়্যার',     i: 'fa-compact-disc',       c: '#94A3B8' },
   plugin:     { t: 'প্লাগইন',        i: 'fa-puzzle-piece',       c: '#FCA5A5' },
   support:    { t: 'সেটআপ সাপোর্ট',  i: 'fa-headset',            c: '#7DD3FC' },
+  /* 🤖 টেলিগ্রাম বট ও অ্যাপ */
+  tgbot:      { t: 'টেলিগ্রাম বট বানানো', i: 'fa-robot',          c: '#38BDF8' },
+  tgapp:      { t: 'টেলিগ্রাম মিনি-অ্যাপ', i: 'fa-mobile-screen-button', c: '#22D3EE' },
+  bothost:    { t: 'বট হোস্টিং সার্ভিস', i: 'fa-server',          c: '#818CF8' },
+  tgtemplate: { t: 'বট টেমপ্লেট / সোর্স', i: 'fa-layer-group',     c: '#C084FC' },
   other:      { t: 'ডিজিটাল',       i: 'fa-box',                c: '#94A3B8' },
 };
 function svcChip(type, small) {
@@ -1553,8 +1562,50 @@ const CATG = {
   subs: { t: 'সাবস্ক্রিপশন ও অ্যাকাউন্ট', i: 'fa-repeat' }, card: { t: 'কার্ড ও গিফট কার্ড', i: 'fa-credit-card' },
   game: { t: 'গেম ও টপ-আপ', i: 'fa-gamepad' }, learn: { t: 'শিক্ষা', i: 'fa-graduation-cap' },
   biz: { t: 'বিজনেস টুল', i: 'fa-briefcase' }, svc: { t: 'সার্ভিস', i: 'fa-hand-holding-heart' },
-  sec: { t: 'সিকিউরিটি', i: 'fa-shield-halved' }, other: { t: 'অন্যান্য', i: 'fa-box' },
+  sec: { t: 'সিকিউরিটি', i: 'fa-shield-halved' }, telegram: { t: 'টেলিগ্রাম বট ও অ্যাপ', i: 'fa-robot' },
+  other: { t: 'অন্যান্য', i: 'fa-box' },
 };
+/* 🤖 টেলিগ্রাম বট ও অ্যাপ — নিজস্ব ক্যাটাগরি চিপ (স্টোরের ক্যাটাগরি না থাকলেও দেখাবে) */
+const TG_CAT_TYPES = ['tgbot', 'tgapp', 'bothost', 'tgtemplate'];
+function tgProducts() {
+  return (S.products || []).filter(p => TG_CAT_TYPES.indexOf(String(p.serviceType)) !== -1);
+}
+function isTgCatOn() {
+  try {
+    const c = S.store.catalog || {};
+    const off = c.off || {};
+    /* সব কয়টা বন্ধ করে দিলে চিপ দেখাব না; নাহলে দেখাব (নতুন ধরন পুরোনো enabled তালিকায় নাও থাকতে পারে) */
+    return !TG_CAT_TYPES.every(t => off[t] === true);
+  } catch (e) { return true; }
+}
+/* হোমের ক্যাটাগরি বারে ঢুকিয়ে দিই */
+function tgEnsureCategoryChip() {
+  const bar = document.getElementById('category-list') || document.querySelector('.category-scroll') || document.querySelector('#category-chips');
+  if (!bar) return;
+  if (!isTgCatOn()) return;
+  if (document.getElementById('tg-cat-chip')) return;
+  const ref = bar.querySelector('li');
+  const el = document.createElement(ref ? 'li' : 'button');
+  el.id = 'tg-cat-chip';
+  if (ref) el.className = ref.className || '';
+  el.style.cssText = 'white-space:nowrap;display:inline-flex;align-items:center;gap:5px;cursor:pointer';
+  el.innerHTML = '<i class="fas fa-robot"></i> টেলিগ্রাম বট';
+  el.onclick = () => { try { showTgCategory(); } catch (e) {} };
+  const first = bar.querySelector('li');
+  if (first && first.nextSibling) bar.insertBefore(el, first.nextSibling);
+  else bar.appendChild(el);
+}
+function showTgCategory() {
+  const list = tgProducts();
+  document.querySelectorAll('#category-list li, .category-chip, .cat-chip').forEach(c => c.classList.remove('active'));
+  const chip = document.getElementById('tg-cat-chip'); if (chip) chip.classList.add('active');
+  renderProducts(list, 'product-list');
+  const h = document.querySelector('#home-page .section-title') || null;
+  toast('টেলিগ্রাম বট ও অ্যাপ — ' + list.length + 'টি সার্ভিস', 2500);
+}
+window.showTgCategory = showTgCategory;
+window.tgEnsureCategoryChip = tgEnsureCategoryChip;
+
 function svcOptions(sel) {
   return Object.keys(SVC).map(k => '<option value="' + k + '"' + (String(sel) === k ? ' selected' : '') + '>' + SVC[k].t + '</option>').join('');
 }
@@ -1581,6 +1632,109 @@ function productCard(p) {
     + '<div class="text-muted" style="font-size:.68rem;background:rgba(255,255,255,.05);padding:3px 5px;border-radius:6px"><i class="fas fa-shopping-cart"></i> ' + (p.soldCount || 0) + '</div>'
     + '</div></div></div>';
 }
+
+/* ══════════════════ 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ডার — অর্ডারের ব্রিফ ══════════════════ */
+let TGB = { data: null, brief: {} };
+const TG_TYPES_UI = ['tgbot', 'tgapp', 'bothost', 'tgtemplate'];
+function isTgType(t) { return TG_TYPES_UI.indexOf(String(t || '')) !== -1; }
+async function tgLoadOptions() {
+  if (TGB.data) return TGB.data;
+  try { TGB.data = await api('tgBuilderOptions'); } catch (e) { TGB.data = { templates: { bot: [], app: [] }, features: { bot: [], app: [] }, delivery: {} }; }
+  return TGB.data;
+}
+/* প্রোডাক্ট মোডালে বিল্ডার বাটন */
+function tgBuildEntry(p) {
+  return '<button class="action-btn" style="width:100%;padding:10px;font-size:.84rem;background:linear-gradient(135deg,#0EA5E9,#6366F1);color:#fff;border:none;margin-top:7px" onclick="openTgBuilder(\'' + p.id + '\')">'
+    + '<i class="fas fa-robot"></i> বিল্ডার ফর্ম পূরণ করুন (কী বানাতে হবে)</button>';
+}
+window.tgBuildEntry = tgBuildEntry;
+
+/* পুরো স্ক্রিন বিল্ডার ফর্ম */
+async function openTgBuilder(productId) {
+  const p = (S.products || []).find(x => x.id === productId) || S.cartSel || {};
+  const opt = await tgLoadOptions();
+  const isApp = String(p.serviceType) === 'tgapp';
+  const tpls = isApp ? (opt.templates.app || []) : (opt.templates.bot || []);
+  const feats = isApp ? (opt.features.app || []) : (opt.features.bot || []);
+  const old = document.getElementById('tg-build'); if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.id = 'tg-build';
+  wrap.style.cssText = 'position:fixed;inset:0;background:#0B0F19;z-index:9998;overflow-y:auto;padding:13px';
+  wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
+    + '<h3 style="font-size:.98rem"><i class="fas fa-robot" style="color:#38BDF8"></i> বট / অ্যাপ বিল্ডার</h3>'
+    + '<button class="close-btn" onclick="document.getElementById(\'tg-build\').remove()"><i class="fas fa-times"></i></button></div>'
+    + '<div style="font-size:.72rem;color:#9CA3AF;line-height:1.7;margin-bottom:10px">যত বিস্তারিত দেবেন, তত নিখুঁত কাজ পাবেন। সব তথ্য অ্যাডমিনের কাছে অর্ডারসহ যাবে। <b>' + esc(p.title || '') + '</b></div>'
+
+    + '<div class="form-group"><label>কোন ধরনের ' + (isApp ? 'অ্যাপ' : 'বট') + ' চান? *</label>'
+    + '<div style="display:flex;flex-direction:column;gap:5px">'
+    + tpls.map(t => '<label style="display:flex;gap:7px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:7px;cursor:pointer">'
+        + '<input type="radio" name="tg-tpl" value="' + t.k + '" onchange="TGB.brief.template=this.value" style="margin-top:2px">'
+        + '<div><div style="font-size:.76rem;font-weight:700">' + esc(t.t) + '</div><div style="font-size:.64rem;color:#94A3B8">' + esc(t.d) + '</div></div></label>').join('')
+    + '</div></div>'
+
+    + '<div class="form-group"><label>কোন কোন ফিচার লাগবে (একাধিক)</label>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px">'
+    + feats.map(f => '<label style="font-size:.68rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:4px 7px;cursor:pointer">'
+        + '<input type="checkbox" value="' + f.k + '" onchange="tgFeatPick(this)" style="vertical-align:-1px;margin-right:3px">' + esc(f.t) + '</label>').join('')
+    + '</div></div>'
+
+    + '<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>বট/অ্যাপের নাম</label><input id="tgb-name" class="clean-input" placeholder="যেমন: ADBOX Shop Bot"></div>'
+    + '<div class="form-group" style="flex:1"><label>ইউজারনেম (থাকলে)</label><input id="tgb-uname" class="clean-input" placeholder="@myshopbot"></div></div>'
+    + '<div class="form-group"><label>কী কাজ করবে — বিস্তারিত * (অন্তত ১০ অক্ষর)</label><textarea id="tgb-purpose" class="clean-input" rows="4" placeholder="যেমন: কাস্টমার প্রোডাক্ট দেখে অর্ডার করবে, bKash পেমেন্ট, পেমেন্ট হলে অটো লিংক যাবে, অ্যাডমিন প্যানেলে অর্ডার দেখা যাবে…"></textarea></div>'
+    + '<div class="form-group"><label>রেফারেন্স / উদাহরণ বট বা অ্যাপের লিংক (ঐচ্ছিক)</label><input id="tgb-ref" class="clean-input" placeholder="https://t.me/examplebot"></div>'
+    + '<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>ভাষা</label><select id="tgb-lang" class="clean-input"><option>বাংলা</option><option>বাংলা + ইংরেজি</option><option>English</option></select></div>'
+    + '<div class="form-group" style="flex:1"><label>কত দিনে দরকার</label><input id="tgb-deadline" class="clean-input" placeholder="যেমন: ৭ দিন"></div></div>'
+    + '<div class="form-group"><label>ডেলিভারি কীভাবে চাই</label><select id="tgb-dmode" class="clean-input">'
+    + Object.keys(opt.delivery || {}).map(k => '<option value="' + k + '">' + esc(opt.delivery[k]) + '</option>').join('') + '</select></div>'
+    + '<div style="display:flex;gap:8px"><div class="form-group" style="flex:1"><label>হোস্টিং কোথায় হবে</label><select id="tgb-host" class="clean-input"><option>নিজের সার্ভার (VPS)</option><option>Vercel / Railway / Render</option><option>অ্যাডমিনের হোস্টিং</option><option>জানি না — পরামর্শ দিন</option></select></div>'
+    + '<div class="form-group" style="flex:1"><label>ডোমেইন (থাকলে)</label><input id="tgb-domain" class="clean-input" placeholder="example.com"></div></div>'
+    + '<div class="form-group"><label>আরও কিছু (ঐচ্ছিক)</label><textarea id="tgb-extra" class="clean-input" rows="2" placeholder="টোকেন, API, ডিজাইন পছন্দ…"></textarea></div>'
+    + '<div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:10px;padding:8px;font-size:.68rem;color:#BAE6FD;line-height:1.7;margin-bottom:10px">'
+    + '<i class="fas fa-shield-halved"></i> বট টোকেন কখনো এখানে দেবেন না — কাজ শুরুর পর নিরাপদে নেওয়া হবে।</div>'
+    + '<button class="action-btn btn-primary" style="width:100%;padding:12px;font-size:.88rem" onclick="tgBuilderSave(\'' + (p.id || '') + '\')"><i class="fas fa-arrow-right"></i> সেভ করে অর্ডারে যান</button>';
+  document.body.appendChild(wrap);
+  TGB.brief = { features: [] };
+}
+window.openTgBuilder = openTgBuilder;
+
+function tgFeatPick(el) {
+  const v = el.value;
+  TGB.brief.features = TGB.brief.features || [];
+  const i = TGB.brief.features.indexOf(v);
+  if (el.checked && i === -1) TGB.brief.features.push(v);
+  if (!el.checked && i !== -1) TGB.brief.features.splice(i, 1);
+  el.parentNode.style.background = el.checked ? 'rgba(16,185,129,.18)' : 'rgba(255,255,255,.05)';
+  el.parentNode.style.border = '1px solid ' + (el.checked ? '#10B981' : 'rgba(255,255,255,.12)');
+}
+window.tgFeatPick = tgFeatPick;
+
+function tgBuilderSave(productId) {
+  const g = id => (($(id) || {}).value || '').trim();
+  const purpose = g('tgb-purpose');
+  if (purpose.length < 10) return toast('কী বানাতে হবে অন্তত ১০ অক্ষরে লিখুন', 3500);
+  if (!TGB.brief.template) return toast('কোন ধরনের বট/অ্যাপ — একটি বাছুন', 3000);
+  S.tgBrief = {
+    template: TGB.brief.template, features: TGB.brief.features || [],
+    botName: g('tgb-name'), botUsername: g('tgb-uname'), purpose,
+    refLink: g('tgb-ref'), lang: g('tgb-lang'), deadline: g('tgb-deadline'),
+    deliveryMode: g('tgb-dmode'), host: g('tgb-host'), domain: g('tgb-domain'), extra: g('tgb-extra'),
+  };
+  document.getElementById('tg-build').remove();
+  haptic && haptic();
+  toast('✅ ব্রিফ সেভ হয়েছে — এখন অর্ডার নিশ্চিত করুন', 3500);
+  if (productId) { try { openProductModal(productId); } catch (e) {} }
+}
+window.tgBuilderSave = tgBuilderSave;
+
+/* অর্ডারের ব্রিফ সংক্ষেপে দেখানো */
+function tgBriefSummary() {
+  const b = S.tgBrief; if (!b) return '';
+  const feats = (b.features || []).length ? b.features.join(', ') : '—';
+  return '<div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:9px;padding:8px;font-size:.68rem;line-height:1.7;margin:8px 0;color:#BAE6FD">'
+    + '<b><i class="fas fa-robot"></i> বিল্ডার ব্রিফ</b><br>টেমপ্লেট: ' + esc(b.template || '—') + '<br>নাম: ' + esc(b.botName || '—') + '<br>ফিচার: ' + esc(feats)
+    + '<div style="margin-top:4px;color:#7DD3FC">' + esc(String(b.purpose || '').slice(0, 120)) + '</div></div>';
+}
+window.tgBriefSummary = tgBriefSummary;
 
 /* 🏅 পোস্টের ব্যাজ (কোয়ালিটি একাধিক + প্রোমো একটি) — ছবির কোণায় */
 function pcBadges(p) {
@@ -1677,6 +1831,18 @@ function openProductModal(id) {
     buyBtn.style.opacity = out ? '.5' : '';
     buyBtn.innerHTML = out ? '<i class="fas fa-ban"></i> স্টক শেষ' : '<i class="fas fa-shopping-cart"></i> কিনুন';
     buyBtn.onclick = out ? null : () => { closeProductModal(); openCheckoutModal(p); };
+  }
+  /* 🤖 বট/অ্যাপ বিল্ড — ব্রিফ বাটন + সংক্ষিপ্ত ব্রিফ */
+  const tb = $('modal-tg-builder');
+  if (tb) {
+    if (isTgType(p.serviceType)) {
+      tb.innerHTML = '<div style="background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:9px;margin-bottom:9px">'
+        + '<div style="font-size:.74rem;font-weight:700;color:#7DD3FC;margin-bottom:3px"><i class="fas fa-robot"></i> বট / অ্যাপ বিল্ডার</div>'
+        + '<div style="font-size:.68rem;color:#BAE6FD;line-height:1.6;margin-bottom:7px">কী বানাতে হবে, কোন ফিচার, টেমপ্লেট, হোস্টিং — সব লিখে দিন। এগুলো দিয়েই কাজ শুরু হবে।</div>'
+        + tgBriefSummary()
+        + '<button class="action-btn" style="width:100%;padding:10px;font-size:.82rem;background:linear-gradient(135deg,#0EA5E9,#6366F1);color:#fff;border:none" onclick="openTgBuilder(\'' + p.id + '\')">'
+        + '<i class="fas fa-pen-to-square"></i> ' + (S.tgBrief ? 'ব্রিফ আবার সম্পাদনা করুন' : 'বিল্ডার ফর্ম পূরণ করুন') + '</button></div>';
+    } else { tb.innerHTML = ''; }
   }
 
   const wl = S.user.wishlist || [];
@@ -2204,6 +2370,7 @@ function orderPayload(extra) {
     productId: S.cartSel.id,
     couponCode: appliedCoupon || '',
     directReferrerId: currentDirectReferrer || '',
+    tgBrief: S.tgBrief || undefined,
   }, extra || {});
 }
 
@@ -2979,7 +3146,7 @@ window.switchSellerTab = switchSellerTab;
 
 /* ═════════ অ্যাডমিন ═════════ */
 function admTab(tab, el) {
-  ['dash','orders','deposits','withdrawals','users','products','badges','submissions','smm','catalog','requests','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
+  ['dash','orders','deposits','withdrawals','users','products','badges','tgbuild','submissions','smm','catalog','requests','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
     const e = $('a-' + x); if (e) e.classList.toggle('hide', x !== tab);
   });
   document.querySelectorAll('#adminTabs .tab-btn').forEach(b => b.classList.remove('active'));
@@ -2994,6 +3161,7 @@ function admTab(tab, el) {
   if (tab === 'dash') admDash();
   if (tab === 'requests') admReqList();
   if (tab === 'badges') admBadgesPanel();
+  if (tab === 'tgbuild') admTgBriefs();
   if (tab === 'orders') admOrders();
   if (tab === 'deposits') admDeposits();
   if (tab === 'withdrawals') admWithdrawals();
@@ -3620,6 +3788,86 @@ async function admReqQuick(id, status) {
   try { await api('adminReqReply', { id, status }); admReqList(); toast('✅ ' + (status === 'done' ? 'সম্পন্ন' : status), 3000); } catch (e) { toast('❌ ' + e.message, 4000); }
 }
 window.admReqQuick = admReqQuick;
+
+/* ══════════════════ 🤖 অ্যাডমিন: বিল্ড ব্রিফ ও কাজের অগ্রগতি ══════════════════ */
+let ATB = { rows: [], q: '', counts: {} };
+async function admTgBriefs() {
+  const box = $('a-tgbuild'); if (!box) return;
+  box.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> লোড হচ্ছে…</div>';
+  let j;
+  try { j = await api('adminTgBriefs', { q: ATB.q }); } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; return; }
+  ATB.rows = j.rows || []; ATB.counts = j.counts || {};
+  box.innerHTML = '<div class="card" style="padding:11px">'
+    + '<h3 style="font-size:.92rem;margin-bottom:3px"><i class="fas fa-robot" style="color:#38BDF8"></i> বট ও অ্যাপ বিল্ড রিকোয়েস্ট</h3>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.7;margin-bottom:9px">কাস্টমার অর্ডারের সময় যে ব্রিফ দিয়েছে (টেমপ্লেট, ফিচার, হোস্টিং, ডেলিভারি) — এখান থেকেই কাজ শুরু করুন ও অগ্রগতি জানান।</div>'
+    + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:9px">'
+    + [['tgbot', 'বট'], ['tgapp', 'অ্যাপ'], ['bothost', 'হোস্টিং'], ['tgtemplate', 'টেমপ্লেট']].map(x =>
+        '<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:6px;text-align:center">'
+        + '<div style="font-size:.95rem;font-weight:800;color:#7DD3FC">' + (ATB.counts[x[0]] || 0) + '</div><div style="font-size:.58rem;color:#9CA3AF">' + x[1] + '</div></div>').join('')
+    + '</div>'
+    + '<div style="display:flex;gap:5px;margin-bottom:9px"><input id="atb-q" class="clean-input" placeholder="প্রোডাক্ট / বটের নাম / ক্রেতা" value="' + esc(ATB.q) + '" style="flex:1;font-size:.76rem">'
+    + '<button class="action-btn btn-primary" style="padding:8px 11px" onclick="ATB.q=(document.getElementById(\'atb-q\').value||\'\');admTgBriefs()"><i class="fas fa-search"></i></button></div>'
+    + (ATB.rows.length ? ATB.rows.map((r, i) => {
+        const b = r.brief || {};
+        const feats = (b.features || []).map(k => {
+          const all = [].concat((r.features || {}).bot || [], (r.features || {}).app || []);
+          const f = all.find(x => x.k === k); return f ? f.t : k;
+        }).join(', ');
+        const stage = b.stage || 'নতুন';
+        const done = parseInt(b.done || 0, 10);
+        return '<div style="background:#0F172A;border:1px solid rgba(255,255,255,.07);border-left:3px solid #38BDF8;border-radius:10px;padding:9px;margin-bottom:7px">'
+          + '<div style="display:flex;justify-content:space-between;gap:6px"><div style="font-size:.82rem;font-weight:700;flex:1">' + esc(r.productTitle) + '</div>'
+          + '<span style="font-size:.6rem;color:#7DD3FC;white-space:nowrap">' + esc(stage) + '</span></div>'
+          + '<div style="font-size:.64rem;color:#64748B;margin:2px 0 5px">' + esc(r.buyerName || r.buyerId) + ' · ' + dtOf(r.at) + ' · ' + moneyPlain(r.amount) + '</div>'
+          + '<div style="font-size:.7rem;color:#CBD5E1;line-height:1.7">'
+          + (b.templateLabel ? '<b>টেমপ্লেট:</b> ' + esc(b.templateLabel) + '<br>' : '')
+          + (b.botName ? '<b>নাম:</b> ' + esc(b.botName) + ' ' + (b.botUsername ? '(@' + esc(String(b.botUsername).replace(/^@/, '')) + ')' : '') + '<br>' : '')
+          + (feats ? '<b>ফিচার:</b> ' + esc(feats) + '<br>' : '')
+          + (b.host ? '<b>হোস্ট:</b> ' + esc(b.host) + (b.domain ? ' · ' + esc(b.domain) : '') + '<br>' : '')
+          + (b.deliveryMode ? '<b>ডেলিভারি:</b> ' + esc(((r.delivery || {})[b.deliveryMode]) || b.deliveryMode) + '<br>' : '')
+          + (b.deadline ? '<b>সময়:</b> ' + esc(b.deadline) + '<br>' : '')
+          + '</div>'
+          + '<div style="font-size:.7rem;color:#E2E8F0;background:#0B0F19;border-radius:8px;padding:7px;margin:6px 0">' + esc(String(b.purpose || '').slice(0, 400)) + '</div>'
+          + (b.refLink ? '<div style="font-size:.66rem;color:#60A5FA;word-break:break-all;margin-bottom:5px">রেফারেন্স: ' + esc(b.refLink) + '</div>' : '')
+          + (b.buildNote ? '<div style="font-size:.68rem;color:#FCD34D;margin-bottom:5px"><i class="fas fa-note-sticky"></i> ' + esc(b.buildNote) + '</div>' : '')
+          + (b.demoLink ? '<div style="font-size:.66rem;color:#34D399;margin-bottom:5px">ডেমো: ' + esc(b.demoLink) + '</div>' : '')
+          + '<div style="height:5px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-bottom:6px"><div style="height:100%;width:' + done + '%;background:linear-gradient(90deg,#0EA5E9,#22D3EE)"></div></div>'
+          + '<button class="action-btn btn-primary" style="width:100%;padding:8px;font-size:.74rem" onclick="admTgUpdate(\'' + r.orderId + '\')"><i class="fas fa-pen"></i> অগ্রগতি আপডেট করুন</button>'
+          + '</div>';
+      }).join('') : '<div class="empty">এখনো কোনো বট/অ্যাপ অর্ডার নেই</div>')
+    + '</div>';
+}
+window.admTgBriefs = admTgBriefs;
+
+async function admTgUpdate(orderId) {
+  const r = (ATB.rows || []).find(x => x.orderId === orderId) || {};
+  const b = r.brief || {};
+  const stages = ['নতুন', 'আলোচনা চলছে', 'ডিজাইন', 'ডেভেলপমেন্ট', 'টেস্টিং', 'ডেলিভারি প্রস্তুত', 'সম্পন্ন'];
+  const html = '<div class="popup-overlay show" id="atb-one" onclick="if(event.target.id===\'atb-one\')document.getElementById(\'atb-one\').remove()"><div class="popup-content">'
+    + '<div class="flex-between mb-2 border-bottom pb-2"><h3 style="font-size:.9rem"><i class="fas fa-screwdriver-wrench" style="color:#38BDF8"></i> কাজের অগ্রগতি</h3>'
+    + '<span class="modal-close-btn" onclick="document.getElementById(\'atb-one\').remove()"><i class="fas fa-times"></i></span></div>'
+    + '<div style="font-size:.8rem;font-weight:700;margin-bottom:6px">' + esc(r.productTitle || '') + '</div>'
+    + '<div class="form-group"><label>ধাপ</label><select id="atb-stage" class="clean-input">'
+    + stages.map(s => '<option' + ((b.stage || 'নতুন') === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></div>'
+    + '<div class="form-group"><label>অগ্রগতি %</label><input id="atb-done" class="clean-input" type="number" min="0" max="100" value="' + (b.done || 0) + '"></div>'
+    + '<div class="form-group"><label>ডেমো / লাইভ লিংক</label><input id="atb-demo" class="clean-input" value="' + esc(b.demoLink || '') + '" placeholder="https://t.me/yourbot"></div>'
+    + '<div class="form-group"><label>হোস্টিং তথ্য (ইউজারের জন্য)</label><input id="atb-host" class="clean-input" value="' + esc(b.hostInfo || '') + '" placeholder="যেমন: Vercel-এ ডিপ্লয় করা হয়েছে"></div>'
+    + '<div class="form-group"><label>নোট (ইউজারকে দেখাবে)</label><textarea id="atb-note" class="clean-input" rows="3">' + esc(b.buildNote || '') + '</textarea></div>'
+    + '<button class="action-btn btn-success" style="width:100%;padding:11px;font-size:.84rem" onclick="admTgUpdateSave(\'' + orderId + '\')"><i class="fas fa-paper-plane"></i> সেভ করে ইউজারকে জানান</button>'
+    + '</div></div>';
+  const wrap = document.createElement('div'); wrap.innerHTML = html; document.body.appendChild(wrap);
+}
+window.admTgUpdate = admTgUpdate;
+async function admTgUpdateSave(orderId) {
+  const g = id => ((($(id) || {}).value) || '').trim();
+  try {
+    await api('adminTgBuildUpdate', { orderId, stage: g('atb-stage'), done: g('atb-done'), demoLink: g('atb-demo'), hostInfo: g('atb-host'), buildNote: g('atb-note') });
+    const el = document.getElementById('atb-one'); if (el) el.remove();
+    toast('✅ আপডেট সেভ — ইউজারকে টেলিগ্রামে জানানো হয়েছে', 4000);
+    admTgBriefs();
+  } catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.admTgUpdateSave = admTgUpdateSave;
 
 /* ══════════════════ 🏅 ব্যাজ ও রেটিং — অ্যাডমিন প্যানেল ══════════════════ */
 let ABD = { rows: [], sel: {}, q: '', badges: [], promo: '', rating: '', ratingN: '' };

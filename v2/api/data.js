@@ -23,7 +23,10 @@ const now = () => Date.now();
    একই প্রোডাক্ট স্ট্রাকচারে চলে, শুধু serviceType দিয়ে চেনা যায় (ব্যাজ/আইকন/ফিল্টার)। */
 const SERVICE_TYPES = ['script', 'subscription', 'vcc', 'giftcard', 'aitool', 'aiapp', 'cv', 'course', 'ebook',
   'account', 'game', 'license', 'vpn', 'hosting', 'design', 'video', 'photo', 'writing', 'social', 'panel',
-  'topup', 'software', 'plugin', 'support', 'other'];
+  'topup', 'software', 'plugin', 'support',
+  /* 🤖 টেলিগ্রাম বট ও অ্যাপ বিল্ডিং */
+  'tgbot', 'tgapp', 'bothost', 'tgtemplate',
+  'other'];
 const SERVICE_LABELS = {
   script: 'স্ক্রিপ্ট', subscription: 'সাবস্ক্রিপশন', vcc: 'ভিসিসি / কার্ড',
   giftcard: 'গিফট কার্ড', aitool: 'এআই টুল', aiapp: 'এআই অ্যাপ', cv: 'সিভি / ই-সিভি',
@@ -32,6 +35,8 @@ const SERVICE_LABELS = {
   video: 'ভিডিও / এডিটিং', photo: 'ফটো এডিট', writing: 'লেখা / কনটেন্ট', social: 'সোশ্যাল সার্ভিস',
   panel: 'প্যানেল / টুল এক্সেস', topup: 'মোবাইল রিচার্জ', software: 'সফটওয়্যার', plugin: 'প্লাগইন / এক্সটেনশন',
   support: 'সেটআপ সাপোর্ট', other: 'অন্যান্য',
+  /* 🤖 টেলিগ্রাম বট ও অ্যাপ */
+  tgbot: 'টেলিগ্রাম বট বানানো', tgapp: 'টেলিগ্রাম মিনি-অ্যাপ / অ্যাপ', bothost: 'বট হোস্টিং সার্ভিস', tgtemplate: 'বট টেমপ্লেট / সোর্স কোড',
 };
 /* ক্যাটালগ গ্রুপ — অ্যাডমিন এক চাপে একটা গোটা ধরন চালু/বন্ধ করতে পারবেন */
 const TYPE_GROUPS = {
@@ -44,6 +49,7 @@ const TYPE_GROUPS = {
   biz: ['hosting', 'license', 'software', 'plugin', 'panel'],
   svc: ['writing', 'social', 'support', 'script'],
   sec: ['vpn'],
+  telegram: ['tgbot', 'tgapp', 'bothost', 'tgtemplate'],
 };
 const groupOfType = (t) => {
   const k = Object.keys(TYPE_GROUPS).find(g => TYPE_GROUPS[g].indexOf(String(t)) !== -1);
@@ -374,6 +380,15 @@ async function buy(uid, body) {
     return { error: 'এই পোস্টটি এখনো পাবলিশ হয়নি', notPublished: true };
   }
 
+  /* 🤖 বট/অ্যাপ বিল্ড অর্ডারে ব্রিফ ছাড়া অর্ডার নয় */
+  if (isTgType(product.serviceType)) {
+    const br = tgBriefFromBody(body, product);
+    if (!br || !br.purpose || br.purpose.length < 10) {
+      return { error: 'কী বানাতে হবে বিস্তারিত লিখুন (অন্তত ১০ অক্ষর) — টেমপ্লেট ও ফিচারও বাছুন', needTgBrief: true };
+    }
+    if (!br.template) return { error: 'কোন ধরনের বট/অ্যাপ বানাতে হবে — টেমপ্লেট বাছুন', needTgBrief: true };
+  }
+
   /* 🆕 স্টক ট্র্যাক করা প্রোডাক্ট (ভিসিসি/গিফট কার্ড) — স্টক শেষ হলে অর্ডার নয় */
   const stockTracked = product.stockTracked === true;
   const stockLeft = parseInt(product.stock, 10) || 0;
@@ -434,6 +449,7 @@ async function buy(uid, body) {
     sellerId: product.sellerId || '',
     directReferrerId: clean(body.directReferrerId, 80),
     extraInfoRequired: product.extraInfoRequired ? true : false,
+    tgBrief: tgBriefFromBody(body, product) || null,
     status: instant ? 'completed' : 'pending',
     deliveredData,
     timestamp: now(),
@@ -2708,6 +2724,157 @@ function miniappUrlOf(cfg) {
   return String((cfg && (cfg.miniAppUrl || cfg.appUrl)) || '').replace(/\/+$/, '') || ('https://' + bot + '.t.me');
 }
 
+/* ═════════ ৩৩) 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ড — কাজের ব্রিফ (টেমপ্লেট, ফিচার, ডেলিভারি ফরম্যাট) ═════════
+   এই ধরনের প্রোডাক্টে অর্ডারের সময় ইউজারের কাছ থেকে বাড়তি তথ্য নেওয়া লাগে:
+   কী বানাতে হবে, কোন কোন ফিচার, টোকেন/হোস্ট কোথায়, ডেলিভারি কীভাবে চাই (ফাইল/সোর্স/লাইভ হোস্ট)।
+   তথ্যগুলো অর্ডারে জমা থাকে, অ্যাডমিন প্যানেলে দেখা যায়, আর বিল্ডার সেগুলো দিয়েই কাজ শুরু করতে পারে। */
+
+const TG_TYPES = ['tgbot', 'tgapp', 'bothost', 'tgtemplate'];
+const isTgType = (t) => TG_TYPES.indexOf(String(t || '')) !== -1;
+
+/* বিল্ডারে দেওয়া যায় এমন টেমপ্লেট — যা যা চাওয়া যায় তার রেডি তালিকা */
+const TG_TEMPLATES = {
+  bot: [
+    { k: 'shopbot', t: 'শপ / অর্ডার বট', d: 'প্রোডাক্ট লিস্ট, কার্ট, অর্ডার, পেমেন্ট মেসেজ' },
+    { k: 'deliverybot', t: 'অটো ডেলিভারি বট', d: 'পেমেন্টের পর লিংক/ফাইল অটো পাঠায়' },
+    { k: 'supportbot', t: 'সাপোর্ট / টিকেট বট', d: 'টিকেট খোলা, অ্যাডমিন রিপ্লাই, থ্রেড' },
+    { k: 'adminbot', t: 'অ্যাডমিন / ম্যানেজমেন্ট বট', d: 'ইউজার, অর্ডার, রিপোর্ট, ব্রডকাস্ট' },
+    { k: 'downloadbot', t: 'ফাইল / ডাউনলোড বট', d: 'ফাইল ইনডেক্স, লিংক শেয়ার, ক্যাটাগরি' },
+    { k: 'subscriptionbot', t: 'সাবস্ক্রিপশন / মেম্বারশিপ বট', d: 'রিনিউয়াল, এক্সপায়ারি রিমাইন্ডার' },
+    { k: 'quizbot', t: 'কুইজ / গেম বট', d: 'স্কোর, লিডারবোর্ড, দৈনিক চ্যালেঞ্জ' },
+    { k: 'smmbot', t: 'SMM অর্ডার বট', d: 'সার্ভিস, প্যাকেজ, অর্ডার স্টেটাস' },
+    { k: 'aibot', t: 'এআই চ্যাট বট', d: 'এআই রিপ্লাই, প্রম্পট, লিমিট' },
+    { k: 'forwardbot', t: 'অটো ফরওয়ার্ড / ব্যাকআপ বট', d: 'চ্যানেল কপি, ফিল্টার, ডুপ বাদ' },
+    { k: 'custom', t: 'কাস্টম বট (নিজের আইডিয়া)', d: 'নিচে লিখে দিন কী চান' },
+  ],
+  app: [
+    { k: 'shopapp', t: 'শপ মিনি-অ্যাপ', d: 'প্রোডাক্ট, কার্ট, ওয়ালেট, অর্ডার' },
+    { k: 'walletapp', t: 'ওয়ালেট / ডিপোজিট অ্যাপ', d: 'ব্যালেন্স, ডিপোজিট, উইথড্র' },
+    { k: 'bookingapp', t: 'বুকিং / অ্যাপয়েন্টমেন্ট অ্যাপ', d: 'স্লট, কনফার্ম, রিমাইন্ডার' },
+    { k: 'courseapp', t: 'কোর্স / লার্নিং অ্যাপ', d: 'লেসন, কুইজ, সার্টিফিকেট' },
+    { k: 'ticketapp', t: 'ইভেন্ট / টিকিট অ্যাপ', d: 'ইভেন্ট, QR টিকিট, চেক-ইন' },
+    { k: 'resellerapp', t: 'রিসেলার / অ্যাফিলিয়েট অ্যাপ', d: 'রেফার, কমিশন, পেআউট' },
+    { k: 'customapp', t: 'কাস্টম অ্যাপ', d: 'নিচে লিখে দিন কী চান' },
+  ],
+};
+/* ফিচার-চেকলিস্ট (বিল্ডার/ক্লায়েন্ট দুজনেই দেখে) */
+const TG_FEATURES = {
+  bot: [
+    { k: 'payment', t: 'পেমেন্ট (bKash/Nagad/ওয়ালেট)' },
+    { k: 'autodeliver', t: 'অটো ডেলিভারি' },
+    { k: 'adminpanel', t: 'অ্যাডমিন প্যানেল' },
+    { k: 'broadcast', t: 'ব্রডকাস্ট / নোটিফিকেশন' },
+    { k: 'referral', t: 'রেফারেল সিস্টেম' },
+    { k: 'coupon', t: 'কুপন / ডিসকাউন্ট' },
+    { k: 'support', t: 'সাপোর্ট টিকেট' },
+    { k: 'multilang', t: 'বাংলা + ইংরেজি' },
+    { k: 'database', t: 'ডেটাবেস (Firebase/MySQL)' },
+    { k: 'webhook', t: 'Webhook / API ইন্টিগ্রেশন' },
+  ],
+  app: [
+    { k: 'login', t: 'টেলিগ্রাম লগইন' },
+    { k: 'wallet', t: 'ওয়ালেট' },
+    { k: 'cart', t: 'কার্ট / চেকআউট' },
+    { k: 'adminpanel', t: 'অ্যাডমিন প্যানেল' },
+    { k: 'notify', t: 'বট নোটিফিকেশন' },
+    { k: 'darkmode', t: 'ডার্ক মোড' },
+    { k: 'payment', t: 'পেমেন্ট গেটওয়ে' },
+    { k: 'api', t: 'নিজের API / ডেটা' },
+  ],
+};
+/* ডেলিভারি কীভাবে চাই */
+const TG_DELIVERY = {
+  source: 'সোর্স কোড (ফাইল/জিপ)',
+  live: 'লাইভ হোস্ট করা (কাজ করা বট/অ্যাপ)',
+  hosted_month: 'হোস্টিং + সোর্স (মাসিক)',
+  deploy: 'আমার সার্ভারে ডিপ্লয় করে দেওয়া',
+};
+
+/* পাবলিক: বিল্ডার ফর্মে কী কী অপশন দেখাবে */
+function tgBuilderOptions() {
+  return { templates: TG_TEMPLATES, features: TG_FEATURES, delivery: TG_DELIVERY, types: TG_TYPES, labels: SERVICE_LABELS };
+}
+
+/* অর্ডারের বাড়তি তথ্য (extraInfo) যাচাই — বট/অ্যাপ অর্ডারে ব্রিফ বাধ্যতামূলক */
+function tgBriefFromBody(body, product) {
+  const t = svcType((product && product.serviceType) || body.serviceType);
+  if (!isTgType(t)) return null;
+  const b = body.tgBrief || body.brief || {};
+  return {
+    type: t,
+    template: clean(b.template, 40),
+    templateLabel: (function () {
+      const list = (t === 'tgapp' ? TG_TEMPLATES.app : TG_TEMPLATES.bot);
+      const f = list.find(x => x.k === String(b.template));
+      return f ? f.t : '';
+    })(),
+    features: (Array.isArray(b.features) ? b.features : []).map(String).slice(0, 20),
+    botName: clean(b.botName, 60),
+    botUsername: clean(b.botUsername, 40),
+    purpose: clean(b.purpose || b.details, 1200),
+    refLink: clean(b.refLink, 300),
+    host: clean(b.host, 60),
+    server: clean(b.server, 200),
+    domain: clean(b.domain, 120),
+    lang: clean(b.lang, 30),
+    deliveryMode: TG_DELIVERY[String(b.deliveryMode)] ? String(b.deliveryMode) : '',
+    deadline: clean(b.deadline, 40),
+    extra: clean(b.extra, 800),
+    createdAt: now(),
+  };
+}
+
+/* অ্যাডমিন: সব অর্ডারের ব্রিফ এক জায়গায় */
+async function adminTgBriefs(body) {
+  const orders = listOf(await db.get('orders').catch(() => null));
+  const q = clean(body && body.q, 60).toLowerCase();
+  const rows = orders.filter(o => o && o.tgBrief && o.tgBrief.type)
+    .filter(o => !q || (String(o.productTitle || '') + ' ' + String(o.tgBrief.botName || '') + ' ' + String(o.buyerName || '')).toLowerCase().indexOf(q) !== -1)
+    .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+    .slice(0, 80)
+    .map(o => ({
+      orderId: o._key, productTitle: o.productTitle || '', buyerName: o.buyerName || '', buyerId: o.userId || '',
+      status: o.status || 'pending', at: o.timestamp || 0, amount: num(o.amount),
+      brief: o.tgBrief,
+      templates: TG_TEMPLATES, features: TG_FEATURES, delivery: TG_DELIVERY,
+    }));
+  const counts = { total: rows.length };
+  TG_TYPES.forEach(t => counts[t] = rows.filter(r => r.brief.type === t).length);
+  return { ok: true, rows, counts, labels: SERVICE_LABELS };
+}
+
+/* অ্যাডমিন: বিল্ড-অগ্রগতি আপডেট (কী রেডি হলো, কী বাকি, ডেমো লিংক) */
+async function adminTgBuildUpdate(uid, body) {
+  const id = clean(body.orderId, 80);
+  const o = await db.get('orders/' + id).catch(() => null);
+  if (!o) return { error: 'অর্ডার পাওয়া যায়নি' };
+  const patch = { updatedAt: now() };
+  const b = o.tgBrief || {};
+  const nextBrief = Object.assign({}, b);
+  if (body.stage !== undefined) nextBrief.stage = clean(body.stage, 40);
+  if (body.done !== undefined) nextBrief.done = Math.max(0, Math.min(100, parseInt(body.done || 0, 10) || 0));
+  if (body.demoLink !== undefined) nextBrief.demoLink = clean(body.demoLink, 400);
+  if (body.buildNote !== undefined) nextBrief.buildNote = clean(body.buildNote, 800);
+  if (body.hostInfo !== undefined) nextBrief.hostInfo = clean(body.hostInfo, 400);
+  nextBrief.updatedAt = now();
+  patch.tgBrief = nextBrief;
+  await db.update('orders/' + id, patch);
+  /* ইউজারকে জানানো */
+  try {
+    const u = await getUser(o.userId);
+    if (u && u.telegramId) {
+      const lines = ['🤖 <b>বট/অ্যাপ কাজের আপডেট</b>', '', '📌 ' + clean(o.productTitle, 80)];
+      if (nextBrief.stage) lines.push('🏗 ধাপ: <b>' + nextBrief.stage + '</b>');
+      if (nextBrief.done !== undefined) lines.push('📊 অগ্রগতি: <b>' + nextBrief.done + '%</b>');
+      if (nextBrief.demoLink) lines.push('🔗 ডেমো: ' + nextBrief.demoLink);
+      if (nextBrief.buildNote) lines.push('💬 ' + nextBrief.buildNote);
+      await L.tgApi('sendMessage', { chat_id: String(u.telegramId), parse_mode: 'HTML', text: lines.join('\n') }).catch(() => {});
+    }
+  } catch (e) {}
+  await audit(uid, 'adminTgBuildUpdate', { orderId: id, stage: nextBrief.stage, done: nextBrief.done });
+  return { ok: true, orderId: id, brief: nextBrief };
+}
+
 /* ═════════ ৩২) 🏅 ব্যাজ ও রেটিং — প্রোডাক্ট কার্ডের কোণায় + অ্যাডমিনের রেটিং ═════════
    দুই ধরনের ব্যাজ:
    ১) কোয়ালিটি ব্যাজ (একাধিক): premium, hybrid, dynamic, professional, verified, exclusive, limited, new, handmade, official
@@ -4257,7 +4424,7 @@ async function boostSales(uid, body) {
 
 /* ───────────────────── ROUTER ───────────────────── */
 /* এরর-এর সাথে দরকারি ফ্ল্যাগগুলোও ক্লায়েন্টে পাঠাই (স্টক শেষ / মেইনটেন্যান্স / ব্যান) */
-const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate', 'typeDisabled', 'typeBlocked', 'depositOff', 'sellerOff', 'badCategory', 'needPrice', 'tgOnly', 'notPublished', 'published'];
+const ERR_FLAGS = ['outOfStock', 'maintenance', 'banned', 'level', 'until', 'duplicate', 'typeDisabled', 'typeBlocked', 'depositOff', 'sellerOff', 'badCategory', 'needPrice', 'tgOnly', 'notPublished', 'published', 'needTgBrief'];
 const out = (res, x) => {
   if (x && x.error) {
     const extra = {};
@@ -4352,6 +4519,10 @@ module.exports = async (req, res) => {
       case 'adminSmmUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmUpdate(uid, body)); }
       case 'adminSmmDelete': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmDelete(uid, body)); }
       case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
+      /* 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ড */
+      case 'tgBuilderOptions': return out(res, Object.assign({ ok: true }, tgBuilderOptions()));
+      case 'adminTgBriefs': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminTgBriefs(body)); }
+      case 'adminTgBuildUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminTgBuildUpdate(uid, body)); }
       /* 🏅 ব্যাজ ও রেটিং */
       case 'adminBadges': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBadges()); }
       case 'adminBadgeSet': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBadgeSet(uid, body)); }
