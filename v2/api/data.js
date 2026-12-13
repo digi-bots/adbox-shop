@@ -227,6 +227,9 @@ async function publicStore() {
     products: list.map(p => ({
       id: p._key,
       status: p.status || 'active',
+      badges: badgeList(p.badges),
+      promoBadge: promoOne(p.promoBadge),
+      badgeView: badgeView(p),
       sourceHost: p.sourceHost || '',
       title: p.title || p.name || 'Untitled',
       regularPrice: num(p.regularPrice || p.price),
@@ -764,6 +767,9 @@ async function saveProduct(uid, isAdminUser, body) {
     deliveryNoteShort: clean(p.deliveryNoteShort, 120),
     stockTracked: p.stockTracked === true,
     reviewTwoStep: p.reviewTwoStep === true,   /* কাজ জমা → ইউজার অনুমোদন → তারপর টাকা */
+    badges: badgeList(p.badges), promoBadge: promoOne(p.promoBadge),
+    adminRating: Math.max(0, Math.min(5, num(p.adminRating))),
+    adminRatingCount: Math.max(0, parseInt(p.adminRatingCount || 0, 10) || 0),
     status: p.status === 'draft' ? 'draft' : 'active', updatedAt: now(),
   };
   if (body.id) {
@@ -2702,6 +2708,102 @@ function miniappUrlOf(cfg) {
   return String((cfg && (cfg.miniAppUrl || cfg.appUrl)) || '').replace(/\/+$/, '') || ('https://' + bot + '.t.me');
 }
 
+/* ═════════ ৩২) 🏅 ব্যাজ ও রেটিং — প্রোডাক্ট কার্ডের কোণায় + অ্যাডমিনের রেটিং ═════════
+   দুই ধরনের ব্যাজ:
+   ১) কোয়ালিটি ব্যাজ (একাধিক): premium, hybrid, dynamic, professional, verified, exclusive, limited, new, handmade, official
+   ২) প্রোমো ব্যাজ (একটাই): hot, topsale, bestdeal, trending, cheapest, flash
+   অ্যাডমিন রেটিং: পণ্যের নিজের রেটিং (১–৫ + কতটি) — ইউজারের রিভিউ থেকে আলাদা। */
+
+const BADGE_KINDS = {
+  premium: { t: 'প্রিমিয়াম', c: '#A855F7', i: 'fa-crown' },
+  hybrid: { t: 'হাইব্রিড', c: '#06B6D4', i: 'fa-code-branch' },
+  dynamic: { t: 'ডাইনামিক', c: '#3B82F6', i: 'fa-bolt' },
+  professional: { t: 'প্রফেশনাল', c: '#0EA5E9', i: 'fa-user-tie' },
+  verified: { t: 'ভেরিফাইড', c: '#10B981', i: 'fa-circle-check' },
+  exclusive: { t: 'এক্সক্লুসিভ', c: '#F59E0B', i: 'fa-gem' },
+  limited: { t: 'লিমিটেড', c: '#EF4444', i: 'fa-hourglass-half' },
+  new: { t: 'নতুন', c: '#34D399', i: 'fa-sparkles' },
+  handmade: { t: 'হাতে বানানো', c: '#F472B6', i: 'fa-hand' },
+  official: { t: 'অফিসিয়াল', c: '#8B5CF6', i: 'fa-shield-halved' },
+};
+const PROMO_BADGES = {
+  hot: { t: 'হট', c: '#EF4444', i: 'fa-fire' },
+  topsale: { t: 'টপ সেল', c: '#F59E0B', i: 'fa-trophy' },
+  bestdeal: { t: 'বেস্ট ডিল', c: '#10B981', i: 'fa-tags' },
+  trending: { t: 'ট্রেন্ডিং', c: '#EC4899', i: 'fa-arrow-trend-up' },
+  cheapest: { t: 'সবচেয়ে কম দাম', c: '#22D3EE', i: 'fa-coins' },
+  flash: { t: 'ফ্ল্যাশ সেল', c: '#F97316', i: 'fa-bolt-lightning' },
+};
+const ALL_BADGES = Object.assign({}, BADGE_KINDS, PROMO_BADGES);
+const badgeList = (raw) => (Array.isArray(raw) ? raw : []).map(String).filter(k => !!ALL_BADGES[k]).slice(0, 6);
+const promoOne = (v) => (PROMO_BADGES[String(v || '')] ? String(v) : '');
+
+/* কার্ডে দেখানোর জন্য প্রস্তুত ব্যাজ (নাম/রঙ/আইকনসহ) */
+function badgeView(p) {
+  const kinds = badgeList(p.badges).map(k => ({ k, t: BADGE_KINDS[k].t, c: BADGE_KINDS[k].c, i: BADGE_KINDS[k].i }));
+  const pr = promoOne(p.promoBadge);
+  const promo = pr ? { k: pr, t: PROMO_BADGES[pr].t, c: PROMO_BADGES[pr].c, i: PROMO_BADGES[pr].i } : null;
+  /* অ্যাডমিন রেটিং — না দিলে ইউজার রিভিউয়ের গড় (থাকলে) */
+  const ar = num(p.adminRating);
+  const rating = ar > 0
+    ? { stars: Math.max(0, Math.min(5, Math.round(ar * 10) / 10)), count: parseInt(p.adminRatingCount || 0, 10) || 0, by: 'admin' }
+    : (num(p.ratingAvg) > 0 ? { stars: Math.round(num(p.ratingAvg) * 10) / 10, count: parseInt(p.ratingCount || 0, 10) || 0, by: 'users' } : null);
+  return { kinds, promo, rating };
+}
+
+/* অ্যাডমিন: এক বা অনেক প্রোডাক্টে ব্যাজ/রেটিং সেট */
+async function adminBadgeSet(uid, body) {
+  const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 60)
+    : (body.id ? [String(body.id)] : []);
+  if (!ids.length) return { error: 'প্রোডাক্ট বাছা হয়নি' };
+  const patch = { updatedAt: now() };
+  if (body.badges !== undefined) patch.badges = badgeList(body.badges);
+  if (body.promoBadge !== undefined) patch.promoBadge = promoOne(body.promoBadge);
+  if (body.adminRating !== undefined) {
+    const r = body.adminRating === '' || body.adminRating === null ? 0 : num(body.adminRating);
+    if (r < 0 || r > 5) return { error: 'রেটিং ১ থেকে ৫ এর মধ্যে দিন' };
+    patch.adminRating = Math.round(r * 10) / 10;
+    patch.adminRatingCount = Math.max(0, parseInt(body.adminRatingCount || 0, 10) || 0);
+  }
+  if (body.adminRatingCount !== undefined && body.adminRating === undefined) {
+    patch.adminRatingCount = Math.max(0, parseInt(body.adminRatingCount || 0, 10) || 0);
+  }
+  if (body.clear === true) { patch.badges = []; patch.promoBadge = ''; patch.adminRating = 0; patch.adminRatingCount = 0; }
+  let done = 0; const failed = [];
+  for (const id of ids) {
+    try { await db.update('products/' + id, patch); done++; }
+    catch (e) { failed.push({ id, why: e.message }); }
+  }
+  await audit(uid, 'adminBadgeSet', { done, ids: ids.length });
+  return { ok: true, done, failed, patch: { badges: patch.badges, promoBadge: patch.promoBadge, adminRating: patch.adminRating } };
+}
+
+/* অ্যাডমিন: ব্যাজের তালিকা + কতটি প্রোডাক্টে কী আছে */
+async function adminBadges() {
+  const products = listOf(await db.get('products').catch(() => null));
+  const counts = {};
+  Object.keys(ALL_BADGES).forEach(k => counts[k] = 0);
+  let rated = 0, unrated = 0;
+  products.forEach(p => {
+    badgeList(p.badges).forEach(k => counts[k] = (counts[k] || 0) + 1);
+    if (promoOne(p.promoBadge)) counts[p.promoBadge] = (counts[p.promoBadge] || 0) + 1;
+    if (num(p.adminRating) > 0) rated++; else unrated++;
+  });
+  return {
+    ok: true,
+    kinds: Object.keys(BADGE_KINDS).map(k => Object.assign({ k }, BADGE_KINDS[k])),
+    promos: Object.keys(PROMO_BADGES).map(k => Object.assign({ k }, PROMO_BADGES[k])),
+    counts, rated, unrated,
+    products: products.filter(p => p.status !== 'draft').slice(0, 300).map(p => ({
+      id: p._key, title: p.title || '', thumb: p.thumbnail || p.thumb || '',
+      price: priceOf(p), status: p.status || 'active',
+      badges: badgeList(p.badges), promoBadge: promoOne(p.promoBadge),
+      adminRating: num(p.adminRating), adminRatingCount: parseInt(p.adminRatingCount || 0, 10) || 0,
+      ratingAvg: num(p.ratingAvg), ratingCount: parseInt(p.ratingCount || 0, 10) || 0,
+    })),
+  };
+}
+
 /* ═════════ ৩১) 📥 SMM প্যাকেজ ইমপোর্ট — অন্য SMM প্যানেলের সার্ভিস/প্যাকেজ কপি ═════════
    উৎস: www.techsmm.com (একই রকম CPanel/Perfect Panel স্টাইল প্যানেলও চলবে)।
    ⚠ নিরাপত্তা: কারো প্যানেলের ইউজারনেম/পাসওয়ার্ড কোথাও জমা রাখা হয় না —
@@ -3073,6 +3175,9 @@ function draftRow(p, products) {
     autoCollected: !!p.autoCollected, imported: !!p.imported, imageOwned: !!p.imageOwned,
     createdAt: p.createdAt || 0, updatedAt: p.updatedAt || 0,
     note: p.reviewNote || '',
+    badges: badgeList(p.badges), promoBadge: promoOne(p.promoBadge),
+    adminRating: num(p.adminRating), adminRatingCount: parseInt(p.adminRatingCount || 0, 10) || 0,
+    badgeView: badgeView(p),
     dup: findDuplicates(p, products),
   };
 }
@@ -3196,6 +3301,10 @@ async function draftApprove(uid, body) {
     serviceType: svcType(body.serviceType || p.serviceType),
     reviewNote: clean(body.note, 300),
     publishMode: mode,
+    badges: body.badges !== undefined ? badgeList(body.badges) : badgeList(p.badges),
+    promoBadge: body.promoBadge !== undefined ? promoOne(body.promoBadge) : promoOne(p.promoBadge),
+    adminRating: body.adminRating !== undefined ? Math.max(0, Math.min(5, num(body.adminRating))) : num(p.adminRating),
+    adminRatingCount: body.adminRatingCount !== undefined ? Math.max(0, parseInt(body.adminRatingCount || 0, 10) || 0) : parseInt(p.adminRatingCount || 0, 10) || 0,
     status: mode === 'tg' ? 'tgOnly' : 'active',   /* tg-only হলে সাইটে দেখা যাবে না, চ্যানেলেই যাবে */
     publishedAt: now(), publishedBy: uid, updatedAt: now(),
   };
@@ -4243,6 +4352,9 @@ module.exports = async (req, res) => {
       case 'adminSmmUpdate': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmUpdate(uid, body)); }
       case 'adminSmmDelete': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmDelete(uid, body)); }
       case 'adminSmmRemind': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminSmmRemind(uid, body)); }
+      /* 🏅 ব্যাজ ও রেটিং */
+      case 'adminBadges': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBadges()); }
+      case 'adminBadgeSet': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await adminBadgeSet(uid, body)); }
       /* 📥 SMM প্যাকেজ ইমপোর্ট (techsmm স্টাইল) */
       case 'smmImportPreview': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmImportPreview(body)); }
       case 'smmImportSave': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmImportSave(uid, body)); }

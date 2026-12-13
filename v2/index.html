@@ -321,6 +321,16 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
     body.adm-compact #admHead h2 { font-size: .8rem; }
     body.adm-compact #admHead p { display: none; }
     body.adm-compact #admHead::after { content: ''; }
+
+    /* 🏅 প্রোডাক্ট কার্ডের ব্যাজ ও রেটিং */
+    .pc-badges{position:absolute;top:6px;left:6px;right:6px;display:flex;flex-wrap:wrap;gap:3px;z-index:3;pointer-events:none}
+    .pc-badge{display:inline-flex;align-items:center;gap:3px;font-size:.56rem;font-weight:800;letter-spacing:.2px;
+      padding:2px 5px;border-radius:6px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45);box-shadow:0 2px 6px rgba(0,0,0,.35);white-space:nowrap}
+    .pc-badge i{font-size:.52rem}
+    .sale-badge{top:auto !important;bottom:6px;right:6px}
+    .pc-rating{display:inline-flex;align-items:center;gap:3px;font-size:.62rem;font-weight:700;
+      background:rgba(0,0,0,.55);border:1px solid rgba(251,191,36,.45);color:#FCD34D;border-radius:6px;padding:1px 5px}
+    .pc-rating .cnt{color:#D1D5DB;font-weight:600;font-size:.56rem}
 </style>
 </head>
 <body>
@@ -580,6 +590,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
         <button class="adm-nav" data-at="withdrawals" onclick="admTab('withdrawals',this)"><i class="fas fa-arrow-up-from-bracket"></i> উইথড্র</button>
         <button class="adm-nav" data-at="users" onclick="admTab('users',this)"><i class="fas fa-users"></i> ইউজার</button>
         <button class="adm-nav" data-at="products" onclick="admTab('products',this)"><i class="fas fa-box"></i> প্রোডাক্ট</button>
+        <button class="adm-nav" data-at="badges" onclick="admTab('badges',this)"><i class="fas fa-medal"></i> ব্যাজ ও রেটিং</button>
         <button class="adm-nav" data-at="submissions" onclick="admTab('submissions',this)"><i class="fas fa-store"></i> সেলার</button>
         <button class="adm-nav" data-at="smm" onclick="admTab('smm',this)"><i class="fas fa-bullhorn"></i> SMM</button>
         <button class="adm-nav" data-at="catalog" onclick="admTab('catalog',this)"><i class="fas fa-sliders"></i> ক্যাটালগ</button>
@@ -610,6 +621,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
           <button class="tab-btn" data-at="withdrawals" onclick="admTab('withdrawals',this)">উইথড্র</button>
           <button class="tab-btn" data-at="users" onclick="admTab('users',this)">ইউজার</button>
           <button class="tab-btn" data-at="products" onclick="admTab('products',this)">প্রোডাক্ট</button>
+          <button class="tab-btn" data-at="badges" onclick="admTab('badges',this)">ব্যাজ</button>
           <button class="tab-btn" data-at="submissions" onclick="admTab('submissions',this)">সেলার</button>
           <button class="tab-btn" data-at="smm" onclick="admTab('smm',this)">SMM</button>
           <button class="tab-btn" data-at="catalog" onclick="admTab('catalog',this)">ক্যাটালগ</button>
@@ -631,7 +643,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
       <div id="admBody">
       <div id="a-dash"></div><div id="a-orders" class="hide"></div><div id="a-deposits" class="hide"></div>
       <div id="a-withdrawals" class="hide"></div><div id="a-users" class="hide"></div>
-      <div id="a-products" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div><div id="a-catalog" class="hide"></div><div id="a-requests" class="hide"></div>
+      <div id="a-products" class="hide"></div><div id="a-badges" class="hide"></div><div id="a-submissions" class="hide"></div><div id="a-smm" class="hide"></div><div id="a-catalog" class="hide"></div><div id="a-requests" class="hide"></div>
       <div id="a-settings" class="hide"></div><div id="a-broadcast" class="hide"></div>
       <div id="a-tickets" class="hide"></div><div id="a-payouts" class="hide"></div>
       <div id="a-earnings" class="hide"></div><div id="a-schedule" class="hide"></div>
@@ -1552,9 +1564,9 @@ function productCard(p) {
   const cat = (S.store.categories || []).find(c => String(c.id) === String(p.category));
   return '<div class="product-card" onclick="openProductModal(\'' + p.id + '\')">'
     + '<div class="product-img-box">'
-    + (cat && cat.tag ? '<span class="category-tag"><i class="fas fa-fire" style="margin-right:2px;color:#FCD34D"></i>' + esc(cat.tag) + '</span>' : '')
+    + pcBadges(p)
     + (p.thumb ? '<img src="' + esc(p.thumb) + '" alt="" loading="lazy">' : '<span style="font-size:2rem;color:#334155"><i class="fas fa-box"></i></span>')
-    + (hasDis ? '<span class="sale-badge">Sale</span>' : '')
+    + (hasDis ? '<span class="sale-badge" style="top:auto;bottom:6px;right:6px">Sale</span>' : '')
     + (p.inStock === false ? '<div style="position:absolute;inset:0;background:rgba(2,6,23,.72);display:grid;place-items:center;font-size:.72rem;font-weight:800;color:#F87171;letter-spacing:.3px;white-space:nowrap"><span style="background:rgba(2,6,23,.85);border:1px solid rgba(248,113,113,.5);border-radius:7px;padding:4px 9px"><i class="fas fa-ban"></i> স্টক শেষ</span></div>' : '')
     + '</div>'
     + '<div class="product-info">'
@@ -1563,11 +1575,35 @@ function productCard(p) {
       + (p.planLabel ? '<span style="font-size:.6rem;color:#CBD5E1;background:rgba(255,255,255,.06);border-radius:6px;padding:2px 6px">' + esc(p.planLabel) + '</span>' : '')
     + '</div>'
     + (p.sellerId ? '<div style="font-size:.68rem;color:#9CA3AF;margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">by ' + esc(p.sellerName || 'Seller') + '</div>' : '')
+    + pcRating(p)
     + '<div class="flex-between" style="align-items:flex-end">'
     + '<div>' + money(p.price) + (hasDis ? '<div style="font-size:.7rem;color:#9CA3AF;text-decoration:line-through">' + moneyPlain(p.regularPrice) + '</div>' : '') + '</div>'
     + '<div class="text-muted" style="font-size:.68rem;background:rgba(255,255,255,.05);padding:3px 5px;border-radius:6px"><i class="fas fa-shopping-cart"></i> ' + (p.soldCount || 0) + '</div>'
     + '</div></div></div>';
 }
+
+/* 🏅 পোস্টের ব্যাজ (কোয়ালিটি একাধিক + প্রোমো একটি) — ছবির কোণায় */
+function pcBadges(p) {
+  const bv = p.badgeView || (typeof BADGEV === 'function' ? BADGEV(p) : { kinds: [], promo: null });
+  const all = (bv.kinds || []).slice(0, 3);
+  if (bv.promo) all.unshift(bv.promo);
+  if (!all.length) return '';
+  return '<div class="pc-badges">' + all.map(b =>
+    '<span class="pc-badge" style="background:' + b.c + '"><i class="fas ' + b.i + '"></i>' + esc(b.t) + '</span>').join('') + '</div>';
+}
+window.pcBadges = pcBadges;
+
+/* ⭐ অ্যাডমিন রেটিং (না থাকলে ইউজার রিভিউয়ের গড়) */
+function pcRating(p) {
+  const r = (p.badgeView || {}).rating;
+  if (!r || !r.stars) return '';
+  const full = Math.round(r.stars);
+  let stars = '';
+  for (let i = 1; i <= 5; i++) stars += '<i class="fas fa-star" style="opacity:' + (i <= full ? 1 : .25) + '"></i>';
+  return '<div class="pc-rating" title="' + (r.by === 'admin' ? 'অ্যাডমিনের রেটিং' : 'ক্রেতাদের রেটিং') + '">' + stars
+    + '<span>' + r.stars + '</span>' + (r.count ? '<span class="cnt">(' + r.count + ')</span>' : '') + '</div>';
+}
+window.pcRating = pcRating;
 
 function renderProducts(list, containerId) {
   const box = $(containerId); if (!box) return;
@@ -1712,6 +1748,38 @@ const SMMP = {
   clubhouse: { l: 'ক্লাবহাউস', i: 'fa-microphone', c: '#F472B6' }, quora: { l: 'কোওরা', i: 'fa-quora', c: '#B92B27' },
   other: { l: 'অন্যান্য', i: 'fa-globe', c: '#94A3B8' },
 };
+/* 🏅 ব্যাজ (সার্ভারের মতোই) */
+const BADGE_KINDS = {
+  premium: { t: 'প্রিমিয়াম', c: '#A855F7', i: 'fa-crown' },
+  hybrid: { t: 'হাইব্রিড', c: '#06B6D4', i: 'fa-code-branch' },
+  dynamic: { t: 'ডাইনামিক', c: '#3B82F6', i: 'fa-bolt' },
+  professional: { t: 'প্রফেশনাল', c: '#0EA5E9', i: 'fa-user-tie' },
+  verified: { t: 'ভেরিফাইড', c: '#10B981', i: 'fa-circle-check' },
+  exclusive: { t: 'এক্সক্লুসিভ', c: '#F59E0B', i: 'fa-gem' },
+  limited: { t: 'লিমিটেড', c: '#EF4444', i: 'fa-hourglass-half' },
+  new: { t: 'নতুন', c: '#34D399', i: 'fa-sparkles' },
+  handmade: { t: 'হাতে বানানো', c: '#F472B6', i: 'fa-hand' },
+  official: { t: 'অফিসিয়াল', c: '#8B5CF6', i: 'fa-shield-halved' },
+};
+const PROMO_BADGES = {
+  hot: { t: 'হট', c: '#EF4444', i: 'fa-fire' },
+  topsale: { t: 'টপ সেল', c: '#F59E0B', i: 'fa-trophy' },
+  bestdeal: { t: 'বেস্ট ডিল', c: '#10B981', i: 'fa-tags' },
+  trending: { t: 'ট্রেন্ডিং', c: '#EC4899', i: 'fa-arrow-trend-up' },
+  cheapest: { t: 'সবচেয়ে কম দাম', c: '#22D3EE', i: 'fa-coins' },
+  flash: { t: 'ফ্ল্যাশ সেল', c: '#F97316', i: 'fa-bolt-lightning' },
+};
+const BADGEV = (p) => {
+  const kinds = (Array.isArray(p.badges) ? p.badges : []).filter(k => BADGE_KINDS[k])
+    .map(k => ({ k, t: BADGE_KINDS[k].t, c: BADGE_KINDS[k].c, i: BADGE_KINDS[k].i }));
+  const pr = PROMO_BADGES[p.promoBadge] ? p.promoBadge : '';
+  const promo = pr ? { k: pr, t: PROMO_BADGES[pr].t, c: PROMO_BADGES[pr].c, i: PROMO_BADGES[pr].i } : null;
+  const ar = parseFloat(p.adminRating || 0) || 0;
+  const rating = ar > 0 ? { stars: Math.round(Math.min(5, ar) * 10) / 10, count: parseInt(p.adminRatingCount || 0, 10) || 0, by: 'admin' } : null;
+  return { kinds, promo, rating };
+};
+window.BADGEV = BADGEV;
+
 let SMMDATA = null, SMMSEL = null;
 
 async function smmLoad() {
@@ -2911,7 +2979,7 @@ window.switchSellerTab = switchSellerTab;
 
 /* ═════════ অ্যাডমিন ═════════ */
 function admTab(tab, el) {
-  ['dash','orders','deposits','withdrawals','users','products','submissions','smm','catalog','requests','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
+  ['dash','orders','deposits','withdrawals','users','products','badges','submissions','smm','catalog','requests','settings','broadcast','tickets','payouts','earnings','schedule','marketing','features','roles','system'].forEach(x => {
     const e = $('a-' + x); if (e) e.classList.toggle('hide', x !== tab);
   });
   document.querySelectorAll('#adminTabs .tab-btn').forEach(b => b.classList.remove('active'));
@@ -2925,6 +2993,7 @@ function admTab(tab, el) {
   admMenu(false);
   if (tab === 'dash') admDash();
   if (tab === 'requests') admReqList();
+  if (tab === 'badges') admBadgesPanel();
   if (tab === 'orders') admOrders();
   if (tab === 'deposits') admDeposits();
   if (tab === 'withdrawals') admWithdrawals();
@@ -3180,6 +3249,23 @@ async function rvOpen(id) {
     + '<i class="fas fa-diagram-project"></i> পাবলিশ করলে পোস্টটি যাবে: <b>' + esc(chosenName) + '</b> ক্যাটাগরিতে'
     + (d.sourceCategory ? ' · সোর্সে ছিল: <b>' + esc(d.sourceCategory) + '</b>' : '') + '</div>'
 
+    /* 🏅 ব্যাজ ও রেটিং */
+    + '<div class="form-group"><label><i class="fas fa-medal" style="color:#FBBF24"></i> ছবির কোণায় ব্যাজ (একাধিক বাছা যায়)</label>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px">'
+    + Object.keys(BADGE_KINDS).map(k => {
+        const b = BADGE_KINDS[k]; const on = (d.badges || []).indexOf(k) !== -1;
+        return '<label id="rvb-' + k + '" onclick="rvBadgeToggle(\'' + k + '\')" style="font-size:.66rem;font-weight:700;border-radius:7px;padding:4px 7px;cursor:pointer;'
+          + (on ? 'background:' + b.c + ';color:#fff;border:1px solid ' + b.c : 'background:rgba(255,255,255,.05);color:#CBD5E1;border:1px solid rgba(255,255,255,.12)') + '">'
+          + '<i class="fas ' + b.i + '"></i> ' + b.t + '</label>';
+      }).join('')
+    + '</div></div>'
+    + '<div class="form-group"><label><i class="fas fa-fire" style="color:#F97316"></i> প্রোমো ব্যাজ (একটাই)</label><select id="rv-promo" class="clean-input">'
+    + '<option value="">কোনোটা না</option>'
+    + Object.keys(PROMO_BADGES).map(k => '<option value="' + k + '"' + (d.promoBadge === k ? ' selected' : '') + '>' + PROMO_BADGES[k].t + '</option>').join('')
+    + '</select></div>'
+    + '<div style="display:flex;gap:8px">'
+    + '<div class="form-group" style="flex:1"><label><i class="fas fa-star" style="color:#FBBF24"></i> অ্যাডমিন রেটিং (০–৫)</label><input id="rv-rating" class="clean-input" type="number" step="0.1" min="0" max="5" value="' + (d.adminRating || '') + '" placeholder="৪.৮"></div>'
+    + '<div class="form-group" style="flex:1"><label>রেটিং সংখ্যা</label><input id="rv-rating-n" class="clean-input" type="number" min="0" value="' + (d.adminRatingCount || '') + '" placeholder="১২৮"></div></div>'
     + '<div class="form-group"><label>ডেলিভারি লিংক (খালি = ম্যানুয়াল ডেলিভারি)</label><input id="rv-link" class="clean-input" value="' + esc(d.deliveryLink || '') + '" placeholder="https://..."></div>'
     + '<div class="form-group"><label>নিজের জন্য নোট (ঐচ্ছিক)</label><input id="rv-note" class="clean-input" value="' + esc(d.note || '') + '"></div>'
 
@@ -3205,11 +3291,24 @@ async function rvOpen(id) {
     + '<button class="action-btn btn-danger" style="padding:11px 12px;font-size:.8rem" onclick="rvReject(\'' + d.id + '\')"><i class="fas fa-trash"></i> মুছুন</button>'
     + '</div></div></div>';
   const wrap = document.createElement('div'); wrap.innerHTML = html; document.body.appendChild(wrap);
-  RV_IMGDATA = ''; RV_MODE = 'both';
+  RV_IMGDATA = ''; RV_MODE = 'both'; RV_BADGES = (d.badges || []).slice();
 }
 window.rvOpen = rvOpen;
 
 let RV_IMGDATA = '', RV_MODE = 'both';
+let RV_BADGES = [];
+function rvBadgeToggle(k) {
+  const i = RV_BADGES.indexOf(k);
+  if (i === -1) RV_BADGES.push(k); else RV_BADGES.splice(i, 1);
+  const el = document.getElementById('rvb-' + k);
+  if (el) {
+    const b = BADGE_KINDS[k]; const on = RV_BADGES.indexOf(k) !== -1;
+    el.style.background = on ? b.c : 'rgba(255,255,255,.05)';
+    el.style.color = on ? '#fff' : '#CBD5E1';
+    el.style.border = '1px solid ' + (on ? b.c : 'rgba(255,255,255,.12)');
+  }
+}
+window.rvBadgeToggle = rvBadgeToggle;
 function rvModePaint(el) {
   RV_MODE = el.value;
   document.querySelectorAll('input[name="rv-mode"]').forEach(r => {
@@ -3265,6 +3364,8 @@ async function rvApprove(id) {
       postToChannel: RV_POST_CH, publishMode: mode,
       category: ($('rv-cat') || {}).value, serviceType: ($('rv-type') || {}).value,
       deliveryLink: ($('rv-link') || {}).value, note: ($('rv-note') || {}).value,
+      badges: RV_BADGES, promoBadge: ($('rv-promo') || {}).value,
+      adminRating: ($('rv-rating') || {}).value || 0, adminRatingCount: ($('rv-rating-n') || {}).value || 0,
       thumbnail: RV_IMGDATA || undefined,
     });
     rvOneClose(); haptic();
@@ -3519,6 +3620,110 @@ async function admReqQuick(id, status) {
   try { await api('adminReqReply', { id, status }); admReqList(); toast('✅ ' + (status === 'done' ? 'সম্পন্ন' : status), 3000); } catch (e) { toast('❌ ' + e.message, 4000); }
 }
 window.admReqQuick = admReqQuick;
+
+/* ══════════════════ 🏅 ব্যাজ ও রেটিং — অ্যাডমিন প্যানেল ══════════════════ */
+let ABD = { rows: [], sel: {}, q: '', badges: [], promo: '', rating: '', ratingN: '' };
+async function admBadgesPanel() {
+  const box = $('a-badges'); if (!box) return;
+  box.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin"></i> লোড হচ্ছে…</div>';
+  let j;
+  try { j = await api('adminBadges'); } catch (e) { box.innerHTML = '<div class="empty">❌ ' + esc(e.message) + '</div>'; return; }
+  ABD.rows = j.products || [];
+  const chip = b => '<span class="pc-badge" style="background:' + b.c + '"><i class="fas ' + b.i + '"></i>' + b.t + '</span>';
+  box.innerHTML = '<div class="card" style="padding:11px">'
+    + '<h3 style="font-size:.92rem;margin-bottom:3px"><i class="fas fa-medal" style="color:#FBBF24"></i> ব্যাজ ও রেটিং</h3>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.7;margin-bottom:9px">পোস্টের <b>ছবির কোণায়</b> যে ব্যাজগুলো দেখাবে সেগুলো বাছুন (একাধিক), প্রোমো ব্যাজ একটি, আর <b>অ্যাডমিন রেটিং</b> দিন — কার্ডে ⭐ আকারে দেখাবে।</div>'
+
+    + '<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px;margin-bottom:9px">'
+    + '<div style="font-size:.72rem;font-weight:700;margin-bottom:5px"><i class="fas fa-list-check" style="color:#34D399"></i> বাছা প্রোডাক্টে বসবে</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px">'
+    + Object.keys(BADGE_KINDS).map(k => { const b = BADGE_KINDS[k]; return '<label data-ab="' + k + '" onclick="abdBadge(&quot;' + k + '&quot;)" style="font-size:.66rem;font-weight:700;border-radius:7px;padding:4px 7px;cursor:pointer;background:rgba(255,255,255,.05);color:#CBD5E1;border:1px solid rgba(255,255,255,.12)"><i class="fas ' + b.i + '"></i> ' + b.t + '</label>'; }).join('')
+    + '</div>'
+    + '<div style="display:flex;gap:5px;margin-bottom:7px">'
+    + '<select id="abd-promo" class="clean-input" style="flex:1;font-size:.74rem"><option value="">প্রোমো ব্যাজ: নেই</option>'
+    + Object.keys(PROMO_BADGES).map(k => '<option value="' + k + '">' + PROMO_BADGES[k].t + '</option>').join('') + '</select>'
+    + '<input id="abd-rating" class="clean-input" type="number" step="0.1" min="0" max="5" placeholder="রেটিং ৪.৮" style="flex:1;font-size:.74rem">'
+    + '<input id="abd-rating-n" class="clean-input" type="number" min="0" placeholder="সংখ্যা" style="width:80px;font-size:.74rem"></div>'
+    + '<div style="display:flex;gap:5px">'
+    + '<button class="action-btn btn-success" style="flex:2;padding:9px;font-size:.78rem" onclick="abdApply()"><i class="fas fa-check"></i> বাছা <span id="abd-count">০</span>টিতে বসান</button>'
+    + '<button class="action-btn btn-secondary" style="flex:1;padding:9px;font-size:.74rem" onclick="abdClear()" title="বাছা প্রোডাক্টের সব ব্যাজ ও রেটিং মুছবে"><i class="fas fa-eraser"></i> সব মুছুন</button></div>'
+    + '</div>'
+
+    + '<div style="display:flex;gap:5px;margin-bottom:8px"><input id="abd-q" class="clean-input" placeholder="প্রোডাক্টের নাম দিয়ে খুঁজুন" oninput="ABD.q=this.value;abdPaint()" style="flex:1;font-size:.76rem">'
+    + '<button class="action-btn btn-secondary" style="padding:8px 11px" onclick="ABD.sel={};abdPaint()"><i class="fas fa-rotate-left"></i> বাছাই বাতিল</button></div>'
+    + '<div id="abd-list"></div>'
+    + '</div>';
+  abdPaint();
+  /* ব্যাজ গণনা */
+  const cnt = j.counts || {};
+  const html2 = Object.keys(BADGE_KINDS).map(k => cnt[k] ? chip(BADGE_KINDS[k]) + ' <span style="font-size:.64rem;color:#9CA3AF">' + cnt[k] + 'টি</span>' : '').filter(Boolean).join(' &nbsp; ');
+  if (html2) box.querySelector('.card').insertAdjacentHTML('beforeend', '<div style="margin-top:9px;font-size:.66rem;color:#9CA3AF;line-height:1.9">' + html2 + '</div>');
+}
+window.admBadgesPanel = admBadgesPanel;
+
+function abdBadge(k) {
+  const i = ABD.badges.indexOf(k);
+  if (i === -1) ABD.badges.push(k); else ABD.badges.splice(i, 1);
+  const el = document.querySelector('[data-ab="' + k + '"]');
+  if (el) {
+    const b = BADGE_KINDS[k]; const on = ABD.badges.indexOf(k) !== -1;
+    el.style.background = on ? b.c : 'rgba(255,255,255,.05)';
+    el.style.color = on ? '#fff' : '#CBD5E1';
+    el.style.border = '1px solid ' + (on ? b.c : 'rgba(255,255,255,.12)');
+  }
+}
+window.abdBadge = abdBadge;
+
+function abdPaint() {
+  const list = $('abd-list'); if (!list) return;
+  const q = (ABD.q || '').toLowerCase();
+  const rows = ABD.rows.filter(r => !q || String(r.title).toLowerCase().indexOf(q) !== -1);
+  const n = Object.keys(ABD.sel).length;
+  const cEl = $('abd-count'); if (cEl) cEl.textContent = n < 10 ? ['০','১','২','৩','৪','৫','৬','৭','৮','৯'][n] || n : n;
+  list.innerHTML = rows.length ? rows.slice(0, 120).map(r => {
+    const on = !!ABD.sel[r.id];
+    const bv = BADGEV(r);
+    return '<label style="display:flex;gap:7px;align-items:center;background:' + (on ? 'rgba(16,185,129,.1)' : '#0F172A') + ';border:1px solid ' + (on ? 'rgba(16,185,129,.45)' : 'rgba(255,255,255,.07)') + ';border-radius:9px;padding:7px;margin-bottom:5px;cursor:pointer">'
+      + '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="ABD.sel[&quot;' + r.id + '&quot;]=this.checked;abdPaint()">'
+      + (r.thumb ? '<img src="' + esc(r.thumb) + '" style="width:34px;height:34px;border-radius:7px;object-fit:cover">' : '<div style="width:34px;height:34px;border-radius:7px;background:#1E293B"></div>')
+      + '<div style="flex:1;min-width:0"><div style="font-size:.76rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title) + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:3px">'
+      + ((bv.kinds || []).map(b => '<span class="pc-badge" style="background:' + b.c + '"><i class="fas ' + b.i + '"></i>' + b.t + '</span>').join(''))
+      + (bv.promo ? '<span class="pc-badge" style="background:' + bv.promo.c + '"><i class="fas ' + bv.promo.i + '"></i>' + bv.promo.t + '</span>' : '')
+      + (bv.rating ? '<span class="pc-rating"><i class="fas fa-star"></i>' + bv.rating.stars + (bv.rating.count ? ' <span class="cnt">(' + bv.rating.count + ')</span>' : '') + '</span>' : '')
+      + '</div></div></li></label>';
+  }).join('') : '<div class="empty">প্রোডাক্ট নেই</div>';
+}
+window.abdPaint = abdPaint;
+
+async function abdApply() {
+  const ids = Object.keys(ABD.sel).filter(k => ABD.sel[k]);
+  if (!ids.length) return toast('আগে প্রোডাক্ট বাছুন', 3000);
+  const payload = { ids };
+  if (ABD.badges.length) payload.badges = ABD.badges;
+  const promo = ($('abd-promo') || {}).value || '';
+  const rating = ($('abd-rating') || {}).value || '';
+  if (promo) payload.promoBadge = promo;
+  if (rating !== '') payload.adminRating = rating;
+  const rn = ($('abd-rating-n') || {}).value || '';
+  if (rn !== '') payload.adminRatingCount = rn;
+  try {
+    const j = await api('adminBadgeSet', payload);
+    toast('✅ ' + j.done + 'টি প্রোডাক্টে বসানো হয়েছে', 4000);
+    ABD.sel = {}; ABD.badges = [];
+    await loadStore(); renderProducts(S.products, 'product-list'); renderTopSelling();
+    admBadgesPanel();
+  } catch (e) { toast('❌ ' + e.message, 4500); }
+}
+window.abdApply = abdApply;
+async function abdClear() {
+  const ids = Object.keys(ABD.sel).filter(k => ABD.sel[k]);
+  if (!ids.length) return toast('আগে প্রোডাক্ট বাছুন', 3000);
+  if (!confirm(ids.length + 'টি প্রোডাক্টের সব ব্যাজ ও রেটিং মুছে ফেলবেন?')) return;
+  try { await api('adminBadgeSet', { ids, clear: true }); toast('✅ মোছা হয়েছে', 3000); ABD.sel = {}; admBadgesPanel(); await loadStore(); }
+  catch (e) { toast('❌ ' + e.message, 4000); }
+}
+window.abdClear = abdClear;
 
 /* ══════════════════ 📥 SMM প্যাকেজ ইমপোর্ট (techsmm স্টাইল) ══════════════════ */
 let SMI = { rows: [], text: '', source: 'techsmm', sel: {}, margin: 40, rate: 110 };
