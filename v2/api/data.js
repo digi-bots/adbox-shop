@@ -2853,11 +2853,23 @@ async function smmCatalogList(uid, body) {
       min: x.m || 10, max: x.x || 10000,
       deliveryTime: x.t || '', categoryId: String(x.c),
       group: x.k || 'other', groupLabel: (SMM_GROUPS[x.k || 'other'] || {}).b || '',
+      description: x.d || '',
+      image: x.im || '',
+      /* প্যাকেজ: [মিন, ম্যাক্স, ৳ মোট] — দাম আগেই যাচাই করা, লাভ% বদলালে সমানুপাতিক */
+      packages: (x.pk || []).map(pk => {
+        const base = pk[2] || 0;
+        const price = Math.max(1, Math.round(base * (1 + num((cfg && cfg.smmMargin) || 0) / 100)));
+        return { qty: pk[0], min: pk[0], max: pk[1], price: price, per1000: Math.max(1, Math.round(price * 1000 / Math.max(1, pk[0]))) };
+      }),
     };
   });
-  if (sort === 'cheap') out.sort((a, b) => a.price - b.price);
-  else if (sort === 'popular') out.sort((a, b) => (b.max || 0) - (a.max || 0));
-  else out.sort((a, b) => String(a.deliveryTime).length - String(b.deliveryTime).length);
+  /* আগে কাজ অনুযায়ী (follow → like → view …), তারপর বাছা সর্ট */
+  const GORD = { follower: 0, like: 1, view: 2, story: 3, comment: 4, share: 5, member: 6, subscribe: 7,
+    watchtime: 8, live: 9, reaction: 10, vote: 11, review: 12, mention: 13, traffic: 14, other: 20 };
+  const gk = x => GORD[x.group] != null ? GORD[x.group] : 20;
+  if (sort === 'cheap') out.sort((a, b) => gk(a) - gk(b) || a.price - b.price);
+  else if (sort === 'popular') out.sort((a, b) => gk(a) - gk(b) || (b.max || 0) - (a.max || 0));
+  else out.sort((a, b) => gk(a) - gk(b) || String(a.deliveryTime).length - String(b.deliveryTime).length);
   const cat = ((smmCatalogIndexSync() || {}).categories || []).find(c => String(c.id) === String(catId)) || {};
   return {
     ok: true, category: { id: String(catId), name: cat.name || '', platform: cat.p || '' },
@@ -2865,18 +2877,34 @@ async function smmCatalogList(uid, body) {
     services: out.slice(0, 200),
   };
 }
+/* ক্যাটালগ কতটা লাইভ হয়েছে (অ্যাডমিন প্রগ্রেস বার) */
+async function smmCatalogStats(uid) {
+  const idx = smmCatalogIndexSync() || { total: 0, categories: [] };
+  const all = listOf(await db.get('smm_services').catch(() => null));
+  const live = all.filter(x => x.catalogId).length;
+  const byPlat = {};
+  all.forEach(x => { if (x.catalogId) byPlat[x.catalogPlatform || x.platform] = (byPlat[x.catalogPlatform || x.platform] || 0) + 1; });
+  return { ok: true, total: idx.total || 0, live: live, remaining: Math.max(0, (idx.total || 0) - live),
+    percent: idx.total ? Math.round(live * 100 / idx.total) : 0, byPlatform: byPlat, totalServices: all.length };
+}
+
 /* অ্যাডমিন: বাছা ক্যাটাগরি (বা সব) লাইভ SMM সার্ভিসে বসানো */
 async function smmCatalogSync(uid, body) {
   const cfg = await cfgGet();
   const catIds = Array.isArray(body.categories) ? body.categories.map(String) : [];
   const plat = clean(body.platform, 30);
-  const limit = Math.min(2000, Math.max(1, parseInt(body.limit || 500, 10) || 500));
+  const all = body.all === true || String(body.all) === 'true';
+  /* ⚠️ এখানে সীমা নেই — সব সার্ভিস (৫০০০+) এক চাপে বসে, তাই Math.min(max) নয় */
+  const limit = all ? 20000 : Math.min(6000, Math.max(1, parseInt(body.limit || 500, 10) || 500));
   const idx = smmCatalogIndexSync();
   if (!idx) return { error: 'ক্যাটালগ ফাইল পাওয়া যায়নি (api/smm-catalog)' };
 
   let picked = [];
   if (catIds.length) {
     catIds.forEach(cid => { picked = picked.concat(smmCatServices(cid).slice(0, 40)); });
+  } else if (all) {
+    /* পুরো ক্যাটালগ — প্রতিটি সার্ভিস, প্রতিটি প্যাকেজ সহ */
+    picked = (idx.categories || []).reduce((acc, c) => acc.concat(smmBucketSync(c.b).filter(x => String(x.c) === String(c.id))), []);
   } else {
     const cats = (idx.categories || []).filter(c => !plat || c.p === plat).slice(0, 400);
     for (const c of cats) {
@@ -2888,28 +2916,35 @@ async function smmCatalogSync(uid, body) {
   if (!picked.length) return { error: 'কোনো সার্ভিস বাছা হয়নি' };
 
   const exist = listOf(await db.get('smm_services').catch(() => null));
-  const existKeys = new Set(exist.map(e => String(e.catalogId || '') + '|' + normTitle(e.name)));
+  /* ডুপ্লিকেট চেনা: catalogId + নাম (ক্যাটালগে পুরো নাম, DB-তে ১২০ অক্ষরে কাটা — তাই শুরুটা মিলিয়ে দেখি) */
+  const _key = (cid, name) => String(cid || '') + '|' + normTitle(name).slice(0, 90);
+  const existKeys = new Set(exist.map(e => _key(e.catalogId, e.name)));
+  const catName = {};
+  (idx.categories || []).forEach(c => { catName[String(c.id)] = c.name; });
   let added = 0, skipped = 0;
   for (const x of picked) {
-    const k = String(x.e) + '|' + normTitle(x.n);
+    const k = _key(x.e, x.n);
     if (existKeys.has(k)) { skipped++; continue; }
-    const price = smmPrice(x.r, cfg);
-    const packages = [{ qty: Math.max(1, x.m || 100), price }, { qty: Math.max(x.m || 100, x.x || 1000), price: Math.max(price, Math.round(price * ((x.x || 1000) / Math.max(1, x.m || 100)) * 0.9)) }];
-    if (packages[1].qty <= packages[0].qty) packages.pop();
+    /* প্যাকেজ: ক্যাটালগের নিজের ধাপ (মিন → ম্যাক্স), প্রতিটির টাকার দাম */
+    let packages = (x.pk || []).map(pk => ({ qty: pk[0], max: pk[1], price: Math.max(1, Math.round((pk[2] || 0) * (1 + num((cfg && cfg.smmMargin) || 0) / 100))) }));
+    if (!packages.length) packages = [{ qty: Math.max(1, x.m || 100), price: Math.max(1, Math.round(smmPrice(x.r, cfg) * Math.max(1, x.m || 100) / 1000)) }];
     await db.push('smm_services', {
       name: String(x.n).slice(0, 120), platform: x.p, kind: x.k,
-      description: String(x.n).slice(0, 200), packages,
-      minQty: packages[0].qty, maxQty: packages[packages.length - 1].qty,
-      deliveryTime: x.t || '০–২৪ ঘণ্টা', warrantyLabel: '', startCount: 0,
+      description: (x.d ? String(x.d).slice(0, 180) + ' · ' : '') + (catName[String(x.c)] || ''),
+      image: x.im || '',
+      packages, minQty: packages[0].qty, maxQty: x.x || packages[packages.length - 1].qty,
+      pricePerUnit: Math.max(0.0001, Math.round((smmPrice(x.r, cfg) / 1000) * 10000) / 10000),
+      deliveryTime: x.t || '0-24 hours', warrantyLabel: '', startCount: 0,
       isPublic: true, askTarget: true, status: 'active',
-      catalogId: x.e, catalogCat: x.c, rateUsd: num(x.r),
+      catalogId: x.e, catalogCat: x.c, catalogGroup: x.k, catalogPlatform: x.p, rateUsd: num(x.r),
       costMultiplier: 1 + num((cfg && cfg.smmMargin) || 0) / 100, costRate: num((cfg && cfg.smmRate) || 110),
       importedFrom: 'techsmm', createdAt: now(), updatedAt: now(),
     });
     existKeys.add(k); added++;
   }
-  await audit(uid, 'smmCatalogSync', { added, skipped, platform: plat || 'all', cats: catIds.length });
-  return { ok: true, added, skipped, total: picked.length };
+  await audit(uid, 'smmCatalogSync', { added, skipped, platform: plat || 'all', cats: catIds.length, all: all });
+  const stats = await smmCatalogStats(uid);
+  return { ok: true, added, skipped, total: picked.length, live: stats.live, catalogTotal: stats.total, percent: stats.percent };
 }
 /* ক্যাটালগের সার্ভিস থেকে সরাসরি অর্ডার (সার্ভিসটা প্রথমে নিজের SMM তালিকায় বসে, তারপর সাধারণ smmOrder) */
 async function smmOrderFromCatalog(uid, body) {
@@ -2935,7 +2970,8 @@ async function smmOrderFromCatalog(uid, body) {
     const id = await db.push('smm_services', {
       name: String(found.n).slice(0, 120), platform: found.p, kind: found.k,
       description: String(found.n).slice(0, 200),
-      packages: [{ qty: minQ, price }], minQty: minQ, maxQty: found.x || minQ * 10,
+      packages: (found.pk || []).map(pk => ({ qty: pk[0], max: pk[1], price: Math.max(1, Math.round((pk[2] || 0) * (1 + num((cfg && cfg.smmMargin) || 0) / 100))) })),
+      image: found.im || '', minQty: minQ, maxQty: found.x || minQ * 10,
       pricePerUnit: Math.max(0.01, Math.round((price / minQ) * 10000) / 10000),
       deliveryTime: found.t || '০–২৪ ঘণ্টা', isPublic: true, askTarget: true, status: 'active',
       catalogId: extId, catalogCat: found.c, rateUsd: num(found.r),
@@ -4792,6 +4828,7 @@ module.exports = async (req, res) => {
       case 'smmCatalogCats': return out(res, await smmCatalogCats(uid, body));
       case 'smmCatalogList': return out(res, await smmCatalogList(uid, body));
       case 'smmOrderCatalog': return out(res, await smmOrderFromCatalog(uid, body));
+      case 'smmCatalogStats': return out(res, await smmCatalogStats(uid));
       case 'adminSmmCatalogSync': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmCatalogSync(uid, body)); }
       case 'adminSmmPricing': { if (!isAdminUser) return L.fail(res, 'শুধু অ্যাডমিন', 403); return out(res, await smmCatalogPricing(uid, body)); }
       /* 🤖 টেলিগ্রাম বট/অ্যাপ বিল্ড */

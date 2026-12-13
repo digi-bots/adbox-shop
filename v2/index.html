@@ -353,6 +353,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
   <h2>এই স্টোর টেলিগ্রাম মিনি অ্যাপে চলে</h2>
   <p>বাইরের ব্রাউজারে স্টোর খোলা যায় না। নিচের বাটনে চেপে টেলিগ্রামে খুলুন।</p>
   <a class="action-btn btn-primary" style="background:#229ED9;text-decoration:none;padding:13px 22px" href="https://t.me/adboxshopbot">✈️ টেলিগ্রামে খুলুন</a>
+  <button class="action-btn btn-secondary" style="margin-top:9px;padding:9px 16px;font-size:.78rem;background:rgba(56,189,248,.15);border-color:rgba(56,189,248,.5);color:#7DD3FC" title="ভাষা বদলান / Change language" onclick="setLang(LANG==='en'?'bn':'en')"><i class="fas fa-language"></i> <span class="lang-gate">ENG / বাং</span></button>
 </div>
 
 <!-- ═══ ত্রুটি ═══ -->
@@ -2103,6 +2104,15 @@ function smmBrowseBack() {
 }
 window.smmBrowseBack = smmBrowseBack;
 
+/* বড় সংখ্যা সংক্ষেপে: 100000 → 100k, 1000000 → 1M */
+function smmQty(n) {
+  n = parseInt(n || 0, 10);
+  if (n >= 1000000) return (Math.round(n / 100000) / 10) + 'M';
+  if (n >= 1000) return Math.round(n / 1000) + 'k';
+  return String(n);
+}
+window.smmQty = smmQty;
+
 function smmPaintServices() {
   const host = (SMMB._drawer ? $('smm-cat-body') : $('smm-browse')); if (!host) return;
   const pl = SMMP[SMMB.platform] || SMMP.other;
@@ -2117,20 +2127,32 @@ function smmPaintServices() {
         if (x.rate > 0 && x.rate < 0.05) return ''; /* প্যানেলের টেস্ট/সস্তা রেট বাদ */
         return '<div style="background:#0F172A;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:9px;margin-bottom:6px">'
           + '<div style="display:flex;gap:6px;align-items:flex-start">'
-          + '<i class="fab ' + pk.i + '" style="color:' + pk.c + ';margin-top:3px"></i>'
+          + (x.image
+              ? '<img src="' + esc(x.image) + '" alt="" loading="lazy" style="width:34px;height:34px;border-radius:9px;background:#0B1220;border:1px solid rgba(255,255,255,.08);object-fit:cover;flex:none">'
+              : '<div style="width:34px;height:34px;border-radius:9px;background:' + pk.c + '22;display:grid;place-items:center;flex:none"><i class="fab ' + pk.i + '" style="color:' + pk.c + '"></i></div>')
           + '<div style="flex:1;min-width:0"><div style="font-size:.74rem;font-weight:600;color:#E5E7EB;line-height:1.4">' + esc(x.name) + '</div>'
           + '<div style="font-size:.6rem;color:#9CA3AF;margin-top:2px">' + esc(x.kindLabel) + (x.deliveryTime ? ' · ' + esc(x.deliveryTime) : '') + ' · ' + x.min + '–' + x.max + '</div></div>'
           + '<div style="text-align:right;flex:none"><div style="font-size:.86rem;font-weight:800;color:#34D399">৳' + x.price + '</div>'
-          + '<div style="font-size:.56rem;color:#64748B">প্রতি ১০০০</div></div></div>'
-          + '<button class="action-btn btn-primary" style="width:100%;padding:7px;font-size:.72rem;margin-top:7px" onclick="smmOrderCatalog(\'' + x.id + '\')"><i class="fas fa-cart-plus"></i> অর্ডার করুন</button></div>';
+          + '<div style="font-size:.56rem;color:#64748B">' + (LANG === 'en' ? 'per 1000' : 'প্রতি ১০০০') + '</div></div></div>'
+          + ((x.packages || []).length
+            ? '<div style="display:flex;gap:5px;overflow-x:auto;margin-top:7px;padding-bottom:2px">'
+              + x.packages.slice(0, 4).map((pp, i2) => '<button onclick="smmOrderCatalog(\'' + x.id + '\',' + i2 + ')" style="flex:none;background:' + (i2 === 0 ? 'rgba(52,211,153,.14)' : 'rgba(255,255,255,.05)') + ';border:1px solid ' + (i2 === 0 ? 'rgba(52,211,153,.45)' : 'rgba(255,255,255,.12)') + ';border-radius:8px;padding:5px 8px;cursor:pointer;text-align:left">'
+                + '<div style="font-size:.62rem;color:#CBD5E1">' + smmQty(pp.qty) + (pp.max && pp.max > pp.qty ? '–' + smmQty(pp.max) : '') + ' ' + (LANG === 'en' ? 'pcs' : 'টি') + '</div>'
+                + '<div style="font-size:.68rem;font-weight:800;color:#34D399">৳' + pp.price + '</div></button>').join('')
+              + '</div>'
+            : '')
+          + (x.description ? '<div style="font-size:.6rem;color:#64748B;line-height:1.5;margin-top:6px">' + esc(String(x.description).slice(0, 110)) + '</div>' : '')
+          + '<button class="action-btn btn-primary" style="width:100%;padding:7px;font-size:.72rem;margin-top:7px" onclick="smmOrderCatalog(\'' + x.id + '\')"><i class="fas fa-cart-plus"></i> ' + (LANG === 'en' ? 'Order now' : 'অর্ডার করুন') + '</button></div>';
       }).join('') : '<div class="empty">কোনো সার্ভিস পাওয়া যায়নি — অন্য শব্দে খুঁজুন</div>');
 }
 window.smmPaintServices = smmPaintServices;
 
 /* ক্যাটালগের সার্ভিসে অর্ডার — আগে নিজের তালিকায় যোগ (দাম ঠিক করে), তারপর অর্ডার ফর্ম */
-function smmOrderCatalog(extId) {
+function smmOrderCatalog(extId, pi) {
   const x = (SMMB.services || []).find(v => String(v.id) === String(extId));
   if (!x) return toast('সার্ভিস পাওয়া যায়নি', 3000);
+  const chosen = (pi != null && x.packages && x.packages[pi]) ? x.packages[pi] : null;
+  const startQty = chosen ? chosen.qty : (x.min || 100);
   const host = (SMMB._drawer ? $('smm-cat-body') : $('smm-browse')); if (!host) return;
   const tgt = (((SMMDATA || {}).targetFields || {})[x.platform] || [{ k: 'profileUrl', l: 'প্রোফাইল / পেজ লিংক' }])[0] || { k: 'profileUrl', l: 'লিংক' };
   const pl = SMMP[x.platform] || SMMP.other;
@@ -2139,13 +2161,15 @@ function smmOrderCatalog(extId) {
     + '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">'
     + '<div style="flex:1;min-width:0"><div style="font-size:.78rem;font-weight:700;line-height:1.4">' + esc(x.name) + '</div>'
     + '<div style="font-size:.62rem;color:#9CA3AF;margin-top:3px">' + esc(x.kindLabel || '') + (x.deliveryTime ? ' · ' + esc(x.deliveryTime) : '') + '</div></div>'
-    + '<div style="text-align:right"><div style="font-size:.9rem;font-weight:800;color:#34D399" id="smc-total">৳' + Math.round(x.price * (x.min || 1000) / 1000) + '</div>'
+    + '<div style="text-align:right"><div style="font-size:.9rem;font-weight:800;color:#34D399" id="smc-total">৳' + Math.max(1, Math.round(x.price * startQty / 1000)) + '</div>'
     + '<div style="font-size:.56rem;color:#64748B">মোট</div></div></div>'
     + '<label style="font-size:.68rem;color:#9CA3AF;display:block;margin-top:9px"><i class="fas fa-link"></i> ' + esc(tgt.l) + ' *</label>'
     + '<input id="smc-target" class="clean-input" placeholder="https://…" style="font-size:.76rem;padding:8px" inputmode="url">'
     + '<label style="font-size:.68rem;color:#9CA3AF;display:block;margin-top:7px"><i class="fas fa-hashtag"></i> পরিমাণ (' + (x.min || 100) + '–' + (x.max || 0) + ')</label>'
-    + '<input id="smc-qty" class="clean-input" type="number" min="' + (x.min || 1) + '" max="' + (x.max || 1000000) + '" value="' + (x.min || 100) + '" style="font-size:.76rem;padding:8px">'
-    + '<div id="smc-per" style="font-size:.62rem;color:#7DD3FC;margin-top:4px">প্রতি ১০০০ = ৳' + x.price + ' (৳' + (Math.round(10000 * x.price / 1000) / 10000) + ' প্রতি ১টি)</div>'
+    + '<input id="smc-qty" class="clean-input" type="number" min="' + (x.min || 1) + '" max="' + (x.max || 1000000) + '" value="' + startQty + '" style="font-size:.76rem;padding:8px">'
+    + '<div id="smc-per" style="font-size:.62rem;color:#7DD3FC;margin-top:4px">' + (LANG === 'en'
+      ? 'per 1000 = ৳' + x.price + ' (৳' + (Math.round(10000 * x.price / 1000) / 10000) + ' per unit)'
+      : 'প্রতি ১০০০ = ৳' + x.price + ' (৳' + (Math.round(10000 * x.price / 1000) / 10000) + ' প্রতি ১টি)') + '</div>'
     + '<label style="font-size:.68rem;color:#9CA3AF;display:block;margin-top:7px"><i class="fas fa-note-sticky"></i> নোট (ঐচ্ছিক)</label>'
     + '<input id="smc-note" class="clean-input" placeholder="বিশেষ নির্দেশনা" style="font-size:.76rem;padding:8px">'
     + '<div style="font-size:.66rem;color:#FBBF24;margin-top:8px;line-height:1.6"><i class="fas fa-wallet"></i> ওয়ালেট থেকে কাটবে · অন্য পেমেন্ট নেই</div>'
@@ -6474,6 +6498,8 @@ function setLang(l) {
   try { localStorage.setItem('adboxLang', LANG); } catch (e) {}
   const b = document.getElementById('lang-btn');
   if (b) b.innerHTML = '<i class="fas fa-language"></i> ' + (LANG === 'en' ? 'ENG' : 'বাং');
+  const gb = document.querySelector('#gate-outside .lang-gate');
+  if (gb) gb.textContent = LANG === 'en' ? 'বাং / ENG' : 'ENG / বাং';
   if (typeof toast === 'function') toast(LANG === 'en' ? 'Language: English' : 'ভাষা: বাংলা', 'success');
   if (LANG === 'en') { i18nApply(); i18nWatch(); }
   else location.reload();
@@ -6536,7 +6562,7 @@ async function smmAdmCatalog() {
     + '</div>'
     + '<div class="premium-card" style="padding:10px">'
     + '<h3 style="font-size:.85rem;color:#F9A8D4;margin:0 0 6px"><i class="fas fa-bolt"></i> ক্যাটালগ লাইভ করুন</h3>'
-    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:8px">মোট <b style="color:#93C5FD">' + (j.total || 0) + '</b>টি সার্ভিস / <b style="color:#93C5FD">' + (j.categoryCount || 0) + '</b>টি ক্যাটাগরি নিজের তালিকায় ঢুকেছে (গ্রাহক এখনই অর্ডার করতে পারে)। চাইলে নিচ থেকে আলাদা করে লাইভ করতে পারেন।</div>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:8px">ক্যাটালগে আছে <b style="color:#93C5FD">' + (j.total || 0) + '</b>টি সার্ভিস / <b style="color:#93C5FD">' + (j.categoryCount || 0) + '</b>টি ক্যাটাগরি। গ্রাহক এখনই সবগুলো দেখে অর্ডার করতে পারে — চাইলে নিচ থেকে আলাদা করে নিজের তালিকায় বসাতে পারেন।</div>'
     + '<label style="font-size:.68rem;color:#9CA3AF"><i class="fas fa-mobile-screen"></i> প্ল্যাটফর্ম</label>'
     + '<select id="sc-plat" class="clean-input" style="padding:8px;font-size:.8rem;margin-bottom:6px">'
     + '<option value="">সব প্ল্যাটফর্ম</option>'
@@ -6547,7 +6573,16 @@ async function smmAdmCatalog() {
     + '<input id="sc-limit" class="clean-input" type="number" min="1" max="3000" value="50" style="padding:8px;font-size:.8rem"></div>'
     + '<div style="flex:1;display:flex;align-items:flex-end"><button class="action-btn btn-secondary" style="width:100%;padding:9px;font-size:.8rem" onclick="smmAdmLive()"><i class="fas fa-cloud-arrow-down"></i> লাইভ করুন</button></div></div>'
     + '<div id="sc-out" style="font-size:.72rem;color:#A7F3D0;margin-top:7px"></div>'
+    + '</div>'
+    + '<div class="premium-card" style="padding:10px;margin-top:9px;border-color:rgba(52,211,153,.35)">'
+    + '<h3 style="font-size:.85rem;color:#6EE7B7;margin:0 0 6px"><i class="fas fa-rocket"></i> সব ক্যাটাগরি + সব প্যাকেজ এক চাপে লাইভ</h3>'
+    + '<div style="font-size:.7rem;color:#9CA3AF;line-height:1.6;margin-bottom:8px">প্রতিটি ক্যাটাগরির প্রতিটি সার্ভিস, প্রতিটি প্যাকেজসহ গ্রাহকের তালিকায় বসবে। ডুপ্লিকেট কখনো হবে না — যা আগেই আছে বাদ পড়বে।</div>'
+    + '<div id="sc-stats" style="font-size:.72rem;color:#CBD5E1;margin-bottom:7px">লোড হচ্ছে…</div>'
+    + '<div style="height:9px;background:rgba(255,255,255,.07);border-radius:6px;overflow:hidden;margin-bottom:8px"><div id="sc-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#34D399,#22D3EE);transition:width .4s"></div></div>'
+    + '<button class="action-btn" style="width:100%;padding:10px;font-size:.82rem;background:linear-gradient(135deg,#059669,#0EA5E9);border:none;color:#fff" onclick="smmAdmLiveAll()"><i class="fas fa-bolt"></i> সব সার্ভিস + প্যাকেজ লাইভ করুন</button>'
+    + '<div id="sc-all-out" style="font-size:.72rem;color:#A7F3D0;margin-top:7px"></div>'
     + '</div>';
+  smmAdmStats();
 }
 window.smmAdmCatalog = smmAdmCatalog;
 
@@ -6561,6 +6596,34 @@ async function smmAdmSavePrice() {
   } catch (e) { toast('❌ ' + e.message, 'error'); }
 }
 window.smmAdmSavePrice = smmAdmSavePrice;
+
+async function smmAdmStats() {
+  const box = $('sc-stats'); if (!box) return;
+  try {
+    const j = await api('smmCatalogStats', {});
+    box.innerHTML = '<b style="color:#93C5FD">' + (j.total || 0) + '</b> সার্ভিসের মধ্যে <b style="color:#34D399">' + (j.live || 0) + '</b>টি লাইভ · বাকি <b style="color:#FBBF24">' + (j.remaining || 0) + '</b>টি';
+    const bar = $('sc-bar'); if (bar) bar.style.width = Math.min(100, j.percent || 0) + '%';
+    return j;
+  } catch (e) { box.textContent = '❌ ' + e.message; return null; }
+}
+window.smmAdmStats = smmAdmStats;
+
+async function smmAdmLiveAll() {
+  const out = $('sc-all-out'); if (!out) return;
+  if (ASCAT.busy) return toast(LANG === 'en' ? 'Please wait — working' : 'একটু অপেক্ষা করুন — চলছে', 'error');
+  ASCAT.busy = true;
+  out.innerHTML = '<i class="fas fa-spinner fa-spin"></i> সব সার্ভিস + প্যাকেজ বসানো হচ্ছে… (এক-দুই মিনিট লাগতে পারে)';
+  try {
+    const j = await api('adminSmmCatalogSync', { all: true, limit: 6000 });
+    out.innerHTML = '✅ ' + (j.added || 0) + 'টি নতুন সার্ভিস লাইভ'
+      + (j.skipped ? ' · ' + j.skipped + 'টি আগেই ছিল' : '')
+      + ' · এখন মোট ' + (j.live || 0) + '/' + (j.catalogTotal || 0) + ' (' + (j.percent || 0) + '%)';
+    toast('✅ ' + (j.added || 0) + ' ' + (LANG === 'en' ? 'services are live' : 'টি সার্ভিস লাইভ হয়েছে'), 'success');
+    smmAdmStats();
+  } catch (e) { out.innerHTML = '❌ ' + esc(e.message); toast('❌ ' + e.message, 'error'); }
+  ASCAT.busy = false;
+}
+window.smmAdmLiveAll = smmAdmLiveAll;
 
 async function smmAdmLive() {
   const out = $('sc-out'); if (!out) return;
