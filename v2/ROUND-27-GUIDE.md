@@ -45,6 +45,16 @@ Direct/manual payment UI এবং API support অক্ষত আছে। ব�
 
 Guide এবং order confirmation এখন instant link delivery ও admin-processed delivery-কে আলাদা করে। Manual/service order-এ user-কে `My Orders` ও Telegram দেখতে বলা হয়; instant delivery ধরে নেওয়া হয় না।
 
+## Digital Products category: package আলাদা করে দেখা
+
+- `All` view আগের মতো compact থাকে—সব category group-সহ product card, package count ও starting price দেখায়।
+- নির্দিষ্ট category (যেমন **Subscriptions**) চাপলে শুধু সেই category-র product cards থাকে।
+- প্রতিটি product card-এর ভেতরে তার package/plan-গুলো আলাদা clickable row-তে দেখায়—label ও price পাশাপাশি; পাশের product-এর plan-এর সঙ্গে মিশে যায় না।
+- কোনো plan row চাপলে product details modal খুলে ঠিক সেই package আগে থেকেই selected থাকে; সেখান থেকে details দেখে order করা যায়।
+- ENG mode-এ package label-ও English; BAN mode-এ Bengali। Section-এ jump/scroll করার পর category heading ও product group header fixed header-এর আড়ালে যায় না।
+
+উদাহরণ: **Subscriptions**-এ ৭টি আলাদা product card এবং মোট ১৬টি plan row দেখা যায়। Netflix-এর ১/৩/৬ মাসের plan Netflix card-এই থাকে; Spotify/YouTube/Canva-র plan তাদের নিজস্ব card-এ থাকে।
+
 ## ३. Homepage: admin-starred Top Products
 
 - Admin → **Products**-এ প্রতিটি product row-তে ⭐ toggle আছে।
@@ -66,12 +76,12 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 ## ५. সংশ্লিষ্ট ফাইল
 
-- [[index.html]] — homepage section, admin star button, wallet checkout note, low-balance deposit route, welcome copy ও language-aware heading।
+- [[index.html]] — homepage section, admin star button, wallet checkout note, low-balance deposit route, category-wise package rows, direct package preselection, English/BAN labels ও welcome copy।
 - [[api/data.js]] — public top-product fields, permission-checked/audited `adminSetTopProduct`, wallet/manual buy behavior ও order wait notes।
 - [[api/tg.js]] — `/start` welcome copy এবং ৮-ভাগের `/guide`।
 - `/home/user/work/mock.js` — `adminSetTopProduct` mock ও local static assets serve করার handler।
-- `/home/user/verify/v2-tests.js` — manual এবং wallet checkout, guide, delivery, featured-product API/permission tests।
-- `/home/user/work/shot27.js` — Playwright mock-runtime smoke test।
+- `/home/user/verify/v2-tests.js` — manual এবং wallet checkout, guide, delivery, featured-product API/permission ও package-row tests।
+- `/home/user/work/shot27.js` — Playwright mock-runtime smoke test; selected category-র plan count, ENG/BAN label ও plan-tap selection যাচাই করে।
 
 রাউন্ড ২৬-এর guide [[ROUND-26-GUIDE]] অপরিবর্তিত; catalog-এ থাকা ২৮টি category, ১১২টি product, ১৯৩টি package ও ১৪১টি SVG art-ও এই রাউন্ডে বদলানো হয়নি।
 
@@ -79,13 +89,15 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 - `node --check` — `api/data.js`, `api/tg.js`, test file, mock এবং Playwright script: **pass**।
 - `index.html`-এর inline JavaScript `vm.Script` দিয়ে parse: **pass**।
-- `node /home/user/verify/v2-tests.js`: **714 pass, 0 fail**।
-- `node /home/user/work/shot27.js` — mock browser runtime: **0 console/page/HTTP errors**।
+- `node /home/user/verify/v2-tests.js`: **715 pass, 0 fail**।
+- `node /home/user/work/shot27.js` — mock browser runtime: **0 console/page/HTTP errors**; English package label-এ কোনো Bengali text অবশিষ্ট নেই।
   - ENG home-এ starred products দেখা গেছে; Top Selling sales-sort আলাদা আছে।
   - Manual payment-এর step 1 → step 2 → enabled submit এবং `paymentType: manual` API request দেখা গেছে।
   - Wallet কম থাকলে deposit modal-এ ৳890 shortage suggestion; balance থাকলে `paymentType: wallet` request দেখা গেছে।
   - Admin star toggle-এ API flag বদলেছে এবং product homepage list-এ এসেছে।
-  - BAN mode-এ Top Products heading/caption বাংলায় এসেছে।
+  - BAN mode-এ Top Products heading/caption এবং package label বাংলায় এসেছে।
+  - Subscriptions filter-এ ৭টি product card/১৬টি পৃথক package row; প্রথম plan চাপলে modal-এ সেই plan preselected হয়েছে।
+  - Category pick-এর পর category heading fixed header-এর আড়ালে ঢাকেনি।
 
 ### Runtime screenshots
 
@@ -99,6 +111,10 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 ![[round-27-screens/v2-275-home-top-products-bn.png]]
 
+![[round-27-screens/v2-276-category-packages-separated.png]]
+
+![[round-27-screens/v2-277-category-packages-separated-bn.png]]
+
 ## ७. Release files
 
 - Source project: `adbox-v2/`
@@ -107,4 +123,4 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 ## ८. Rollback
 
-শুধু রাউন্ড ২৭-এর homepage block/renderer, star control/API এবং নতুন welcome/guide/checkout copy revert করলেই হবে। Wallet purchase, manual checkout, delivery queue, catalog ও আগের round-এর behavior অক্ষত রাখতে হবে।
+শুধু রাউন্ড ২৭-এর homepage block/renderer, star control/API, selected-category package-row renderer/label helper এবং নতুন welcome/guide/checkout copy revert করলেই হবে। Wallet purchase, manual checkout, delivery queue, catalog ও আগের round-এর behavior অক্ষত রাখতে হবে।

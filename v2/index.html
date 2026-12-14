@@ -335,6 +335,12 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 /* ═════ 🛍 স্টোর ক্যাটালগ — ক্যাটাগরি গ্রিড (amma-safe inline styles নয়, ক্লাস) ═════ */
 .storecat-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 9px;scrollbar-width:none}
 .storecat-chips::-webkit-scrollbar{display:none}
+.storecat-plan-list{display:grid;gap:4px;margin-top:8px}
+.storecat-plan{width:100%;display:flex;justify-content:space-between;align-items:center;gap:5px;padding:5px 7px;border:1px solid rgba(56,189,248,.22);border-radius:7px;background:rgba(15,23,42,.58);color:#CBD5E1;font-size:.58rem;text-align:left;cursor:pointer;transition:all .16s}
+.storecat-plan:hover,.storecat-plan:focus-visible{border-color:rgba(56,189,248,.68);background:rgba(14,165,233,.12);outline:none}
+.storecat-plan-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.storecat-plan-price{color:#34D399;font-size:.62rem;white-space:nowrap}
+#storecat-list{scroll-margin-top:105px}
 .storecat-chip{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:700;
   padding:7px 11px;border-radius:20px;border:1px solid rgba(148,163,184,.22);background:rgba(255,255,255,.04);
   color:#CBD5E1;cursor:pointer;transition:all .18s}
@@ -1638,6 +1644,34 @@ function scT(p) { return LANG === 'en' ? (p.titleEn || p.title) : (p.titleBn || 
 function scD(p) { return LANG === 'en' ? (p.descriptionEn || p.description) : (p.descriptionBn || p.description); }
 function scN(c) { return LANG === 'en' ? (c.noteEn || c.note || '') : (c.note || ''); }
 function scCatName(c) { return LANG === 'en' ? c.name : (c.bn || c.name); }
+function scPackLabel(label) {
+  const raw = String(label || '');
+  if (LANG !== 'en') return raw;
+  let t = bnDigits(i18nTr(raw)).replace(/৳/g, 'BDT ');
+  const words = [
+    ['হোস্টিংসহ', 'hosting included'], ['রিভিশনসহ', 'revisions included'], ['নিজের', 'own'],
+    ['ডকুমেন্টেশন', 'documentation'], ['লাইসেন্স', 'license'], ['ইনস্টল', 'install'],
+    ['কনফিগ', 'configuration'], ['সোর্স', 'source'], ['কোড', 'code'], ['ফুল', 'full'],
+    ['সেটআপ', 'setup'], ['কাস্টম', 'custom'], ['লাইট', 'Lite'], ['প্রো', 'Pro'], ['বেসিক', 'Basic'],
+    ['কভার', 'cover'], ['লেটার', 'letter'], ['রেকর্ডেড', 'recorded'], ['কোর্স', 'course'],
+    ['সেশন', 'session'], ['টেমপ্লেট', 'template'], ['শিট', 'sheet'], ['শব্দ', 'word'],
+    ['হাই', 'high'], ['লিমিট', 'limit'], ['অনলাইন', 'Online'], ['রিটেইল', 'Retail'],
+    ['অ্যাকাউন্ট', 'account'], ['বাইন্ড', 'bind'], ['নন-সিঙ্ক', 'non-sync'], ['লাইফটাইম', 'lifetime'],
+    ['স্টার্টার', 'Starter'], ['বিজনেস', 'Business'], ['ডোমেইন', 'domain'], ['প্রিমিয়াম', 'premium'],
+    ['ব্র্যান্ড', 'brand'], ['গাইড', 'guide'], ['পোস্ট', 'post'], ['প্যাক', 'pack'],
+    ['সেট', 'set'], ['মিনিট', 'minute'], ['সেকেন্ড', 'second'], ['ঘণ্টা', 'hour'],
+    ['মাস', 'month'], ['বছর', 'year'], ['দিন', 'day'], ['পিসি', 'PC'], ['পেজ', 'page'],
+    ['সাইট', 'site'], ['বট', 'bot'], ['ফিচার', 'feature'], ['ডিজাইন', 'design'],
+    ['কম্বো', 'combo'], ['কার্ড', 'card'], ['সাপোর্ট', 'support'], ['ইমেইল', 'email'],
+    ['ডলার', 'USD'], ['টি', ''], ['পর্যন্ত', 'up to'],
+  ];
+  words.forEach(([bn, en]) => { t = t.split(bn).join(en); });
+  t = t.replace(/(\d+)\s+minute\s+up to/gi, 'up to $1 minutes');
+  [['month','months'],['year','years'],['day','days'],['hour','hours'],['minute','minutes'],['second','seconds'],['post','posts'],['page','pages'],['site','sites'],['bot','bots'],['design','designs'],['set','sets'],['word','words'],['template','templates'],['sheet','sheets'],['card','cards'],['license','licenses'],['pack','packs']].forEach(([one, many]) => {
+    t = t.replace(new RegExp('(\\d+)\\s+' + one + '\\b', 'gi'), (_, n) => n + ' ' + (n === '1' ? one : many));
+  });
+  return t.replace(/\s+/g, ' ').replace(/\s+([+·/])/g, ' $1').trim();
+}
 function minPriceOf(p) {
   const ps = (p.packages || []).map(k => k.price).filter(x => x > 0);
   return ps.length ? Math.min.apply(null, ps) : 0;
@@ -1656,11 +1690,17 @@ function storeCatGrid() {
   if (h) h.innerHTML = '<i class="fas fa-store" style="color:#38BDF8"></i> ' + (LANG === 'en' ? 'Digital Products — Every Category' : 'ডিজিটাল প্রোডাক্ট — সব ক্যাটাগরি');
   const t0 = $('storecat-tot');
   if (t0 && d.totals) t0.innerHTML = d.totals.categories + (LANG === 'en' ? ' categories · ' : ' ক্যাটাগরি · ') + d.totals.products + (LANG === 'en' ? ' products · ' : ' প্রোডাক্ট · ') + d.totals.packages + (LANG === 'en' ? ' packages' : ' প্যাকেজ');
+  const showPackageRows = STORECAT.cat !== 'all';
   const cats = STORECAT.cat === 'all' ? d.categories : d.categories.filter(c => c.id === STORECAT.cat);
   box.innerHTML = cats.map(c => {
     const items = (c.products || []).map(p => {
       const mn = minPriceOf(p);
       const pk = (p.packages || []).length;
+      const planRows = showPackageRows ? (p.packages || []).map((k, i) =>
+        '<button type="button" class="storecat-plan" data-cat="' + esc(c.id) + '" data-key="' + esc(p.key) + '" data-pack="' + i + '" aria-label="' + esc(scT(p) + ' · ' + scPackLabel(k.label) + ' · ' + moneyPlain(k.price)) + '" onclick="event.stopPropagation();openStoreCatPackage(this.dataset.cat,this.dataset.key,Number(this.dataset.pack))">'
+          + '<span class="storecat-plan-label">' + esc(scPackLabel(k.label)) + '</span>'
+          + '<strong class="storecat-plan-price">' + moneyPlain(k.price) + '</strong></button>'
+      ).join('') : '';
       return '<div class="storecat-prod" onclick="openStoreCatProduct(\'' + esc(c.id) + '\',\'' + esc(p.key) + '\')">'
         + '<div class="storecat-art"><img src="' + esc(p.art) + '" alt="' + esc(p.title) + '" loading="lazy"></div>'
         + '<div class="storecat-prod-info">'
@@ -1668,7 +1708,8 @@ function storeCatGrid() {
         + '<div class="storecat-prod-meta"><span><i class="fas fa-layer-group"></i> ' + pk + (LANG === 'en' ? (pk === 1 ? ' package' : ' packages') : 'টি প্যাকেজ') + '</span>'
         + (p.sold ? '<span><i class="fas fa-fire"></i> ' + p.sold + '</span>' : '')
         + '<span><i class="fas fa-star" style="color:#FBBF24"></i> ' + (p.rating || 4.7) + '</span></div>'
-        + '<div class="storecat-from">' + (LANG === 'en' ? 'from ' : 'শুরু ') + '<b>' + moneyPlain(mn) + '</b></div>'
+        + (showPackageRows ? '<div class="storecat-plan-list">' + planRows + '</div>'
+          : '<div class="storecat-from">' + (LANG === 'en' ? 'from ' : 'শুরু ') + '<b>' + moneyPlain(mn) + '</b></div>')
         + '</div></div>';
     }).join('');
     return '<div class="storecat-block" style="--sc:' + esc(c.color || '#38BDF8') + '">'
@@ -1678,6 +1719,7 @@ function storeCatGrid() {
       + storeCatCount(c) + (LANG === 'en' ? ' packages' : ' প্যাকেজ') + '</div></div></div>'
       + '<div class="storecat-grid">' + items + '</div></div>';
   }).join('');
+
 }
 window.storeCatGrid = storeCatGrid;
 
@@ -1726,13 +1768,21 @@ function openStoreCatProduct(catId, key) {
   try { document.body.style.overflow = 'hidden'; } catch (e) {}
 }
 window.openStoreCatProduct = openStoreCatProduct;
+function openStoreCatPackage(catId, key, index) {
+  openStoreCatProduct(catId, key);
+  const count = (SCPICK.p && SCPICK.p.packages || []).length;
+  if (!count) return;
+  const ix = Math.max(0, Math.min(count - 1, parseInt(index, 10) || 0));
+  storeCatPickPack(ix);
+}
+window.openStoreCatPackage = openStoreCatPackage;
 function storeCatPacks() {
   const box = $('scm-packs'); if (!box) return;
   const p = SCPICK.p; if (!p) return;
   box.innerHTML = (p.packages || []).map((k, i) => {
     const off = k.regularPrice > k.price ? Math.round((1 - k.price / k.regularPrice) * 100) : 0;
     return '<div class="scm-pack' + (SCPICK.ci === i ? ' active' : '') + '" onclick="storeCatPickPack(' + i + ')">'
-      + '<div><div class="scm-pack-label">' + esc(k.label) + '</div>'
+      + '<div><div class="scm-pack-label">' + esc(scPackLabel(k.label)) + '</div>'
       + (off ? '<div class="scm-pack-off">' + (LANG === 'en' ? 'save ' : 'সেভ ') + off + '%</div>' : '') + '</div>'
       + '<div class="scm-pack-price">' + moneyPlain(k.price)
       + (k.regularPrice > k.price ? '<s>' + moneyPlain(k.regularPrice) + '</s>' : '') + '</div></div>';
