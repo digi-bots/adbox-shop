@@ -258,6 +258,8 @@ async function publicStore() {
       warrantyLabel: clean(p.warrantyLabel, 40),
       stockTracked: p.stockTracked === true,
       reviewTwoStep: p.reviewTwoStep === true,
+      topProduct: p.topProduct === true,
+      topProductAt: num(p.topProductAt || 0),
       inStock: p.stockTracked === true ? (parseInt(p.stock || 0, 10) > 0) : true,
       deliveryNoteShort: clean(p.deliveryNoteShort, 120),
       seedSource: p.seedSource || '',
@@ -496,8 +498,10 @@ async function buy(uid, body) {
     text: (instant ? '✅ <b>ডেলিভারি প্রস্তুত!</b>' : '🛒 <b>অর্ডার জমা হয়েছে</b>') +
       '\n\n' + (product.title || '') + '\nপরিমাণ: <b>' + cur + price + '</b>' +
       (instant && deliveredData ? '\n\n🔗 <a href="' + deliveredData + '">ডাউনলোড লিংক</a>'
-        : (manualDelivery ? '\n\n⏳ পেমেন্ট যাচাইয়ের পর অ্যাডমিন ডাউনলোড লিংক পাঠিয়ে দেবেন (১০ মিনিট – ৬ ঘণ্টা)। লিংক পেলে অ্যাপের "অর্ডার" পাতায় ও Telegram-এ দেখতে পাবেন।'
-          : '\n\nঅ্যাডমিন যাচাই করে ডেলিভারি দেবেন।')),
+        : (payType !== 'wallet'
+          ? '\n\n⏳ পেমেন্ট রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন পেমেন্ট যাচাই/অনুমোদন করবেন; এরপর My Orders ও Telegram-এ অর্ডার/ডেলিভারির আপডেট পাবেন।'
+          : (manualDelivery ? '\n\n⏳ অর্ডারটি ম্যানুয়াল ডেলিভারি কিউতে আছে। অ্যাডমিন প্রোডাক্ট/সার্ভিস প্রস্তুত করে লিংক দেবেন (সাধারণত ১০ মিনিট – ৬ ঘণ্টা; কাস্টম কাজের সময় আলাদা হতে পারে)। লিংক পেলে My Orders ও Telegram-এ দেখতে পাবেন।'
+            : '\n\nঅর্ডারটি অ্যাডমিন প্রসেস করছেন — My Orders ও Telegram-এ আপডেট পাবেন।'))),
   }).catch(() => {});
 
   /* সেলার কমিশন লগ (pending) */
@@ -522,7 +526,10 @@ async function buy(uid, body) {
   }
 
   return { orderId, status: instant ? 'completed' : 'pending', amount: price, deliveredData,
-    manualDelivery: !!manualDelivery, waitNote: manualDelivery ? 'টাকা জমা হয়েছে — অ্যাডমিন শীঘ্রই ডাউনলোড লিংক পাঠাবেন' : '' };
+    manualDelivery: !!manualDelivery,
+    waitNote: payType !== 'wallet'
+      ? 'পেমেন্ট রিকোয়েস্ট জমা হয়েছে — অ্যাডমিন যাচাই/অনুমোদনের পর My Orders-এ অর্ডার ও ডেলিভারির আপডেট দেখুন'
+      : (manualDelivery ? 'ওয়ালেট থেকে টাকা কাটা হয়েছে — অ্যাডমিন প্রোডাক্ট/সার্ভিস প্রস্তুত করে ডেলিভারি দেবেন' : '') };
 }
 
 async function submitExtraInfo(uid, body) {
@@ -802,6 +809,18 @@ async function saveProduct(uid, isAdminUser, body) {
   const id = await db.push('products', rec);
   return { id, created: true };
 }
+async function adminSetTopProduct(actorUid, body) {
+  if (!(await L.canDo(actorUid, 'saveProduct'))) return { error: 'এই কাজের অনুমতি নেই' };
+  const id = clean(body.id, 80);
+  if (!id) return { error: 'প্রোডাক্ট আইডি দিন' };
+  const cur = await db.get('products/' + id).catch(() => null);
+  if (!cur) return { error: 'প্রোডাক্ট পাওয়া যায়নি' };
+  const topProduct = body.topProduct === true || String(body.topProduct) === 'true';
+  await db.update('products/' + id, { topProduct, topProductAt: topProduct ? now() : 0, updatedAt: now() });
+  await audit(actorUid, 'setTopProduct', { id, topProduct });
+  return { id, topProduct, updated: true };
+}
+
 async function deleteProduct(uid, isAdminUser, body) {
   const cur = await db.get('products/' + body.id).catch(() => null);
   if (!cur) return { error: 'পাওয়া যায়নি' };
@@ -5005,6 +5024,7 @@ module.exports = async (req, res) => {
         case 'adminSetWithdraw': return out(res, await adminSetWithdraw(body));
         case 'adminSubmissions': return out(res, await adminSubmissions());
         case 'adminReviewSubmission': return out(res, await adminReviewSubmission(body));
+        case 'adminSetTopProduct': return out(res, await adminSetTopProduct(uid, body));
         case 'adminSaveConfig': return out(res, await adminSaveConfig(body));
       case 'adminMethods': return out(res, await adminMethods(body));
         case 'adminBroadcast': return out(res, await adminBroadcast(body));
