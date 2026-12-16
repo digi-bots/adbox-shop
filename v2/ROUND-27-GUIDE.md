@@ -45,15 +45,15 @@ Direct/manual payment UI এবং API support অক্ষত আছে। ব�
 
 Guide এবং order confirmation এখন instant link delivery ও admin-processed delivery-কে আলাদা করে। Manual/service order-এ user-কে `My Orders` ও Telegram দেখতে বলা হয়; instant delivery ধরে নেওয়া হয় না।
 
-## Digital Products category: package আলাদা করে দেখা
+## Digital Products category: প্রতি product/brand-এর আলাদা section
 
-- `All` view আগের মতো compact থাকে—সব category group-সহ product card, package count ও starting price দেখায়।
-- নির্দিষ্ট category (যেমন **Subscriptions**) চাপলে শুধু সেই category-র product cards থাকে।
-- প্রতিটি product card-এর ভেতরে তার package/plan-গুলো আলাদা clickable row-তে দেখায়—label ও price পাশাপাশি; পাশের product-এর plan-এর সঙ্গে মিশে যায় না।
-- কোনো plan row চাপলে product details modal খুলে ঠিক সেই package আগে থেকেই selected থাকে; সেখান থেকে details দেখে order করা যায়।
-- ENG mode-এ package label-ও English; BAN mode-এ Bengali। Section-এ jump/scroll করার পর category heading ও product group header fixed header-এর আড়ালে যায় না।
+- `All` view আগের মতো compact, multi-column product grid-ই থাকে—সব category group-সহ thumbnail, product name, package count ও starting price দেখায়; expanded package rows দেখায় না।
+- নির্দিষ্ট category (যেমন **Subscriptions**) চাপলে শুধু সেই category-র product-গুলো থাকে এবং layout বদলে **প্রতিটি product/brand/item-এর জন্য একটি করে full-width section** দেখায়।
+- প্রতিটি section-এর header-এ নিজস্ব thumbnail, product/brand-এর নাম এবং package count/rating metadata থাকে; ঠিক তার নিচে ওই item-এর package/plan-গুলো clickable row-তে থাকে। এক item-এর package অন্য item-এর সঙ্গে মিশে যায় না।
+- কোনো package row চাপলে product details modal খুলে ঠিক সেই plan-টি আগে থেকেই selected থাকে; সেখান থেকে details দেখে order করা যায়।
+- এই expanded section layout শুধু নির্বাচিত category-তে প্রযোজ্য; `All`-এর compact grid অক্ষত। ENG mode-এ package label English, BAN mode-এ Bengali। Category heading এবং section header fixed header-এর আড়ালে যায় না।
 
-উদাহরণ: **Subscriptions**-এ ৭টি আলাদা product card এবং মোট ১৬টি plan row দেখা যায়। Netflix-এর ১/৩/৬ মাসের plan Netflix card-এই থাকে; Spotify/YouTube/Canva-র plan তাদের নিজস্ব card-এ থাকে।
+উদাহরণ: **Subscriptions**-এ ৭টি আলাদা product/brand section এবং মোট ১৬টি package row দেখা যায়। Netflix-এর ১/৩/৬ মাসের plan Netflix-এর নিজস্ব section-এ থাকে; Spotify/YouTube/Canva-র plan তাদের নিজস্ব section-এর নিচে থাকে।
 
 ## ३. Homepage: admin-starred Top Products
 
@@ -76,12 +76,12 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 ## ५. সংশ্লিষ্ট ফাইল
 
-- [[index.html]] — homepage section, admin star button, wallet checkout note, low-balance deposit route, category-wise package rows, direct package preselection, English/BAN labels ও welcome copy।
+- [[index.html]] — homepage section, admin star button, wallet checkout note, low-balance deposit route, selected-category full-width product/brand sections with package rows, compact `All` grid, direct package preselection, English/BAN labels ও welcome copy।
 - [[api/data.js]] — public top-product fields, permission-checked/audited `adminSetTopProduct`, wallet/manual buy behavior ও order wait notes।
 - [[api/tg.js]] — `/start` welcome copy এবং ৮-ভাগের `/guide`।
 - `/home/user/work/mock.js` — `adminSetTopProduct` mock ও local static assets serve করার handler।
-- `/home/user/verify/v2-tests.js` — manual এবং wallet checkout, guide, delivery, featured-product API/permission ও package-row tests।
-- `/home/user/work/shot27.js` — Playwright mock-runtime smoke test; selected category-র plan count, ENG/BAN label ও plan-tap selection যাচাই করে।
+- `/home/user/verify/v2-tests.js` — manual এবং wallet checkout, guide, delivery, featured-product API/permission, selected-category item sections ও compact `All` grid tests।
+- `/home/user/work/shot27.js` — Playwright mock-runtime smoke test; `All` compact grid, selected category-র full-width section/package counts, ENG/BAN labels ও plan-tap selection যাচাই করে।
 
 রাউন্ড ২৬-এর guide [[ROUND-26-GUIDE]] অপরিবর্তিত; catalog-এ থাকা ২৮টি category, ১১২টি product, ১৯৩টি package ও ১৪১টি SVG art-ও এই রাউন্ডে বদলানো হয়নি।
 
@@ -89,14 +89,15 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 - `node --check` — `api/data.js`, `api/tg.js`, test file, mock এবং Playwright script: **pass**।
 - `index.html`-এর inline JavaScript `vm.Script` দিয়ে parse: **pass**।
-- `node /home/user/verify/v2-tests.js`: **715 pass, 0 fail**।
+- `node /home/user/verify/v2-tests.js`: **716 pass, 0 fail**।
 - `node /home/user/work/shot27.js` — mock browser runtime: **0 console/page/HTTP errors**; English package label-এ কোনো Bengali text অবশিষ্ট নেই।
   - ENG home-এ starred products দেখা গেছে; Top Selling sales-sort আলাদা আছে।
   - Manual payment-এর step 1 → step 2 → enabled submit এবং `paymentType: manual` API request দেখা গেছে।
   - Wallet কম থাকলে deposit modal-এ ৳890 shortage suggestion; balance থাকলে `paymentType: wallet` request দেখা গেছে।
   - Admin star toggle-এ API flag বদলেছে এবং product homepage list-এ এসেছে।
   - BAN mode-এ Top Products heading/caption এবং package label বাংলায় এসেছে।
-  - Subscriptions filter-এ ৭টি product card/১৬টি পৃথক package row; প্রথম plan চাপলে modal-এ সেই plan preselected হয়েছে।
+  - `All` view-তে compact multi-column product grid থাকে; full-width brand sections বা expanded package rows থাকে না।
+  - Subscriptions filter-এ ৭টি product-এর জন্য ৭টি পৃথক full-width section এবং মোট ১৬টি package row; প্রত্যেক section-এ নিজের package-গুলো থাকে। প্রথম plan চাপলে modal-এ সেই plan preselected হয়েছে।
   - Category pick-এর পর category heading fixed header-এর আড়ালে ঢাকেনি।
 
 ### Runtime screenshots
@@ -115,6 +116,8 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 ![[round-27-screens/v2-277-category-packages-separated-bn.png]]
 
+![[round-27-screens/v2-278-all-compact-grid.png]]
+
 ## ७. Release files
 
 - Source project: `adbox-v2/`
@@ -123,4 +126,4 @@ Guide এবং order confirmation এখন instant link delivery ও admin-pro
 
 ## ८. Rollback
 
-শুধু রাউন্ড ২৭-এর homepage block/renderer, star control/API, selected-category package-row renderer/label helper এবং নতুন welcome/guide/checkout copy revert করলেই হবে। Wallet purchase, manual checkout, delivery queue, catalog ও আগের round-এর behavior অক্ষত রাখতে হবে।
+শুধু রাউন্ড ২৭-এর homepage block/renderer, star control/API, selected-category full-width product/brand section ও package-row renderer/label helper এবং নতুন welcome/guide/checkout copy revert করলেই হবে। Wallet purchase, manual checkout, delivery queue, compact `All` view, catalog ও আগের round-এর behavior অক্ষত রাখতে হবে।
