@@ -355,6 +355,7 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 .storecat-head h3{margin:0;font-size:.86rem;font-weight:800;color:#E2E8F0}
 .storecat-sub{font-size:.66rem;color:#7C8AA0}
 .storecat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.storecat-grid.storecat-brand-list{grid-template-columns:1fr;gap:9px}
 .storecat-prod{display:flex;flex-direction:column;border:1px solid rgba(148,163,184,.14);border-radius:12px;
   overflow:hidden;background:rgba(2,6,23,.42);cursor:pointer;transition:transform .16s,border-color .16s}
 .storecat-prod:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--sc) 60%,transparent)}
@@ -364,6 +365,15 @@ i.fas,i.far,i.fab,.nav-item i,.settings-item i,.icon-btn i,.modal-close-btn i,
 .storecat-prod-info h4{margin:0 0 4px;font-size:.72rem;font-weight:700;color:#E2E8F0;line-height:1.35;
   min-height:2.15em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .storecat-prod-meta{display:flex;gap:6px;flex-wrap:wrap;font-size:.6rem;color:#7C8AA0;margin-bottom:4px}
+.storecat-brand-item{display:block;padding:8px 9px;background:linear-gradient(135deg,rgba(15,23,42,.9),rgba(2,6,23,.62))}
+.storecat-brand-head{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:8px}
+.storecat-brand-thumb{width:48px;height:48px;flex:0 0 48px;border-radius:10px;object-fit:contain;background:#0B1220;border:1px solid rgba(148,163,184,.18);padding:3px}
+.storecat-brand-summary{min-width:0;flex:1}
+.storecat-brand-name{font-size:.82rem;font-weight:800;color:#E2E8F0;line-height:1.3;margin-bottom:3px}
+.storecat-brand-item .storecat-prod-meta{margin:0}
+.storecat-brand-item .storecat-plan-list{margin-top:0}
+.storecat-brand-item .storecat-plan{font-size:.68rem;padding:8px 10px}
+.storecat-brand-item .storecat-plan-price{font-size:.72rem}
 .storecat-from{font-size:.66rem;color:#9CA3AF}
 .storecat-from b{color:#34D399;font-size:.82rem}
 /* মোডাল */
@@ -1701,15 +1711,25 @@ function storeCatGrid() {
           + '<span class="storecat-plan-label">' + esc(scPackLabel(k.label)) + '</span>'
           + '<strong class="storecat-plan-price">' + moneyPlain(k.price) + '</strong></button>'
       ).join('') : '';
-      return '<div class="storecat-prod" onclick="openStoreCatProduct(\'' + esc(c.id) + '\',\'' + esc(p.key) + '\')">'
+      const openProduct = 'openStoreCatProduct(\'' + esc(c.id) + '\',\'' + esc(p.key) + '\')';
+      if (showPackageRows) {
+        return '<div class="storecat-prod storecat-brand-item" onclick="' + openProduct + '">'
+          + '<div class="storecat-brand-head">'
+          + '<img class="storecat-brand-thumb" src="' + esc(p.art) + '" alt="' + esc(p.title) + '" loading="lazy">'
+          + '<div class="storecat-brand-summary"><div class="storecat-brand-name">' + esc(scT(p)) + '</div>'
+          + '<div class="storecat-prod-meta"><span><i class="fas fa-layer-group"></i> ' + pk + (LANG === 'en' ? (pk === 1 ? ' package' : ' packages') : 'টি প্যাকেজ') + '</span>'
+          + (p.sold ? '<span><i class="fas fa-fire"></i> ' + p.sold + '</span>' : '')
+          + '<span><i class="fas fa-star" style="color:#FBBF24"></i> ' + (p.rating || 4.7) + '</span></div></div></div>'
+          + '<div class="storecat-plan-list">' + planRows + '</div></div>';
+      }
+      return '<div class="storecat-prod" onclick="' + openProduct + '">'
         + '<div class="storecat-art"><img src="' + esc(p.art) + '" alt="' + esc(p.title) + '" loading="lazy"></div>'
         + '<div class="storecat-prod-info">'
         + '<h4>' + esc(scT(p)) + '</h4>'
         + '<div class="storecat-prod-meta"><span><i class="fas fa-layer-group"></i> ' + pk + (LANG === 'en' ? (pk === 1 ? ' package' : ' packages') : 'টি প্যাকেজ') + '</span>'
         + (p.sold ? '<span><i class="fas fa-fire"></i> ' + p.sold + '</span>' : '')
         + '<span><i class="fas fa-star" style="color:#FBBF24"></i> ' + (p.rating || 4.7) + '</span></div>'
-        + (showPackageRows ? '<div class="storecat-plan-list">' + planRows + '</div>'
-          : '<div class="storecat-from">' + (LANG === 'en' ? 'from ' : 'শুরু ') + '<b>' + moneyPlain(mn) + '</b></div>')
+        + '<div class="storecat-from">' + (LANG === 'en' ? 'from ' : 'শুরু ') + '<b>' + moneyPlain(mn) + '</b></div>'
         + '</div></div>';
     }).join('');
     return '<div class="storecat-block" style="--sc:' + esc(c.color || '#38BDF8') + '">'
@@ -1717,7 +1737,7 @@ function storeCatGrid() {
       + '<div><h3>' + esc(scCatName(c)) + '</h3>'
       + '<div class="storecat-sub">' + (c.products || []).length + (LANG === 'en' ? ' products' : ' প্রোডাক্ট') + ' · '
       + storeCatCount(c) + (LANG === 'en' ? ' packages' : ' প্যাকেজ') + '</div></div></div>'
-      + '<div class="storecat-grid">' + items + '</div></div>';
+      + '<div class="storecat-grid' + (showPackageRows ? ' storecat-brand-list' : '') + '">' + items + '</div></div>';
   }).join('');
 
 }
